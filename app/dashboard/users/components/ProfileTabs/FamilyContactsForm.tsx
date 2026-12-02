@@ -4,7 +4,6 @@ import {
   FormControl,
   FormLabel,
   Input,
-  Select,
   SimpleGrid,
   VStack,
   Text,
@@ -16,6 +15,7 @@ import {
   HStack,
   Badge,
 } from "@chakra-ui/react";
+import AppSelect from "@/app/component/common/AppSelect/AppSelect";
 import { useState, useEffect } from "react";
 import { Trash, Plus, User, Users, Phone, MapPin, Calendar, Heart, Shield, Briefcase, FileText } from "lucide-react";
 
@@ -30,7 +30,7 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
 
   // Premium color tokens
   const cardBg = useColorModeValue("white", "whiteAlpha.50");
-  const cardBorder = useColorModeValue("gray.400", "whiteAlpha.100");
+  const cardBorder = useColorModeValue("gray.200", "whiteAlpha.100");
   const inputBg = useColorModeValue("gray.50", "whiteAlpha.50");
   const inputHoverBg = useColorModeValue("gray.100", "whiteAlpha.100");
   const labelColor = useColorModeValue("gray.800", "gray.300");
@@ -116,20 +116,22 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
               </Text>
             </Box>
           </HStack>
-          <Button 
-            colorScheme="blue" 
-            leftIcon={<Plus size={18} />} 
-            onClick={handleAddContact}
-            borderRadius="full"
-            px={6}
-            fontWeight="bold"
-            w={{ base: "full", sm: "auto" }}
-            boxShadow="0 4px 14px 0 rgba(0, 118, 255, 0.39)"
-            _hover={{ transform: "translateY(-2px)", boxShadow: "0 6px 20px rgba(0, 118, 255, 0.23)" }}
-            transition="all 0.2s"
-          >
-            Add Contact
-          </Button>
+          {contacts.length > 0 && (
+            <Button
+              colorScheme="blue"
+              leftIcon={<Plus size={18} />}
+              onClick={handleAddContact}
+              borderRadius="full"
+              px={6}
+              fontWeight="bold"
+              w={{ base: "full", sm: "auto" }}
+              boxShadow="0 4px 14px 0 rgba(0, 118, 255, 0.39)"
+              _hover={{ transform: "translateY(-2px)", boxShadow: "0 6px 20px rgba(0, 118, 255, 0.23)" }}
+              transition="all 0.2s"
+            >
+              Add Contact
+            </Button>
+          )}
         </Flex>
 
         {contacts.length === 0 ? (
@@ -206,7 +208,7 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
                     </FormControl>
                     <FormControl>
                       <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">Relationship</FormLabel>
-                      <Select
+                      <AppSelect
                         name="relationship"
                         value={contact.relationship}
                         onChange={(e) => handleChange(index, e)}
@@ -226,7 +228,7 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
                         <option value="sister">Sister</option>
                         <option value="friend">Friend</option>
                         <option value="other">Other</option>
-                      </Select>
+                      </AppSelect>
                     </FormControl>
                   </SimpleGrid>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import AppSelect from "@/app/component/common/AppSelect/AppSelect";
 import PermissionGate from "@/app/component/common/PermissionGate";
 import {
   PERMISSION_KEYS,
@@ -10,13 +11,13 @@ import {
   Box,
   Button,
   Divider,
+  Flex,
   FormControl,
   FormLabel,
   Heading,
   HStack,
   Icon,
   Input,
-  Select,
   SimpleGrid,
   Spinner,
   Stack,
@@ -113,32 +114,31 @@ const PermissionsPage = observer(() => {
   const [roleDraft, setRoleDraft] = useState<Record<string, boolean>>({});
   const [userDraft, setUserDraft] = useState<Record<string, boolean | undefined>>({});
 
-  const bgColor = useColorModeValue("gray.50", "gray.900");
   const cardBgColor = useColorModeValue("white", "gray.800");
-  const softCardBg = useColorModeValue("gray.50", "gray.750");
+  const softCardBg = useColorModeValue("gray.50", "whiteAlpha.50");
   const borderColor = useColorModeValue("gray.200", "gray.700");
   const subtleBorderColor = useColorModeValue("gray.100", "gray.700");
 
   const headerBgGradient = useColorModeValue(
-    "linear(to-r, violet.50, teal.50)",
+    "linear(to-r, blue.50, purple.50)",
     "linear(to-r, gray.800, gray.700)"
   );
-  const headerBorderColor = useColorModeValue("violet.100", "gray.700");
+  const headerBorderColor = useColorModeValue("blue.100", "gray.700");
 
   const textColor = useColorModeValue("gray.900", "white");
-  const textSecondaryColor = useColorModeValue("gray.600", "gray.400");
-  const textMutedColor = useColorModeValue("gray.500", "gray.500");
+  const textSecondaryColor = useColorModeValue("gray.600", "gray.300");
+  const textMutedColor = useColorModeValue("gray.500", "gray.400");
 
-  const tableHeaderBg = useColorModeValue("gray.50", "gray.700");
-  const tableRowHoverBg = useColorModeValue("gray.50", "gray.700");
-  const categoryHeaderBg = useColorModeValue("gray.50", "gray.700");
+  const tableHeaderBg = useColorModeValue("gray.50", "gray.900");
+  const tableRowHoverBg = useColorModeValue("gray.50", "whiteAlpha.50");
+  const categoryHeaderBg = useColorModeValue("gray.50", "gray.900");
 
   const infoBoxBgGradient = useColorModeValue(
-    "linear(to-r, amber.50, yellow.50)",
-    "linear(to-r, gray.700, gray.600)"
+    "linear(to-r, orange.50, yellow.50)",
+    "linear(to-r, gray.800, gray.700)"
   );
-  const infoBoxBorderColor = useColorModeValue("amber.100", "gray.600");
-  const infoBoxTextColor = useColorModeValue("amber.700", "amber.300");
+  const infoBoxBorderColor = useColorModeValue("orange.200", "orange.700");
+  const infoBoxTextColor = useColorModeValue("orange.800", "orange.200");
 
   const badgeBgColor = useColorModeValue("teal.100", "teal.900");
   const badgeTextColor = useColorModeValue("teal.700", "teal.300");
@@ -535,21 +535,33 @@ const PermissionsPage = observer(() => {
     permissionGroups: Record<string, any[]> = groupedCatalog
   ) => (
     <Box display={{ base: "none", md: "block" }}>
-      <TableContainer borderWidth="1px" borderColor={subtleBorderColor} rounded="2xl">
-        <Table variant="simple">
+      <TableContainer
+        borderWidth="1px"
+        borderColor={subtleBorderColor}
+        rounded="2xl"
+        overflowX="auto"
+        sx={{
+          "th, td": {
+            whiteSpace: "normal",
+            wordBreak: "break-word",
+          },
+        }}
+      >
+        <Table variant="simple" sx={{ tableLayout: "fixed", width: "100%" }}>
           <Thead>
             <Tr bg={tableHeaderBg}>
-              <Th width="30%" color={textColor} borderColor={borderColor}>
+              <Th width="28%" color={textColor} borderColor={borderColor} py={3.5}>
                 Permission
               </Th>
-              <Th width="50%" color={textColor} borderColor={borderColor}>
+              <Th width="50%" color={textColor} borderColor={borderColor} py={3.5}>
                 Description
               </Th>
               <Th
-                width="20%"
+                width="22%"
                 textAlign="center"
                 color={textColor}
                 borderColor={borderColor}
+                py={3.5}
               >
                 Status
               </Th>
@@ -767,7 +779,7 @@ const PermissionsPage = observer(() => {
     const state = getUserOverrideState(permission.key);
     return (
       <VStack spacing={1} align={{ base: "stretch", md: "end" }} minW={{ md: "220px" }}>
-        <Select
+        <AppSelect
           size="sm"
           value={state.selection}
           aria-label={`Override ${permission.label}`}
@@ -782,7 +794,7 @@ const PermissionsPage = observer(() => {
           </option>
           <option value="allow">Allow</option>
           <option value="deny">Deny</option>
-        </Select>
+        </AppSelect>
         <Text
           fontSize="xs"
           fontWeight="700"
@@ -865,89 +877,185 @@ const PermissionsPage = observer(() => {
       description="You do not have permission to manage access roles or user permission overrides."
       fallbackHref="/dashboard/profile"
     >
-      <Box minH="100dvh" bg={bgColor} py={{ base: 2, md: 0 }}>
-        <Box px={{ base: 1, md: 2 }}>
+      <Box w="full" maxW="1500px" mx="auto">
+        <Box>
           <Stack spacing={{ base: 4, md: 6 }}>
             <Box
-              rounded={{ base: "2xl", md: "3xl" }}
-              bgGradient={headerBgGradient}
+              rounded="2xl"
+              bg={cardBgColor}
               borderWidth="1px"
-              borderColor={headerBorderColor}
-              p={{ base: 4, md: 6 }}
+              borderColor={borderColor}
+              px={{ base: 4, md: 6 }}
+              py={{ base: 4, md: 5 }}
+              boxShadow="sm"
             >
-              <HStack align="center" justify="space-between" spacing={3}>
-                <Box minW={0}>
-                  <Heading
-                    size={{ base: "md", md: "xl" }}
-                    letterSpacing="0"
-                    color={textColor}
+              <Flex align={{ base: "flex-start", md: "center" }} justify="space-between" gap={4} flexWrap="wrap">
+                <HStack spacing={{ base: 3, md: 4 }} minW={0}>
+                  <Flex
+                    flexShrink={0}
+                    w={{ base: "42px", md: "48px" }}
+                    h={{ base: "42px", md: "48px" }}
+                    bgGradient="linear(to-br, teal.400, blue.500)"
+                    borderRadius="2xl"
+                    align="center"
+                    justify="center"
+                    color="white"
+                    boxShadow="0 8px 20px rgba(20, 184, 166, 0.25)"
                   >
-                    Permissions
-                  </Heading>
+                    <Icon as={FiShield} boxSize={{ base: 5, md: 6 }} />
+                  </Flex>
+                  <Box minW={0}>
+                    <Heading
+                      size={{ base: "md", md: "lg" }}
+                      fontWeight="800"
+                      letterSpacing="tight"
+                      color={textColor}
+                      lineHeight="1.2"
+                    >
+                      Permissions{" "}
+                      <Box as="span" bgGradient="linear(to-r, teal.500, blue.500)" bgClip="text">
+                        Matrix
+                      </Box>
+                    </Heading>
 
-                  <Text
-                    mt={{ base: 0.5, md: 1 }}
-                    fontSize={{ base: "xs", md: "base" }}
-                    color={textSecondaryColor}
-                  >
-                    Role defaults, assignments, and user overrides
-                  </Text>
-                </Box>
+                    <Text
+                      mt={1}
+                      fontSize={{ base: "xs", md: "sm" }}
+                      color={textSecondaryColor}
+                      fontWeight="500"
+                    >
+                      Manage company-wide role defaults, operational access roles, and user permission overrides.
+                    </Text>
+                  </Box>
+                </HStack>
 
                 <HStack
-                  display={{ base: "none", md: "flex" }}
                   spacing={2}
                   rounded="full"
-                  bg={cardBgColor}
-                  px={4}
+                  bg={softCardBg}
+                  borderWidth="1px"
+                  borderColor={borderColor}
+                  px={3.5}
                   py={1.5}
                   fontSize="xs"
                   fontWeight="700"
                   color="teal.500"
-                  shadow="sm"
+                  whiteSpace="nowrap"
+                  flexShrink={0}
                 >
                   <Box h="2" w="2" rounded="full" bg="teal.400" />
                   <Text>LIVE SYNC</Text>
                 </HStack>
-              </HStack>
+              </Flex>
             </Box>
 
-            <Tabs isLazy variant="enclosed" colorScheme="teal">
-              <TabList overflowX="auto" borderColor={borderColor}>
-                {canEditRoleDefaults ? (
-                  <Tab whiteSpace="nowrap">Role permissions</Tab>
-                ) : null}
-                <Tab whiteSpace="nowrap">Role assignment</Tab>
-                <Tab whiteSpace="nowrap">User overrides</Tab>
-              </TabList>
-              <TabPanels>
+            <Tabs isLazy variant="unstyled" colorScheme="teal">
+              <Box
+                bg={softCardBg}
+                borderWidth="1px"
+                borderColor={borderColor}
+                borderRadius="2xl"
+                p={1.5}
+              >
+                <TabList
+                  display="flex"
+                  w="full"
+                  gap={1.5}
+                  flexWrap={{ base: "wrap", sm: "nowrap" }}
+                >
+                  {canEditRoleDefaults ? (
+                    <Tab
+                      whiteSpace="nowrap"
+                      flex={{ base: "1 1 auto", sm: "0 0 auto" }}
+                      fontWeight="600"
+                      fontSize={{ base: "xs", sm: "sm" }}
+                      px={{ base: 3, sm: 4 }}
+                      py={2}
+                      borderRadius="xl"
+                      color={textSecondaryColor}
+                      transition="all 0.2s"
+                      _selected={{
+                        bg: cardBgColor,
+                        color: "teal.500",
+                        fontWeight: "700",
+                        boxShadow: "sm",
+                      }}
+                    >
+                      Role permissions
+                    </Tab>
+                  ) : null}
+                  <Tab
+                    whiteSpace="nowrap"
+                    flex={{ base: "1 1 auto", sm: "0 0 auto" }}
+                    fontWeight="600"
+                    fontSize={{ base: "xs", sm: "sm" }}
+                    px={{ base: 3, sm: 4 }}
+                    py={2}
+                    borderRadius="xl"
+                    color={textSecondaryColor}
+                    transition="all 0.2s"
+                    _selected={{
+                      bg: cardBgColor,
+                      color: "teal.500",
+                      fontWeight: "700",
+                      boxShadow: "sm",
+                    }}
+                  >
+                    Role assignment
+                  </Tab>
+                  <Tab
+                    whiteSpace="nowrap"
+                    flex={{ base: "1 1 auto", sm: "0 0 auto" }}
+                    fontWeight="600"
+                    fontSize={{ base: "xs", sm: "sm" }}
+                    px={{ base: 3, sm: 4 }}
+                    py={2}
+                    borderRadius="xl"
+                    color={textSecondaryColor}
+                    transition="all 0.2s"
+                    _selected={{
+                      bg: cardBgColor,
+                      color: "teal.500",
+                      fontWeight: "700",
+                      boxShadow: "sm",
+                    }}
+                  >
+                    User overrides
+                  </Tab>
+                </TabList>
+              </Box>
+              <TabPanels mt={4}>
                 {canEditRoleDefaults ? (
                   <TabPanel px={0} pb={0}>
             <Box
-              borderRadius={{ base: "2xl", md: "3xl" }}
+              borderRadius="2xl"
               bg={cardBgColor}
               borderWidth="1px"
               borderColor={borderColor}
               p={{ base: 4, md: 6 }}
               shadow="sm"
             >
-              <Stack spacing={{ base: 4, md: 7 }}>
-                <HStack align="center" justify="space-between" spacing={3}>
-                  <Heading size={{ base: "sm", md: "md" }} color={textColor}>
-                    Role Defaults
-                  </Heading>
+              <Stack spacing={{ base: 4, md: 6 }}>
+                <HStack align="center" justify="space-between" spacing={3} flexWrap="wrap">
+                  <HStack spacing={3}>
+                    <Heading size={{ base: "sm", md: "md" }} color={textColor}>
+                      Role Defaults
+                    </Heading>
+                    <Box
+                      rounded="full"
+                      bg={badgeBgColor}
+                      px={3}
+                      py={1}
+                    >
+                      <Text fontSize="xs" fontWeight="700" color={badgeTextColor}>
+                        COMPANY-WIDE
+                      </Text>
+                    </Box>
+                  </HStack>
 
-                  <Box
-                    display={{ base: "none", sm: "inline-flex" }}
-                    rounded="full"
-                    bg={badgeBgColor}
-                    px={3}
-                    py={1}
-                  >
-                    <Text fontSize="xs" fontWeight="700" color={badgeTextColor}>
-                      COMPANY-WIDE
-                    </Text>
-                  </Box>
+                  <Text fontSize="xs" fontWeight="700" color={textMutedColor}>
+                    {Object.values(roleDraft).filter(Boolean).length} enabled
+                  </Text>
                 </HStack>
 
                 <SimpleGrid columns={{ base: 1, md: 2 }} spacing={{ base: 3, md: 5 }}>
@@ -960,15 +1068,15 @@ const PermissionsPage = observer(() => {
                       Role
                     </FormLabel>
 
-                    <Select
+                    <AppSelect
                       value={selectedRole}
                       onChange={(event) => setSelectedRole(event.target.value)}
                       bg={selectBgColor}
                       borderColor={selectBorderColor}
                       color={textColor}
-                      rounded="full"
-                      h={{ base: 10, md: 12 }}
-                      fontSize={{ base: "sm", md: "base" }}
+                      rounded="xl"
+                      h={{ base: "40px", md: "44px" }}
+                      fontSize={{ base: "sm", md: "md" }}
                       _hover={{ borderColor: "teal.300" }}
                       _focus={{ borderColor: "teal.300", boxShadow: "0 0 0 1px teal" }}
                     >
@@ -977,7 +1085,7 @@ const PermissionsPage = observer(() => {
                           {role.label}
                         </option>
                       ))}
-                    </Select>
+                    </AppSelect>
                   </FormControl>
                 </SimpleGrid>
 
@@ -994,19 +1102,39 @@ const PermissionsPage = observer(() => {
                   renderPermissions(roleDraft, handleRoleToggle, roleGroupedCatalog)
                 )}
 
-                <Button
-                  alignSelf={{ base: "stretch", md: "flex-start" }}
-                  colorScheme="teal"
-                  size={{ base: "md", md: "lg" }}
-                  h={{ base: 10, md: 12 }}
-                  px={{ base: 5, md: 8 }}
-                  fontSize={{ base: "sm", md: "md" }}
-                  rounded="full"
-                  onClick={saveRolePermissions}
-                  isLoading={userStore.permissionSaving}
+                <Box
+                  position="sticky"
+                  bottom={3}
+                  zIndex={10}
+                  bg={cardBgColor}
+                  borderWidth="1px"
+                  borderColor={borderColor}
+                  borderRadius="xl"
+                  px={4}
+                  py={3}
+                  boxShadow="md"
                 >
-                  Save Role Defaults
-                </Button>
+                  <Flex justify="space-between" align="center" gap={3} flexWrap="wrap">
+                    <Text fontSize="xs" color={textSecondaryColor} fontWeight="600">
+                      Editing defaults for{" "}
+                      <Text as="span" fontWeight="800" color={textColor}>
+                        {roleLabels.get(selectedRole) || selectedRole}
+                      </Text>
+                    </Text>
+                    <Button
+                      colorScheme="teal"
+                      size="md"
+                      px={6}
+                      fontSize="sm"
+                      rounded="full"
+                      onClick={saveRolePermissions}
+                      isLoading={userStore.permissionSaving}
+                      w={{ base: "full", sm: "auto" }}
+                    >
+                      Save Role Defaults
+                    </Button>
+                  </Flex>
+                </Box>
               </Stack>
             </Box>
                   </TabPanel>
@@ -1048,15 +1176,19 @@ const PermissionsPage = observer(() => {
                       </HStack>
 
                       <FormControl maxW="620px">
-                        <FormLabel fontSize="sm" fontWeight="700" color={textMutedColor}>
+                        <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={textMutedColor}>
                           Find user
                         </FormLabel>
-                        <HStack align="stretch">
+                        <Flex gap={2.5} direction={{ base: "column", sm: "row" }} align={{ base: "stretch", sm: "center" }}>
                           <Input
                             value={assignmentSearch}
-                            placeholder="Search by name, email, or employee code"
+                            placeholder="Search name, email, or code..."
                             bg={selectBgColor}
                             borderColor={selectBorderColor}
+                            borderRadius="xl"
+                            h="42px"
+                            flex="1"
+                            minW={0}
                             onChange={(event) => setAssignmentSearch(event.target.value)}
                             onKeyDown={(event) => {
                               if (event.key === "Enter") void searchAssignmentUsers();
@@ -1065,12 +1197,17 @@ const PermissionsPage = observer(() => {
                           <Button
                             leftIcon={<FiSearch />}
                             variant="outline"
+                            borderRadius="xl"
+                            h="42px"
+                            px={5}
+                            flexShrink={0}
+                            whiteSpace="nowrap"
                             isLoading={userStore.loading}
                             onClick={() => void searchAssignmentUsers()}
                           >
                             Search
                           </Button>
-                        </HStack>
+                        </Flex>
                       </FormControl>
 
                       <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
@@ -1078,7 +1215,7 @@ const PermissionsPage = observer(() => {
                           <FormLabel fontSize="sm" fontWeight="700" color={textMutedColor}>
                             User
                           </FormLabel>
-                          <Select
+                          <AppSelect
                             placeholder="Select a user"
                             value={selectedAssignmentUserId}
                             onChange={(event) => setSelectedAssignmentUserId(event.target.value)}
@@ -1090,15 +1227,16 @@ const PermissionsPage = observer(() => {
                                 {user.name} ({user.username}){user.code ? ` - ${user.code}` : ""}
                               </option>
                             ))}
-                          </Select>
+                          </AppSelect>
                         </FormControl>
 
                         <FormControl isDisabled={!selectedAssignmentUser}>
                           <FormLabel fontSize="sm" fontWeight="700" color={textMutedColor}>
                             Access role
                           </FormLabel>
-                          <Select
+                          <AppSelect
                             value={assignmentRole}
+                            isDisabled={!selectedAssignmentUser}
                             onChange={(event) => setAssignmentRole(event.target.value)}
                             bg={selectBgColor}
                             borderColor={selectBorderColor}
@@ -1109,7 +1247,7 @@ const PermissionsPage = observer(() => {
                                 {roleOption.label}
                               </option>
                             ))}
-                          </Select>
+                          </AppSelect>
                         </FormControl>
                       </SimpleGrid>
 
@@ -1146,6 +1284,10 @@ const PermissionsPage = observer(() => {
                       <Button
                         alignSelf={{ base: "stretch", md: "flex-start" }}
                         colorScheme="teal"
+                        borderRadius="full"
+                        px={6}
+                        h="42px"
+                        whiteSpace="nowrap"
                         isDisabled={
                           !selectedAssignmentUser ||
                           assignmentRole === String(selectedAssignmentUser?.accessRole || "")
@@ -1192,7 +1334,7 @@ const PermissionsPage = observer(() => {
                   </Box>
                 </HStack>
 
-                <FormControl w={{md:"50%"}}>
+                <FormControl maxW="520px" w="full">
                   <FormLabel
                     fontSize={{ base: "xs", md: "sm" }}
                     fontWeight="700"
@@ -1201,16 +1343,16 @@ const PermissionsPage = observer(() => {
                     User
                   </FormLabel>
 
-                  <Select
+                  <AppSelect
                     placeholder="Select a user to override"
                     value={selectedUserId}
                     onChange={(event) => setSelectedUserId(event.target.value)}
                     bg={selectBgColor}
                     borderColor={selectBorderColor}
                     color={textColor}
-                    rounded="full"
-                    h={{ base: 10, md: 12 }}
-                    fontSize={{ base: "sm", md: "base" }}
+                    rounded="xl"
+                    h={{ base: "40px", md: "44px" }}
+                    fontSize={{ base: "sm", md: "md" }}
                     _hover={{ borderColor: "teal.300" }}
                     _focus={{ borderColor: "teal.300", boxShadow: "0 0 0 1px teal" }}
                   >
@@ -1219,7 +1361,7 @@ const PermissionsPage = observer(() => {
                         {user.name} ({user.username}) - {user.role}
                       </option>
                     ))}
-                  </Select>
+                  </AppSelect>
                 </FormControl>
 
                 {selectedUser ? (
@@ -1233,7 +1375,7 @@ const PermissionsPage = observer(() => {
                       borderColor={infoBoxBorderColor}
                       align="flex-start"
                     >
-                      <Icon as={FiShield} boxSize={5} color="amber.500" />
+                      <Icon as={FiShield} boxSize={5} color="orange.500" flexShrink={0} />
 
                       <Text
                         fontSize={{ base: "xs", md: "sm" }}

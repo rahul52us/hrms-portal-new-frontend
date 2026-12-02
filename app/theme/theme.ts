@@ -20,7 +20,14 @@ const breakpoints = {
 const components = {
   Button: {
     baseStyle: {
-      fontWeight: "bold",
+      fontWeight: "semibold",
+      lineHeight: "1.2",
+      borderRadius: "xl",
+      _disabled: {
+        opacity: 0.72,
+        cursor: "not-allowed",
+        boxShadow: "none",
+      },
     },
     sizes: {
       xl: {
@@ -32,6 +39,7 @@ const components = {
     variants: {
       solid: (props: StyleFunctionProps) => {
         const colorScheme = props.colorScheme || "brand";
+        const isDark = props.colorMode === "dark";
 
         return {
           bg: `${colorScheme}.500`,
@@ -39,13 +47,41 @@ const components = {
           _hover: {
             bg: `${colorScheme}.600`,
             _disabled: {
-              bg: `${colorScheme}.500`,
+              bg: isDark ? "whiteAlpha.200" : "gray.200",
+              color: isDark ? "whiteAlpha.700" : "gray.600",
             },
           },
           _active: {
             bg: `${colorScheme}.700`,
           },
+          _disabled: {
+            opacity: 1,
+            bg: isDark ? "whiteAlpha.200" : "gray.200",
+            color: isDark ? "whiteAlpha.700" : "gray.600",
+            cursor: "not-allowed",
+            boxShadow: "none",
+          },
         };
+      },
+    },
+  },
+  Select: {
+    parts: ["field", "icon"],
+    baseStyle: {
+      field: {
+        appearance: "none",
+        WebkitAppearance: "none",
+        MozAppearance: "none",
+        paddingInlineEnd: "2.25rem",
+        lineHeight: "1.4",
+      },
+      icon: {
+        insetEnd: "0.75rem",
+        width: "1.25rem",
+        height: "100%",
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
       },
     },
   },
@@ -62,6 +98,12 @@ const styles = {
       bg: props.colorMode === "dark" ? "gray.900" : "#FFFFFA",
       fontFamily: "var(--font-lato), sans-serif",
       color: props.colorMode === "dark" ? "white" : "brand.900",
+    },
+    "select, select.chakra-select, .chakra-select__wrapper select": {
+      appearance: "none !important",
+      WebkitAppearance: "none !important",
+      MozAppearance: "none !important",
+      backgroundImage: "none !important",
     },
   }),
 };

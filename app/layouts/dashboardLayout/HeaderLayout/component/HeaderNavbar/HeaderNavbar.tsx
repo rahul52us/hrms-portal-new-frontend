@@ -15,6 +15,12 @@ const HeaderNavbar = observer(() => {
     layout: { setOpenMobileSideDrawer },
   } = stores;
   const [isLargerThan1020] = useMediaQuery("(min-width: 1280px)");
+  const menuBtnBg = useColorModeValue("gray.100", "whiteAlpha.100");
+  const menuBtnColor = useColorModeValue("gray.700", "gray.100");
+  const menuBtnBorder = useColorModeValue("gray.200", "whiteAlpha.200");
+  const menuBtnHoverColor = useColorModeValue("brand.500", "brand.200");
+  const menuBtnHoverBg = useColorModeValue("brand.50", "gray.700");
+  const menuBtnActiveBg = useColorModeValue("brand.100", "gray.800");
 
   return (
     <Flex
@@ -27,25 +33,31 @@ const HeaderNavbar = observer(() => {
     >
       {isLargerThan1020 ? (
         <>
-          {/* <HeaderLanguageSwitch /> */}
           <HeaderThemeSwitch />
-          {/* <HeaderChatMessage />
-          <HeaderNotification />
-          <CartContainer /> */}
           <HeaderNotification />
           <HeaderProfile />
         </>
       ) : (
-        <IconButton
-          aria-label="Open navigation"
-          fontSize="lg"
-          size="sm"
-          _hover={{ color: useColorModeValue("brand.500", "brand.200"), bg: useColorModeValue("brand.50", "gray.700") }}
-          _active={{ bg: useColorModeValue("brand.100", "gray.800") }}
-          onClick={() => setOpenMobileSideDrawer(true)}
-          borderRadius="xl"
-          icon={<FaBars />}
-        />
+        <>
+          <HeaderThemeSwitch />
+          <HeaderNotification />
+          <IconButton
+            aria-label="Open navigation"
+            fontSize="lg"
+            size="sm"
+            w="38px"
+            h="38px"
+            bg={menuBtnBg}
+            color={menuBtnColor}
+            border="1px solid"
+            borderColor={menuBtnBorder}
+            _hover={{ color: menuBtnHoverColor, bg: menuBtnHoverBg }}
+            _active={{ bg: menuBtnActiveBg }}
+            onClick={() => setOpenMobileSideDrawer(true)}
+            borderRadius="full"
+            icon={<FaBars />}
+          />
+        </>
       )}
     </Flex>
   );

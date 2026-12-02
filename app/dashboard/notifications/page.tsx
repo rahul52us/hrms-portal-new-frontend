@@ -2,14 +2,13 @@
 
 import PermissionGate from "@/app/component/common/PermissionGate";
 import stores from "@/app/store/stores";
-import { Box, useColorModeValue } from "@chakra-ui/react";
+import { Box } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import NotificationWorkspace from "./NotificationWorkspace";
 
 const NotificationsPage = observer(() => {
   const { auth } = stores;
   const role = String(auth.role || auth.user?.role || "").toLowerCase();
-  const pageBg = useColorModeValue("gray.50", "gray.900");
 
   return (
     <PermissionGate
@@ -18,7 +17,7 @@ const NotificationsPage = observer(() => {
       description="Only Super Admins can send company email notifications."
       fallbackHref="/dashboard"
     >
-      <Box minH="100vh" bg={pageBg} px={{ base: 4, lg: 2 }} py={{ base: 4, md: 6 }}>
+      <Box w="full" maxW="1500px" mx="auto" minW={0}>
         <NotificationWorkspace currentUser={auth.user} />
       </Box>
     </PermissionGate>

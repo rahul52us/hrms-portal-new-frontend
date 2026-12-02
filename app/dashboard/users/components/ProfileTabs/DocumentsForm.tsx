@@ -90,8 +90,8 @@ const DocumentsForm = observer(({ userId }: Props) => {
       } else {
         setExistingDocuments([]);
       }
-    } catch (e) {
-      console.error(e);
+    } catch {
+      setExistingDocuments([]);
     } finally {
       setLoading(false);
     }

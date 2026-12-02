@@ -1,16 +1,27 @@
 "use client";
 
-import { AlertCircle, CheckCircle2, Loader2, Lock, Mail, Eye, EyeOff } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  Lock,
+  Mail,
+  ShieldCheck,
+} from "lucide-react";
 import { observer } from "mobx-react-lite";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import type { FormEvent } from "react";
 import { AuthLayout } from "../../../components/auth/AuthLayout";
 import { getDefaultAuthenticatedRoute } from "../../config/utils/roleAccess";
 import stores from "../../store/stores";
 
-const LoginPage = observer(() => {
+const LoginFormContent = observer(() => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedRedirect = String(searchParams.get("redirect") || "").trim();
@@ -22,6 +33,7 @@ const LoginPage = observer(() => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorText, setErrorText] = useState("");
   const [successText, setSuccessText] = useState("");
@@ -59,87 +71,154 @@ const LoginPage = observer(() => {
   };
 
   return (
-    <AuthLayout title="Sign In">
+    <AuthLayout
+      title="Sign in to your portal"
+      subtitle="Enter your work credentials to continue to your role-scoped HRMS workspace."
+      showShowcase
+    >
       <div className="w-full">
         {errorText && (
-          <div className="mb-6 flex gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
+          <div
+            role="alert"
+            className="mb-5 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50/95 px-4 py-3 text-sm font-medium text-red-700 shadow-sm"
+          >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
-            <span>{errorText}</span>
+            <span className="leading-snug">{errorText}</span>
           </div>
         )}
 
         {successText && (
-          <div className="mb-6 flex gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-700">
+          <div
+            role="status"
+            className="mb-5 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/95 px-4 py-3 text-sm font-medium text-emerald-700 shadow-sm"
+          >
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-            <span>{successText}</span>
+            <span className="leading-snug">{successText}</span>
           </div>
         )}
 
-        <form className="space-y-6" onSubmit={handleLogin}>
-          <label className="block">
-            <span className="text-sm font-bold text-slate-800 mb-2 block">Email</span>
-            <div className="flex h-12 rounded bg-[#e8f0fe] overflow-hidden">
-              <div className="flex w-12 shrink-0 items-center justify-center bg-[#f79e5e]">
-                <Mail className="h-5 w-5 text-white" />
+        <form className="space-y-5" onSubmit={handleLogin} noValidate>
+          {/* Email Field */}
+          <div>
+            <label
+              htmlFor="login-email"
+              className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600"
+            >
+              Email Address
+            </label>
+            <div className="flex h-12 items-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/80 transition-all hover:border-slate-300 focus-within:border-indigo-600 focus-within:bg-white focus-within:ring-4 focus-within:ring-indigo-500/12">
+              <div className="flex h-full w-11 shrink-0 items-center justify-center text-slate-400">
+                <Mail className="h-[18px] w-[18px]" />
               </div>
               <input
+                id="login-email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="w-full bg-transparent px-4 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-500"
-                placeholder="admin@company.com"
+                className="h-full w-full min-w-0 border-0 bg-transparent pr-4 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400"
+                placeholder="name@company.com"
                 autoComplete="email"
                 type="email"
               />
             </div>
-          </label>
+          </div>
 
-          <label className="block">
-            <span className="text-sm font-bold text-slate-800 mb-2 block">Password</span>
-            <div className="flex h-12 rounded bg-[#e8f0fe] overflow-hidden relative">
-              <div className="flex w-12 shrink-0 items-center justify-center bg-[#334155]">
-                <Lock className="h-5 w-5 text-white" />
+          {/* Password Field (label separated from Forgot password link for clean accessibility) */}
+          <div>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <label
+                htmlFor="login-password"
+                className="text-xs font-bold uppercase tracking-wider text-slate-600"
+              >
+                Password
+              </label>
+              <Link
+                href="/forgot-password"
+                className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-indigo-600 transition hover:text-indigo-700 hover:underline"
+              >
+                <KeyRound className="h-3 w-3" />
+                <span>Forgot password?</span>
+              </Link>
+            </div>
+
+            <div className="relative flex h-12 items-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/80 transition-all hover:border-slate-300 focus-within:border-indigo-600 focus-within:bg-white focus-within:ring-4 focus-within:ring-indigo-500/12">
+              <div className="flex h-full w-11 shrink-0 items-center justify-center text-slate-400">
+                <Lock className="h-[18px] w-[18px]" />
               </div>
               <input
+                id="login-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="w-full bg-transparent px-4 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-500 pr-12"
-                placeholder="••••••••"
+                onKeyUp={(event) => setCapsLockOn(event.getModifierState("CapsLock"))}
+                className="h-full w-full min-w-0 border-0 bg-transparent pr-12 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400"
+                placeholder="Enter your password"
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
               />
               <button
                 type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-0 top-0 h-full px-4 flex items-center justify-center text-slate-400 hover:text-slate-600"
+                className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl border-0 bg-transparent text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
                 tabIndex={-1}
               >
-                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                {showPassword ? (
+                  <EyeOff className="h-[18px] w-[18px]" />
+                ) : (
+                  <Eye className="h-[18px] w-[18px]" />
+                )}
               </button>
             </div>
-          </label>
 
-          <div className="flex justify-start">
-            <Link href="/forgot-password" className="text-sm font-bold text-slate-800 hover:text-slate-900 hover:underline">
-              Forgot Your Password?
-            </Link>
+            {capsLockOn && (
+              <p className="mt-1.5 text-xs font-medium text-amber-600">
+                Caps Lock is currently turned on.
+              </p>
+            )}
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded bg-[#2e3b4e] px-4 py-3.5 text-sm font-bold text-white transition hover:bg-[#1e293b] disabled:cursor-not-allowed disabled:opacity-60"
+            className="group mt-2 flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl border-0 bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-5 text-sm font-bold text-white shadow-[0_12px_28px_-8px_rgba(79,70,229,0.55)] transition-all hover:from-blue-700 hover:via-indigo-700 hover:to-violet-700 hover:shadow-[0_16px_32px_-8px_rgba(79,70,229,0.65)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
           >
-            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-            <span>Login</span>
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                <span>Signing in...</span>
+              </>
+            ) : (
+              <>
+                <span>Sign In</span>
+                <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+              </>
+            )}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-[13px] font-medium text-slate-800">
-          Having Problems? <a href="#" className="text-indigo-600 hover:underline">Visit Our Support Site</a>
-        </p>
+        <div className="mt-7 space-y-3 border-t border-slate-100 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span>New to your organization&apos;s HRMS?</span>
+            <Link
+              href="/register"
+              className="font-semibold text-indigo-600 transition hover:text-indigo-700 hover:underline"
+            >
+              Invite &amp; access guide
+            </Link>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
+            <span>Protected by role-based workspace authentication</span>
+          </div>
+        </div>
       </div>
     </AuthLayout>
   );
 });
 
-export default LoginPage;
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginFormContent />
+    </Suspense>
+  );
+}

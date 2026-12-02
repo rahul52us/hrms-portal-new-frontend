@@ -65,3 +65,39 @@
     touch-action: manipulation;
   }
 }
+
+select,
+select.chakra-select,
+.chakra-select__wrapper select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: none !important;
+  line-height: 1.4;
+}
+
+select::-ms-expand {
+  display: none !important;
+}
+
+.customScrollBar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.customScrollBar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.customScrollBar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+.customScrollBar::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
+}
+
+[role="tabpanel"] {
+  cursor: default;
+}

@@ -14,6 +14,7 @@ import {
   MenuList,
   Portal,
   Text,
+  useColorModeValue,
 } from "@chakra-ui/react";
 import { BellIcon, CheckIcon, ChevronDownIcon } from "@chakra-ui/icons";
 import { observer } from "mobx-react-lite";
@@ -115,6 +116,19 @@ const NotificationComponent = observer(() => {
   };
 
   const unreadCount = Number(notification?.unreadCount || 0);
+  const bellBg = useColorModeValue("gray.100", "whiteAlpha.100");
+  const bellColor = useColorModeValue("gray.700", "gray.100");
+  const bellBorder = useColorModeValue("gray.200", "whiteAlpha.200");
+  const bellHoverBg = useColorModeValue("blue.50", "whiteAlpha.200");
+  const bellHoverColor = useColorModeValue("blue.600", "blue.300");
+  const menuBg = useColorModeValue("white", "gray.900");
+  const menuHeaderBg = useColorModeValue("gray.50", "gray.800");
+  const menuBorderColor = useColorModeValue("gray.200", "gray.700");
+  const titleColor = useColorModeValue("gray.800", "white");
+  const mutedColor = useColorModeValue("gray.600", "gray.400");
+  const unreadItemBg = useColorModeValue("blue.50", "rgba(59, 130, 246, 0.12)");
+  const readItemBg = useColorModeValue("white", "gray.900");
+  const itemHoverBg = useColorModeValue("gray.50", "whiteAlpha.100");
 
   return (
     <Flex position="relative" justifyContent="center" alignItems="center" mr={1} zIndex={9999}>
@@ -123,14 +137,16 @@ const NotificationComponent = observer(() => {
           as={IconButton}
           icon={<BellIcon />}
           isRound
-          bg="gray.700"
+          bg={bellBg}
+          color={bellColor}
+          border="1px solid"
+          borderColor={bellBorder}
           fontSize="xl"
-          color="white"
-          w="40px"
-          h="40px"
-          minW="40px"
-          _hover={{ bg: "blue.500", transform: "scale(1.05)" }}
-          _active={{ bg: "blue.600", transform: "scale(0.97)" }}
+          w="38px"
+          h="38px"
+          minW="38px"
+          _hover={{ bg: bellHoverBg, color: bellHoverColor, transform: "scale(1.04)" }}
+          _active={{ transform: "scale(0.97)" }}
           transition="all 0.2s ease"
           aria-label="Notifications"
           onClick={() => setDropdownOpen((open) => !open)}
@@ -152,29 +168,32 @@ const NotificationComponent = observer(() => {
         <Portal>
           <MenuList
             py={0}
-            borderRadius="8px"
+            borderRadius="2xl"
             mx={1}
-            width={{ base: "22rem", md: "24rem" }}
+            width={{ base: "21rem", md: "24rem" }}
             maxW="calc(100vw - 1rem)"
             zIndex={99999}
+            bg={menuBg}
+            border="1px solid"
+            borderColor={menuBorderColor}
             boxShadow="xl"
             overflow="hidden"
           >
             <Flex
-              p={3}
+              p={3.5}
               gap={3}
               align="center"
               justify="space-between"
               borderBottom="1px solid"
-              borderColor="gray.200"
-              bg="gray.100"
+              borderColor={menuBorderColor}
+              bg={menuHeaderBg}
             >
               <Box>
-                <Text fontSize="lg" fontWeight="bold" color="gray.800">
+                <Text fontSize="md" fontWeight="bold" color={titleColor}>
                   Notifications
                 </Text>
                 {unreadCount > 0 ? (
-                  <Text fontSize="xs" color="gray.600">
+                  <Text fontSize="xs" color={mutedColor}>
                     {unreadCount} unread
                   </Text>
                 ) : null}
@@ -216,7 +235,7 @@ const NotificationComponent = observer(() => {
               {notificationsList.length ? (
                 <>
                   {notificationsList.map((item) => (
-                    <Box key={item._id} data-notification-id={item._id} borderBottom="1px solid" borderColor="gray.200" bg={item.isRead ? "white" : "blue.50"}>
+                    <Box key={item._id} data-notification-id={item._id} borderBottom="1px solid" borderColor={menuBorderColor} bg={item.isRead ? readItemBg : unreadItemBg}>
                     <MenuItem
                       display="flex"
                       flexDirection="column"
@@ -224,21 +243,21 @@ const NotificationComponent = observer(() => {
                       gap={2}
                       py={3}
                       px={{ base: 4, md: 5 }}
-                      bg={item.isRead ? "white" : "blue.50"}
-                      _hover={{ bg: "gray.100" }}
+                      bg={item.isRead ? readItemBg : unreadItemBg}
+                      _hover={{ bg: itemHoverBg }}
                       cursor={item.actionUrl ? "pointer" : "default"}
                       onClick={() => void handleNotificationOpen(item)}
                     >
                       <Box width="100%">
                         {item.title ? (
-                          <Text fontSize="sm" fontWeight="800" color="gray.800">
+                          <Text fontSize="sm" fontWeight="800" color={titleColor}>
                             {item.title}
                           </Text>
                         ) : null}
-                        <Text mt={item.title ? 1 : 0} fontSize="sm" color="gray.700">
+                        <Text mt={item.title ? 1 : 0} fontSize="sm" color={mutedColor}>
                           {item.message}
                         </Text>
-                        <Flex gap={2} fontSize="xs" color="gray.500" mt={1}>
+                        <Flex gap={2} fontSize="xs" color={mutedColor} mt={1}>
                           <Text>{formatDate(new Date(item.createdAt))}</Text>
                           <Text>-</Text>
                           <Text textTransform="capitalize">{notificationLabel(item)}</Text>

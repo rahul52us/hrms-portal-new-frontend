@@ -17,6 +17,7 @@ import {
   SimpleGrid,
   Text,
   Textarea,
+  useColorModeValue,
   VStack
 } from "@chakra-ui/react";
 import { useEffect, useMemo, useState } from "react";
@@ -29,11 +30,25 @@ import { PrivateImage } from "@/app/component/common/PrivateImage";
 import CreationOnboardingFields from "../../onboarding/CreationOnboardingFields";
 
 const SectionCard = ({ title, icon, children }: any) => {
+  const cardBg = useColorModeValue("gray.50", "gray.900");
+  const cardBorder = useColorModeValue("gray.200", "gray.700");
+  const iconBg = useColorModeValue("blue.50", "whiteAlpha.100");
+  const iconColor = useColorModeValue("blue.600", "blue.300");
+  const titleColor = useColorModeValue("gray.700", "gray.200");
+
   return (
-    <Box mb={4}>
-      <Flex align="center" mb={6} gap={2}>
-        <Icon as={icon} color="gray.500" boxSize={4} />
-        <Text fontSize="xs" fontWeight="800" color="gray.500" textTransform="uppercase" letterSpacing="widest">
+    <Box
+      p={{ base: 4, md: 5 }}
+      borderRadius="2xl"
+      bg={cardBg}
+      borderWidth="1px"
+      borderColor={cardBorder}
+    >
+      <Flex align="center" mb={4} gap={2.5}>
+        <Flex w="28px" h="28px" borderRadius="lg" bg={iconBg} color={iconColor} align="center" justify="center" flexShrink={0}>
+          <Icon as={icon} boxSize={4} />
+        </Flex>
+        <Text fontSize="xs" fontWeight="800" color={titleColor} textTransform="uppercase" letterSpacing="wider">
           {title}
         </Text>
       </Flex>
@@ -294,6 +309,8 @@ const UserDrawer = ({
     setPreview(userForm?.pic?.url || null);
   }, [userForm?.pic]);
 
+  const inputBg = useColorModeValue("white", "gray.800");
+  const inputBorder = useColorModeValue("gray.300", "whiteAlpha.300");
   const todayDate = getTodayDateValue();
   const isCompanyAdminRole = String(userForm.role || "").trim().toLowerCase() === "admin";
   const roleTitle = isCompanyAdminRole
@@ -303,12 +320,12 @@ const UserDrawer = ({
       : isScopedHrRole
         ? "HR"
         : "Employee";
-  const drawerTitlePrefix = userForm.id ? "EDIT" : "ADD";
-  const drawerTitleSuffix = roleTitle.toUpperCase();
-  const subtitle = userForm.id ? `UPDATE THE ${roleTitle.toUpperCase()} DETAILS` : `CREATE A NEW ${roleTitle.toUpperCase()}`;
+  const drawerTitlePrefix = userForm.id ? "Edit" : "Add";
+  const drawerTitleSuffix = roleTitle;
+  const subtitle = userForm.id ? `Update ${roleTitle.toLowerCase()} details` : `Create a new ${roleTitle.toLowerCase()}`;
   const submitLabel = userForm.id
-    ? `UPDATE ${roleTitle.toUpperCase()}`
-    : `CREATE ${roleTitle.toUpperCase()}`;
+    ? `Update ${roleTitle}`
+    : `Create ${roleTitle}`;
   const roleLabel =
     roleOptions.find((roleOption: any) => roleOption.value === userForm.role)?.label ||
     userForm.role;
@@ -330,34 +347,30 @@ const UserDrawer = ({
   };
 
   const footerContent = (
-    <Flex gap={4} w="100%" justify="flex-end">
+    <Flex gap={3} w="100%" justify="flex-end" flexWrap="wrap">
       <Button
-        size="lg"
+        size="md"
+        variant="outline"
         onClick={onClose}
         borderRadius="xl"
-        fontWeight="bold"
-        w={{ base: "50%", sm: "220px" }}
-        bg="red.500"
-        color="white"
-        _hover={{ bg: "red.600", transform: "translateY(-1px)", boxShadow: "md" }}
-        transition="all 0.2s"
+        fontWeight="600"
+        flex={{ base: 1, sm: "0 0 auto" }}
+        minW={{ sm: "120px" }}
       >
         Cancel
       </Button>
       <Button
-        size="lg"
-        bg="#2B79C2"
-        color="white"
-        _hover={{ bg: "#2365a3", transform: "translateY(-1px)", boxShadow: "lg" }}
+        size="md"
+        colorScheme="blue"
+        bgGradient="linear(to-r, blue.500, purple.600)"
+        _hover={{ bgGradient: "linear(to-r, blue.600, purple.700)" }}
         onClick={handleValidatedSubmit}
         isLoading={loading}
         borderRadius="xl"
-        textTransform="uppercase"
-        fontWeight="900"
-        letterSpacing="wider"
-        boxShadow="sm"
-        transition="all 0.2s"
-        w={{ base: "50%", sm: "220px" }}
+        fontWeight="700"
+        px={6}
+        flex={{ base: 1, sm: "0 0 auto" }}
+        minW={{ sm: "170px" }}
       >
         {submitLabel}
       </Button>
@@ -374,7 +387,7 @@ const UserDrawer = ({
       badgeLabel={roleLabel}
       footerContent={footerContent}
     >
-      <VStack align="stretch" spacing={10}>
+      <VStack align="stretch" spacing={5}>
         {!isCompanyAdminRole && (
               <SectionCard title="Profile Image" icon={ImageIcon} color="purple">
                 {preview ? (
@@ -728,6 +741,10 @@ const UserDrawer = ({
                           type={showPassword ? "text" : "password"}
                           value={userForm.password || ""}
                           placeholder="Optional"
+                          bg={inputBg}
+                          borderColor={inputBorder}
+                          borderRadius="xl"
+                          minH="48px"
                           onChange={(event) =>
                             setUserForm((p: any) => ({ ...p, password: event.target.value }))
                           }
@@ -757,6 +774,10 @@ const UserDrawer = ({
                           type={showPassword ? "text" : "password"}
                           value={userForm.confirmPassword || ""}
                           placeholder="Confirm optional password"
+                          bg={inputBg}
+                          borderColor={inputBorder}
+                          borderRadius="xl"
+                          minH="48px"
                           onChange={(event) =>
                             setUserForm((p: any) => ({
                               ...p,

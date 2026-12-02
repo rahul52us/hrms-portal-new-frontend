@@ -15,7 +15,6 @@ const Page = observer(() => {
   const router = useRouter();
   const canViewDashboard = hasPermission(auth.user, PERMISSION_KEYS.VIEW_DASHBOARD);
   const isLoading = auth.isLoading || !auth.sessionReady;
-  const pageBg = useColorModeValue("gray.50", "gray.900");
   const defaultRoute = auth.user
     ? getDefaultAuthenticatedRoute(auth.user)
     : "/login";
@@ -50,7 +49,7 @@ const Page = observer(() => {
       description="This account does not currently have access to the dashboard."
       fallbackHref="/dashboard/profile"
     >
-      <Box minH="100vh" bg={pageBg}>
+      <Box w="full">
         <PlatformDashboard />
       </Box>
     </PermissionGate>

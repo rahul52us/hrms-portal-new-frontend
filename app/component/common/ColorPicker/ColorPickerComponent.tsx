@@ -37,8 +37,8 @@ interface ColorPickerProps {
 }
 
 const COLOR_SUGGESTIONS = [
-  { light: "#3182CE", dark: "#2C5282", label: "Dental Blue" }, // Vibrant blue
-  { light: "#38B2AC", dark: "#2C7A7B", label: "Hygienic Teal" }, // Vibrant teal
+  { light: "#3182CE", dark: "#2C5282", label: "Ocean Blue" },
+  { light: "#38B2AC", dark: "#2C7A7B", label: "Aqua Teal" },
   { light: "#48BB78", dark: "#2F855A", label: "Fresh Green" }, // Vibrant green
   { light: "#667EEA", dark: "#5A67D8", label: "Indigo Trust" }, // Indigo
   { light: "#ED64A6", dark: "#B83280", label: "Care Pink" },    // Pinkish/Purple
@@ -81,27 +81,31 @@ const ColorPickerComponent: React.FC<ColorPickerProps> = ({
   };
 
   const selectedBg = useColorModeValue("blue.50", "gray.700");
-  const borderColor = useColorModeValue("gray.200", "gray.600");
+  const defaultCardBg = useColorModeValue("white", "gray.800");
+  const hoverCardBg = useColorModeValue("gray.50", "gray.700");
+  const labelMutedColor = useColorModeValue("gray.600", "gray.300");
+  const selectedLabelColor = useColorModeValue("blue.600", "blue.300");
 
   return (
-    <SimpleGrid columns={3} spacing={3} w="100%">
+    <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={2.5} w="100%">
       {COLOR_SUGGESTIONS.map((sug, index) => {
         const isSelected = color.light === sug.light && color.dark === sug.dark;
         return (
           <VStack
             key={index}
             as="button"
-            p={3}
+            type="button"
+            p={2.5}
             borderRadius="xl"
             border="2px solid"
             borderColor={isSelected ? "blue.500" : "transparent"}
-            bg={isSelected ? selectedBg : useColorModeValue("white", "gray.800")}
+            bg={isSelected ? selectedBg : defaultCardBg}
             onClick={() => handleSuggestionClick(sug)}
             spacing={2}
             _hover={{
               transform: "translateY(-2px)",
               shadow: "md",
-              bg: isSelected ? selectedBg : useColorModeValue("gray.50", "gray.700")
+              bg: isSelected ? selectedBg : hoverCardBg,
             }}
             transition="all 0.2s"
             align="center"
@@ -109,8 +113,8 @@ const ColorPickerComponent: React.FC<ColorPickerProps> = ({
             boxShadow="sm"
           >
             <Box
-              w="40px"
-              h="40px"
+              w="36px"
+              h="36px"
               borderRadius="full"
               bg={sug.light}
               border="2px solid"
@@ -144,12 +148,12 @@ const ColorPickerComponent: React.FC<ColorPickerProps> = ({
               )}
             </Box>
             <Text
-              fontSize="10px"
+              fontSize="11px"
               fontWeight="bold"
-              color={isSelected ? "blue.600" : useColorModeValue("gray.600", "gray.300")}
+              color={isSelected ? selectedLabelColor : labelMutedColor}
               textAlign="center"
               lineHeight="1.2"
-              noOfLines={1}
+              noOfLines={2}
             >
               {sug.label}
             </Text>

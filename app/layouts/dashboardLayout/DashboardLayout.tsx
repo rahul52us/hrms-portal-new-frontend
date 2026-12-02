@@ -35,9 +35,10 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
   };
 
   const pageBgColor = useColorModeValue(
-    "#FFFFFF",
+    "#F8FAFC",
     themeConfig.colors.custom.dark.primary || "gray.900"
   );
+  const headerSurfaceBg = useColorModeValue("#ffffff", "#111827");
 
   const handleSidebarItemClick = (item: any) => {
     if (!item.children || item.url) {
@@ -98,6 +99,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
           <HeaderContainer
             $sidebarOffset={sidebarOffset}
             $backgroundColor={brandScale[500] || themeConfig.colors.custom.light.primary}
+            $headerBg={headerSurfaceBg}
           >
             <HeaderLayout />
           </HeaderContainer>
@@ -108,7 +110,6 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
             }
           >
             {children}
-            <div className="block xl:hidden" style={{ height: '100px', width: '100%', flexShrink: 0 }} />
           </ContentContainer>
         </Container>
       </MainContainer>
@@ -150,21 +151,17 @@ const Container = styled.div<{
 const HeaderContainer = styled.div<{
   $backgroundColor: string;
   $sidebarOffset: string;
+  $headerBg: string;
 }>`
-  z-index: 99;
-  height: ${headerHeight};
-  padding-top: 0;
+  z-index: 900;
+  height: calc(${headerHeight} + var(--safe-area-top, env(safe-area-inset-top, 0px)));
+  padding-top: var(--safe-area-top, env(safe-area-inset-top, 0px));
   position: fixed;
-
-  @media (max-width: 768px) {
-    height: calc(${headerHeight} + max(env(safe-area-inset-top, 0px), 36px));
-    padding-top: max(env(safe-area-inset-top, 0px), 36px);
-  }
   top: 0;
   right: 0;
   left: ${({ $sidebarOffset }) => $sidebarOffset};
   transition: all 0.3s ease-in-out;
-  background: transparent;
+  background: ${({ $headerBg }) => $headerBg};
 
   animation: navbarSlideIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 
@@ -181,19 +178,15 @@ const HeaderContainer = styled.div<{
 `;
 
 const ContentContainer = styled.div<{ $isMobile: boolean }>`
-  padding: ${({ $isMobile }) => ($isMobile ? '14px' : `${contentLargeBodyPadding}`)};
+  padding: ${({ $isMobile }) => ($isMobile ? '14px' : '20px 24px')};
   padding-bottom: ${({ $isMobile }) =>
-    $isMobile ? 'max(env(safe-area-inset-bottom, 0px), 48px)' : `${contentLargeBodyPadding}`};
+    $isMobile ? 'max(env(safe-area-inset-bottom, 0px), 28px)' : '28px'};
   width: 100%;
   max-width: 100%;
   min-width: 0;
   overflow-x: hidden;
-  min-height: calc(100dvh - calc(${headerHeight} + var(--safe-area-top, env(safe-area-inset-top, 0px))));
+  min-height: calc(100dvh - (${headerHeight} + var(--safe-area-top, env(safe-area-inset-top, 0px))));
   transition: all 0.3s ease-in-out;
   margin-top: calc(${headerHeight} + var(--safe-area-top, env(safe-area-inset-top, 0px)));
-  @media (max-width: 768px) {
-    margin-top: calc(${headerHeight} + max(env(safe-area-inset-top, 0px), 36px));
-    min-height: calc(100dvh - (${headerHeight} + max(env(safe-area-inset-top, 0px), 36px)));
-  }
   box-sizing: border-box;
 `;

@@ -4,7 +4,6 @@ import {
   FormControl,
   FormLabel,
   Input,
-  Select,
   SimpleGrid,
   VStack,
   Text,
@@ -20,6 +19,7 @@ import { observer } from "mobx-react-lite";
 import * as yup from "yup";
 import { FormErrorMessage } from "@chakra-ui/react";
 import { User, Calendar, Users, Briefcase, Image as ImageIcon, Trash2 } from "lucide-react";
+import AppSelect from "@/app/component/common/AppSelect/AppSelect";
 import CustomInput from "../../../../component/config/component/customInput/CustomInput";
 import stores from "@/app/store/stores";
 import { PrivateImage } from "@/app/component/common/PrivateImage";
@@ -88,14 +88,14 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
   });
 
   // Premium color tokens
-  const cardBorder = useColorModeValue("gray.400", "whiteAlpha.100");
+  const cardBorder = useColorModeValue("gray.200", "whiteAlpha.100");
   const labelColor = useColorModeValue("gray.800", "gray.300");
   const headerGradient = useColorModeValue("linear(to-r, blue.600, purple.600)", "linear(to-r, blue.300, purple.300)");
   const sectionTitleColor = useColorModeValue("blue.600", "blue.300");
   const muted = useColorModeValue("gray.500", "gray.400");
   const photoBackground = useColorModeValue("gray.50", "whiteAlpha.50");
   const photoFrame = useColorModeValue("white", "gray.700");
-  const photoBorder = useColorModeValue("gray.400", "gray.600");
+  const photoBorder = useColorModeValue("gray.300", "gray.600");
   const [previewUrl, setPreviewUrl] = useState("");
   useEffect(() => {
     if (!(formData.pic?.file instanceof File)) { setPreviewUrl(""); return; }
@@ -299,18 +299,22 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
               <Text fontSize="md" fontWeight="800" color={sectionTitleColor} textTransform="uppercase" letterSpacing="widest" mb={4}>
                 Identity & Role
               </Text>
-              <SimpleGrid columns={{ base: 1, md: 3 }} spacing={4}>
-                <FormControl isInvalid={!!errors.employeeNumber} isRequired>
+              <SimpleGrid columns={{ base: 1, lg: 2, xl: 3 }} spacing={4}>
+                <FormControl isInvalid={!!errors.employeeNumber} isRequired minW={0} gridColumn={{ base: "span 1", md: "span 2", xl: "span 1" }}>
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <span>Employee Number</span>
                   </FormLabel>
-                  <InputGroup size="lg" borderRadius="xl" overflow="hidden">
-                    <InputLeftAddon 
-                      fontWeight="700" 
+                  <InputGroup size="lg" w="full" minW={0}>
+                    <InputLeftAddon
+                      fontWeight="700"
+                      fontSize="xs"
+                      px={3}
                       bg={useColorModeValue("gray.50", "whiteAlpha.100")}
                       border="1px solid"
                       borderColor={useColorModeValue("gray.300", "whiteAlpha.300")}
                       borderRight="none"
+                      borderLeftRadius="xl"
+                      flexShrink={0}
                     >
                       {`${user?.companyCode || user?.company?.companyCode || "COMPANY"}-`}
                     </InputLeftAddon>
@@ -329,11 +333,15 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                       }}
                       placeholder="001"
                       maxLength={40}
+                      minW={0}
                       textTransform="uppercase"
                       variant="outline"
+                      borderWidth="1px"
+                      borderColor={useColorModeValue("gray.300", "whiteAlpha.300")}
                       bg={useColorModeValue("white", "whiteAlpha.50")}
                       _focus={{ borderColor: sectionTitleColor, boxShadow: `0 0 0 1px var(--chakra-colors-blue-400)` }}
                       fontSize="sm"
+                      borderRightRadius="xl"
                       borderLeftRadius="none"
                     />
                   </InputGroup>
@@ -372,12 +380,12 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                 {errors.designation && <FormErrorMessage>{errors.designation}</FormErrorMessage>}</FormControl>
               </SimpleGrid>
 
-              <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4} mt={4}>
+              <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={4} mt={4}>
                 <FormControl isInvalid={!!errors.department} isRequired>
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <HStack spacing={1.5} display="inline-flex"><Briefcase size={14} /><span>Department</span></HStack>
                   </FormLabel>
-                  <Select
+                  <AppSelect
                     name="department"
                     value={formData.department}
                     onChange={handleChange}
@@ -391,14 +399,14 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                     {stores.departmentStore.departments?.map((dept: any) => (
                       <option key={dept._id} value={dept._id}>{dept.departmentName}</option>
                     ))}
-                  </Select>
+                  </AppSelect>
                 {errors.department && <FormErrorMessage>{errors.department}</FormErrorMessage>}</FormControl>
                 
                 <FormControl isInvalid={!!errors.officeLocation} isRequired>
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <HStack spacing={1.5} display="inline-flex"><Briefcase size={14} /><span>Location</span></HStack>
                   </FormLabel>
-                  <Select
+                  <AppSelect
                     name="officeLocation"
                     value={formData.officeLocation}
                     onChange={handleChange}
@@ -412,11 +420,11 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                     {stores.locationStore.locations?.map((loc: any) => (
                       <option key={loc._id} value={loc._id}>{loc.name}</option>
                     ))}
-                  </Select>
+                  </AppSelect>
                 {errors.officeLocation && <FormErrorMessage>{errors.officeLocation}</FormErrorMessage>}</FormControl>
               </SimpleGrid>
 
-              <SimpleGrid columns={{ base: 1, md: 3 }} spacing={4} mt={4}>
+              <SimpleGrid columns={{ base: 1, lg: 3 }} spacing={4} mt={4}>
                 <FormControl isInvalid={!!errors.dateOfBirth} isRequired>
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <HStack spacing={1.5} display="inline-flex"><Calendar size={14} /><span>Date of Birth</span></HStack>
@@ -437,7 +445,7 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <HStack spacing={1.5} display="inline-flex"><User size={14} /><span>Gender</span></HStack>
                   </FormLabel>
-                  <Select 
+                  <AppSelect 
                     name="gender" 
                     value={formData.gender} 
                     onChange={handleChange}
@@ -451,13 +459,13 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                     <option value="male">Male</option>
                     <option value="female">Female</option>
                     <option value="other">Other</option>
-                  </Select>
+                  </AppSelect>
                 {errors.gender && <FormErrorMessage>{errors.gender}</FormErrorMessage>}</FormControl>
                 <FormControl isInvalid={!!errors.bloodGroup} isRequired>
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <HStack spacing={1.5} display="inline-flex"><User size={14} /><span>Blood Group</span></HStack>
                   </FormLabel>
-                  <Select 
+                  <AppSelect 
                     name="bloodGroup" 
                     value={formData.bloodGroup} 
                     onChange={handleChange}
@@ -476,11 +484,11 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                     <option value="O-">O-</option>
                     <option value="AB+">AB+</option>
                     <option value="AB-">AB-</option>
-                  </Select>
+                  </AppSelect>
                 {errors.bloodGroup && <FormErrorMessage>{errors.bloodGroup}</FormErrorMessage>}</FormControl>
               </SimpleGrid>
 
-              <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4} mt={4}>
+              <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={4} mt={4}>
                 <FormControl isInvalid={!!errors.religion} isRequired>
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <HStack spacing={1.5} display="inline-flex"><User size={14} /><span>Religion</span></HStack>
@@ -515,7 +523,7 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                 {errors.nationality && <FormErrorMessage>{errors.nationality}</FormErrorMessage>}</FormControl>
               </SimpleGrid>
 
-              <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4} mt={4}>
+              <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={4} mt={4}>
                 <FormControl isInvalid={!!errors.knownAs} isRequired>
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <HStack spacing={1.5} display="inline-flex"><User size={14} /><span>Known As</span></HStack>
@@ -550,12 +558,12 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                 {errors.fatherHusbandName && <FormErrorMessage>{errors.fatherHusbandName}</FormErrorMessage>}</FormControl>
               </SimpleGrid>
 
-              <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4} mt={4}>
+              <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={4} mt={4}>
                 <FormControl isInvalid={!!errors.maritalStatus} isRequired>
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <HStack spacing={1.5} display="inline-flex"><Users size={14} /><span>Marital Status</span></HStack>
                   </FormLabel>
-                  <Select 
+                  <AppSelect 
                     name="maritalStatus" 
                     value={formData.maritalStatus} 
                     onChange={handleChange}
@@ -571,7 +579,7 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                     <option value="divorced">Divorced</option>
                     <option value="widowed">Widowed</option>
                     <option value="other">Other</option>
-                  </Select>
+                  </AppSelect>
                 {errors.maritalStatus && <FormErrorMessage>{errors.maritalStatus}</FormErrorMessage>}</FormControl>
 
                 {formData.maritalStatus === "married" && (
@@ -601,7 +609,7 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
               <Text fontSize="md" fontWeight="800" color={sectionTitleColor} textTransform="uppercase" letterSpacing="widest" mb={4}>
                 Contact Information
               </Text>
-              <SimpleGrid columns={{ base: 1, md: 3 }} spacing={4}>
+              <SimpleGrid columns={{ base: 1, lg: 2, xl: 3 }} spacing={4}>
                 <FormControl isInvalid={!!errors.mobileNumber} isRequired>
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <span>Mobile Number</span>
@@ -652,7 +660,7 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                 {errors.personalEmail && <FormErrorMessage>{errors.personalEmail}</FormErrorMessage>}</FormControl>
               </SimpleGrid>
 
-              <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4} mt={4}>
+              <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={4} mt={4}>
                 <FormControl isInvalid={!!errors.emergencyContactName} isRequired>
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <span>Emergency Contact Name</span>
@@ -713,7 +721,7 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                 {errors.address && <FormErrorMessage>{errors.address}</FormErrorMessage>}</FormControl>
               </SimpleGrid>
 
-              <SimpleGrid columns={{ base: 1, md: 4 }} spacing={4} mt={4}>
+              <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={4} mt={4}>
                 <FormControl isInvalid={!!errors.city} isRequired>
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <span>City</span>
@@ -789,11 +797,13 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
             colorScheme="blue" 
             type="submit" 
             isLoading={isSaving} 
+            w={{ base: "full", sm: "auto" }}
             px={10} 
             borderRadius="full" 
             size="lg" 
             fontSize="md" 
             fontWeight="bold"
+            whiteSpace="nowrap"
             boxShadow="0 4px 14px 0 rgba(0, 118, 255, 0.39)"
             _hover={{ transform: "translateY(-2px)", boxShadow: "0 6px 20px rgba(0, 118, 255, 0.23)" }}
             transition="all 0.2s"

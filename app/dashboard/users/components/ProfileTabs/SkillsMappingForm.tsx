@@ -3,7 +3,6 @@ import {
   Box,
   Button,
   Input,
-  Select,
   VStack,
   HStack,
   Text,
@@ -14,6 +13,7 @@ import {
   SimpleGrid,
   Divider,
 } from "@chakra-ui/react";
+import AppSelect from "@/app/component/common/AppSelect/AppSelect";
 import { useState, useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import stores from "../../../../store/stores";
@@ -205,7 +205,7 @@ const SkillsMappingForm = observer(({ data, onSave, isSaving }: Props) => {
               
               <Box bg={useColorModeValue("gray.50", "blackAlpha.300")} p={5} borderRadius="2xl" borderWidth="1px" borderColor={cardBorder}>
                 <HStack spacing={3} mb={4}>
-                  <Select
+                  <AppSelect
                     size="lg"
                     value={selectedDomain}
                     onChange={(e) => setSelectedDomain(e.target.value)}
@@ -222,7 +222,7 @@ const SkillsMappingForm = observer(({ data, onSave, isSaving }: Props) => {
                     {masterCoreDomains
                       .filter((d: string) => !coreDomainAreas.includes(d))
                       .map((d: string) => <option key={d} value={d}>{d}</option>)}
-                  </Select>
+                  </AppSelect>
                   <Button 
                     size="lg" 
                     colorScheme="blue" 
@@ -268,7 +268,7 @@ const SkillsMappingForm = observer(({ data, onSave, isSaving }: Props) => {
 
               <Box bg={useColorModeValue("gray.50", "blackAlpha.300")} p={5} borderRadius="2xl" borderWidth="1px" borderColor={cardBorder}>
                 <HStack spacing={3} mb={4}>
-                  <Select
+                  <AppSelect
                     size="lg"
                     value={selectedSkill}
                     onChange={(e) => setSelectedSkill(e.target.value)}
@@ -286,7 +286,7 @@ const SkillsMappingForm = observer(({ data, onSave, isSaving }: Props) => {
                     {availableSkills
                       .filter((s: string) => !skills.includes(s))
                       .map((s: string) => <option key={s} value={s}>{s}</option>)}
-                  </Select>
+                  </AppSelect>
                   <Button 
                     size="lg" 
                     colorScheme="green" 

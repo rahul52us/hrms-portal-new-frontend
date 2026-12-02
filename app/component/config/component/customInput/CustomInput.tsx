@@ -35,6 +35,7 @@ import React, {
   useState,
 } from "react";
 import { RiEyeLine, RiEyeOffLine } from "react-icons/ri";
+import { FiChevronDown } from "react-icons/fi";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
 import Select, { components } from "react-select";
@@ -342,7 +343,7 @@ const CustomInput: React.FC<CustomInputProps> = ({
 
   const inputBg = useColorModeValue("white", "darkBrand.50");
   const subtleBg = useColorModeValue("brand.50", "darkBrand.100");
-  const borderColor = useColorModeValue("blackAlpha.100", "whiteAlpha.200");
+  const borderColor = useColorModeValue("gray.300", "whiteAlpha.300");
   const focusBorderColor = "brand.500";
   const hoverBorderColor = useColorModeValue("brand.300", "brand.400");
   const placeholderColor = useColorModeValue("gray.400", "whiteAlpha.500");
@@ -813,8 +814,10 @@ const CustomInput: React.FC<CustomInputProps> = ({
             styles={getSelectStyles()}
             components={{
               IndicatorSeparator: null,
-              DropdownIndicator: () => (
-                <div className="chakra-select__dropdown-indicator" />
+              DropdownIndicator: (props: any) => (
+                <components.DropdownIndicator {...props}>
+                  <FiChevronDown size={16} />
+                </components.DropdownIndicator>
               ),
             }}
             menuPosition={isPortal ? "fixed" : undefined}
@@ -837,8 +840,10 @@ const CustomInput: React.FC<CustomInputProps> = ({
             styles={getSelectStyles()}
             components={{
               IndicatorSeparator: null,
-              DropdownIndicator: () => (
-                <div className="chakra-select__dropdown-indicator" />
+              DropdownIndicator: (props: any) => (
+                <components.DropdownIndicator {...props}>
+                  <FiChevronDown size={16} />
+                </components.DropdownIndicator>
               ),
             }}
             menuPosition={isPortal ? "fixed" : undefined}
@@ -914,8 +919,10 @@ const CustomInput: React.FC<CustomInputProps> = ({
             components={{
               Option: type === "real-time-user-search" ? CustomOption : undefined,
               IndicatorSeparator: null,
-              DropdownIndicator: () => (
-                <div className="chakra-select__dropdown-indicator" />
+              DropdownIndicator: (props: any) => (
+                <components.DropdownIndicator {...props}>
+                  <FiChevronDown size={16} />
+                </components.DropdownIndicator>
               ),
             }}
             menuPosition={isPortal ? "fixed" : undefined}
@@ -967,8 +974,10 @@ const CustomInput: React.FC<CustomInputProps> = ({
             components={{
               Option: type === "real-time-user-search" ? CustomOption : undefined,
               IndicatorSeparator: null,
-              DropdownIndicator: () => (
-                <div className="chakra-select__dropdown-indicator" />
+              DropdownIndicator: (props: any) => (
+                <components.DropdownIndicator {...props}>
+                  <FiChevronDown size={16} />
+                </components.DropdownIndicator>
               ),
             }}
             menuPosition={isPortal ? "fixed" : undefined}

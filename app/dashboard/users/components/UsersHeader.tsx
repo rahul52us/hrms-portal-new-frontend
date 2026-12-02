@@ -28,11 +28,11 @@ const UsersHeader = ({
 
   return (
     <PageBanner
-      titlePrefix="EMPLOYEE"
-      titleHighlight="DIRECTORY"
-      subtitle="MANAGE EMPLOYEES, REPORTING LINES AND ONBOARDING"
+      titlePrefix="Employee"
+      titleHighlight="Directory"
+      subtitle="Manage employees, reporting lines, and onboarding."
       icon={FiUsers}
-      statLabel={`${totalUsers} EMPLOYEES`}
+      statLabel={`${totalUsers} ${totalUsers === 1 ? "Employee" : "Employees"}`}
       statIcon={FiUsers}
       showBackButton={false}
       colorScheme="purple"

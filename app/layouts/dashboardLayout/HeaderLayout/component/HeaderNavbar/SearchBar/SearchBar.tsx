@@ -1,36 +1,62 @@
 "use client";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Box,
+  Flex,
   Icon,
-  InputGroup,
+  IconButton,
   Input,
+  InputGroup,
   InputLeftElement,
+  InputRightElement,
   List,
   ListItem,
-  Flex,
   Text,
   useBreakpointValue,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { FaSearch } from "react-icons/fa";
-import debounce from "lodash.debounce";
+import { observer } from "mobx-react-lite";
 import Link from "next/link";
-import { sidebarDatas } from "../../../../SidebarLayout/utils/SidebarItems";
+import { FiSearch, FiX } from "react-icons/fi";
+import {
+  getSidebarDataByRole,
+  getSidebarFooterDataByRole,
+} from "../../../../SidebarLayout/utils/SidebarItems";
 import stores from "@/app/store/stores";
 import { hasPermission } from "@/app/config/utils/permissions";
 
-const SearchBar = () => {
+const flattenSidebarItems = (items: any[]): any[] =>
+  items.flatMap((item) => [
+    item,
+    ...(Array.isArray(item.children) ? flattenSidebarItems(item.children) : []),
+  ]);
+
+const SearchBar = observer(() => {
   const isCompact = useBreakpointValue({ base: true, md: false }) ?? false;
   const [searchQuery, setSearchQuery] = useState("");
-  const [results, setResults] = useState<any[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const user = stores.auth.user;
+
+  const iconColor = useColorModeValue("gray.400", "gray.500");
+  const inputBg = useColorModeValue("gray.100", "whiteAlpha.100");
+  const inputHoverBg = useColorModeValue("gray.200", "whiteAlpha.150");
+  const inputFocusBg = useColorModeValue("white", "gray.800");
+  const inputBorder = useColorModeValue("gray.200", "whiteAlpha.150");
+  const focusBorder = useColorModeValue("blue.400", "blue.400");
+  const dropdownBg = useColorModeValue("white", "gray.900");
+  const dropdownBorder = useColorModeValue("gray.200", "whiteAlpha.200");
+  const itemHoverBg = useColorModeValue("blue.50", "whiteAlpha.100");
+  const itemBorderColor = useColorModeValue("gray.100", "whiteAlpha.100");
+  const itemTextColor = useColorModeValue("gray.800", "white");
+  const mutedTextColor = useColorModeValue("gray.500", "gray.400");
+  const iconBadgeBg = useColorModeValue("blue.50", "whiteAlpha.100");
+  const iconBadgeColor = useColorModeValue("blue.600", "blue.300");
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setResults([]);
+        setIsOpen(false);
       }
     };
 
@@ -40,33 +66,40 @@ const SearchBar = () => {
     };
   }, []);
 
-  const handleSearchDebounced = debounce((query: string) => handleSearch(query), 100);
-
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);
-
-    if (!query) {
-      setResults([]);
-      return;
-    }
-
-    const filtered = sidebarDatas.filter(
-      (item: any) =>
-        item?.name?.toLowerCase()?.includes(query.toLowerCase()) &&
-        (!item.permissionKey || hasPermission(user, item.permissionKey))
+  const accessibleItems = useMemo(() => {
+    const roles = user?.role
+      ? Array.from(new Set([user.role, String(user.role).toLowerCase()]))
+      : ["admin"];
+    const rawItems = [
+      ...getSidebarDataByRole(roles, user),
+      ...getSidebarFooterDataByRole(roles, user),
+    ];
+    return flattenSidebarItems(rawItems).filter(
+      (item: any) => !item.permissionKey || hasPermission(user, item.permissionKey)
     );
-    setResults(filtered);
-  };
+  }, [user]);
 
-  // Function to highlight the searched term
+  const trimmedQuery = searchQuery.trim();
+
+  const results = useMemo(() => {
+    if (!trimmedQuery) return [];
+    const needle = trimmedQuery.toLowerCase();
+    return accessibleItems.filter(
+      (item: any) =>
+        item?.name?.toLowerCase()?.includes(needle) ||
+        item?.url?.toLowerCase()?.includes(needle)
+    );
+  }, [accessibleItems, trimmedQuery]);
+
   const highlightText = (text: string, query: string) => {
-    if (!query) return text;
+    if (!query.trim()) return text;
 
-    const parts = text.split(new RegExp(`(${query})`, "gi"));
+    const escaped = query.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const parts = text.split(new RegExp(`(${escaped})`, "gi"));
 
     return parts.map((part, index) =>
-      part.toLowerCase() === query.toLowerCase() ? (
-        <Text as="span" key={index} color="yellow.500" fontWeight="bold">
+      part.toLowerCase() === query.trim().toLowerCase() ? (
+        <Text as="span" key={index} color="blue.500" fontWeight="bold">
           {part}
         </Text>
       ) : (
@@ -77,86 +110,144 @@ const SearchBar = () => {
     );
   };
 
-
   return (
-    <Box position="relative" width="100%" maxW={{ base: "full", md: "320px", xl: "360px" }} ref={dropdownRef}>
-      <InputGroup>
-        <InputLeftElement h={{ base: "36px", md: "44px" }}>
-          <Icon as={FaSearch} color={useColorModeValue("gray.400", "gray.500")} boxSize={isCompact ? 3.5 : 4} />
+    <Box
+      position="relative"
+      width="100%"
+      maxW={{ base: "full", md: "320px", xl: "360px" }}
+      ref={dropdownRef}
+    >
+      <InputGroup size="md">
+        <InputLeftElement h={{ base: "38px", md: "40px" }} pointerEvents="none">
+          <Icon as={FiSearch} color={iconColor} boxSize={isCompact ? 3.5 : 4} />
         </InputLeftElement>
         <Input
-          placeholder={isCompact ? "Search..." : "Search dashboard..."}
-          bg={useColorModeValue("blackAlpha.100", "whiteAlpha.50")}
-          border="1px solid transparent"
+          placeholder={isCompact ? "Search pages..." : "Search pages..."}
+          bg={inputBg}
+          border="1px solid"
+          borderColor={inputBorder}
+          _hover={{ bg: inputHoverBg }}
           _focus={{
-            bg: useColorModeValue("blackAlpha.200", "whiteAlpha.100"),
-            borderColor: "transparent",
-            boxShadow: "none"
+            bg: inputFocusBg,
+            borderColor: focusBorder,
+            boxShadow: "0 0 0 3px rgba(59, 130, 246, 0.14)",
           }}
-          _hover={{ bg: useColorModeValue("blackAlpha.200", "whiteAlpha.100") }}
-          borderRadius="12px"
-          h={{ base: "36px", md: "44px" }}
-          pl={{ base: 10, md: 12 }}
-          pr={4}
-          fontSize={{ base: "15px", md: "sm" }}
+          borderRadius="full"
+          h={{ base: "38px", md: "40px" }}
+          pl={{ base: 9, md: 10 }}
+          pr={trimmedQuery ? 9 : 4}
+          fontSize="sm"
           fontWeight="500"
           transition="all 0.2s ease"
           value={searchQuery}
-          onChange={(e) => handleSearchDebounced(e.target.value)}
+          onFocus={() => {
+            if (trimmedQuery) setIsOpen(true);
+          }}
+          onChange={(e) => {
+            const val = e.target.value;
+            setSearchQuery(val);
+            setIsOpen(Boolean(val.trim()));
+          }}
         />
+        {trimmedQuery ? (
+          <InputRightElement h={{ base: "38px", md: "40px" }}>
+            <IconButton
+              aria-label="Clear search"
+              icon={<FiX size={14} />}
+              size="xs"
+              variant="ghost"
+              isRound
+              color={mutedTextColor}
+              onClick={() => {
+                setSearchQuery("");
+                setIsOpen(false);
+              }}
+            />
+          </InputRightElement>
+        ) : null}
       </InputGroup>
 
-      {results.length > 0 && (
+      {isOpen && trimmedQuery && (
         <List
-          bg={useColorModeValue("white", "darkBrand.100")}
+          bg={dropdownBg}
           mt={2}
-          borderRadius="lg"
+          borderRadius="2xl"
           boxShadow="xl"
           position="absolute"
+          top="100%"
+          left={0}
           width="100%"
-          zIndex={100}
+          minW={{ base: "240px", sm: "280px" }}
+          maxW="calc(100vw - 24px)"
+          zIndex={1500}
           border="1px solid"
-          borderColor={useColorModeValue("brand.200", "darkBrand.200")}
+          borderColor={dropdownBorder}
           maxHeight="300px"
           overflowY="auto"
           overflowX="hidden"
+          className="customScrollBar"
+          py={1.5}
         >
-          {results.map((result: any, index: number) => (
-            <ListItem
-              key={result.url}
-              px={4}
-              py={{ base: 2.5, md: 3 }}
-              _hover={{
-                bg: useColorModeValue("brand.50", "darkBrand.200"),
-                cursor: "pointer",
-                transform: "scale(1.01)",
-                transition: "transform 0.2s ease-in-out",
-              }}
-              borderBottom={index < results.length - 1 ? "1px solid" : "none"}
-              borderColor={useColorModeValue("brand.100", "darkBrand.200")}
-            >
-              <Link
-                href={result.url}
-                onClick={() => {
-                  setSearchQuery("");
-                  setResults([]);
-                }}
+          {results.length > 0 ? (
+            results.map((result: any, index: number) => (
+              <ListItem
+                key={`${result.id}-${result.url}`}
+                px={3.5}
+                py={2.5}
+                _hover={{ bg: itemHoverBg }}
+                borderBottom={index < results.length - 1 ? "1px solid" : "none"}
+                borderColor={itemBorderColor}
+                transition="background 0.15s ease"
               >
-                <Flex align="center" gap={4}>
-                  <Box fontSize={{ base: "20px", md: "24px" }} color="brand.500">
-                    {result.icon}
-                  </Box>
-                  <Text fontWeight="semibold" fontSize={{ base: "sm", md: "md" }} color={useColorModeValue("gray.700", "white")}>
-                    {highlightText(result.name, searchQuery)}
-                  </Text>
-                </Flex>
-              </Link>
+                <Link
+                  href={result.url}
+                  onClick={() => {
+                    setSearchQuery("");
+                    setIsOpen(false);
+                  }}
+                >
+                  <Flex align="center" gap={3} minW={0}>
+                    <Flex
+                      w="32px"
+                      h="32px"
+                      borderRadius="lg"
+                      bg={iconBadgeBg}
+                      color={iconBadgeColor}
+                      align="center"
+                      justify="center"
+                      flexShrink={0}
+                      fontSize="16px"
+                    >
+                      {result.icon}
+                    </Flex>
+                    <Box minW={0} flex="1">
+                      <Text
+                        fontWeight="600"
+                        fontSize="sm"
+                        color={itemTextColor}
+                        noOfLines={1}
+                      >
+                        {highlightText(result.name, searchQuery)}
+                      </Text>
+                      <Text fontSize="xs" color={mutedTextColor} noOfLines={1}>
+                        {result.url}
+                      </Text>
+                    </Box>
+                  </Flex>
+                </Link>
+              </ListItem>
+            ))
+          ) : (
+            <ListItem px={4} py={4} textAlign="center">
+              <Text fontSize="xs" fontWeight="600" color={mutedTextColor}>
+                No pages match &ldquo;{trimmedQuery}&rdquo;
+              </Text>
             </ListItem>
-          ))}
+          )}
         </List>
       )}
     </Box>
   );
-};
+});
 
 export default SearchBar;

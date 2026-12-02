@@ -24,7 +24,7 @@ const DEFAULT_COLOR_PRESETS = [
   "#EA580C",
   "#059669",
   "#DB2777",
-  "#1D4ED8",
+  "#4F46E5",
 ];
 
 type BrandColorFieldProps = {
@@ -131,6 +131,7 @@ const BrandColorField = ({
 
         <Button
           h="50px"
+          w={{ base: "full", sm: "auto" }}
           borderRadius="xl"
           variant="outline"
           borderColor={borderColor}

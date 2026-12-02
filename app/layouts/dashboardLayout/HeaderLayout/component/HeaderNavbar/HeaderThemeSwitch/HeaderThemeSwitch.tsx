@@ -27,6 +27,12 @@ const HeaderThemeSwitch = () => {
     setIsDarkMode(!isDarkMode);
   };
 
+  const isDark = colorMode === "dark";
+  const btnBg = isDark ? "rgba(255, 255, 255, 0.08)" : "#F1F5F9";
+  const btnBorder = isDark ? "rgba(255, 255, 255, 0.14)" : "#E2E8F0";
+  const btnHoverBg = isDark ? "rgba(255, 255, 255, 0.16)" : lightBg;
+  const btnColor = isDark ? "#fbbf24" : lightIconColor;
+
   if (!isMounted) {
     return (
       <IconButton
@@ -34,18 +40,20 @@ const HeaderThemeSwitch = () => {
         onClick={toggleMode}
         aria-label="Toggle theme"
         fontSize="xl"
-        color={colorMode === "dark" ? "#fbbf24" : lightIconColor}
-        bg={colorMode === "dark" ? "rgba(255, 255, 255, 0.1)" : lightBg}
+        color={btnColor}
+        bg={btnBg}
+        border="1px solid"
+        borderColor={btnBorder}
         borderRadius="full"
-        w="40px"
-        h="40px"
-        minW="40px"
+        w="38px"
+        h="38px"
+        minW="38px"
         _hover={{ 
-          bg: colorMode === "dark" ? "rgba(255, 255, 255, 0.15)" : lightHoverBg, 
-          transform: "scale(1.05)" 
+          bg: btnHoverBg, 
+          transform: "scale(1.04)" 
         }}
         _active={{ 
-          bg: colorMode === "dark" ? "rgba(255, 255, 255, 0.2)" : lightActiveBg, 
+          bg: lightActiveBg, 
           transform: "scale(0.97)" 
         }}
         transition="all 0.2s ease"
@@ -59,15 +67,17 @@ const HeaderThemeSwitch = () => {
       onClick={toggleMode}
       aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
       fontSize="xl"
-      color={isDarkMode ? "#fbbf24" : lightIconColor}
-      bg={isDarkMode ? "rgba(255, 255, 255, 0.1)" : lightBg}
+      color={btnColor}
+      bg={btnBg}
+      border="1px solid"
+      borderColor={btnBorder}
       borderRadius="full"
-      w="40px"
-      h="40px"
-      minW="40px"
+      w="38px"
+      h="38px"
+      minW="38px"
       _hover={{ 
-        bg: isDarkMode ? "rgba(255, 255, 255, 0.15)" : lightHoverBg, 
-        transform: "scale(1.05)" 
+        bg: btnHoverBg, 
+        transform: "scale(1.04)" 
       }}
       _active={{ 
         bg: isDarkMode ? "rgba(255, 255, 255, 0.2)" : lightActiveBg, 

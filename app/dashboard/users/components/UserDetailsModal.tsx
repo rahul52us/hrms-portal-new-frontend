@@ -110,6 +110,7 @@ const UserDetailsModal = ({
     <DashboardDrawer
       isOpen={isOpen}
       onClose={onClose}
+      maxW={{ base: "100%", md: "760px", xl: "860px" }}
       titlePrefix={user?.name || "Employee details"}
       subtitle={user?.username || "No email available"}
       badgeContent={
@@ -177,7 +178,13 @@ const UserDetailsModal = ({
             </Box>
 
             <Box borderWidth="1px" borderColor="blackAlpha.100" borderRadius="2xl" p={5}>
-              <Flex justify="space-between" align="center" gap={3} mb={3}>
+              <Flex
+                direction={{ base: "column", sm: "row" }}
+                justify="space-between"
+                align={{ base: "stretch", sm: "center" }}
+                gap={3}
+                mb={3}
+              >
                 <Text fontSize="sm" fontWeight="700">
                   Reporting Manager
                 </Text>
@@ -186,6 +193,8 @@ const UserDetailsModal = ({
                     size="sm"
                     colorScheme="blue"
                     variant="outline"
+                    w={{ base: "full", sm: "auto" }}
+                    flexShrink={0}
                     onClick={() => {
                       onClose();
                       onEditReportingManager?.(user);

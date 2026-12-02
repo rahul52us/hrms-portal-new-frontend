@@ -215,7 +215,7 @@ const CompanyRow = ({
 };
 
 /* ─── Main component ─── */
-const HeaderCompanySelector = observer(() => {
+const HeaderCompanySelector = observer(({ compact = false }: { compact?: boolean }) => {
   const { auth, companyStore } = stores;
   const theme = useTheme();
   const role = String(auth.role || auth.user?.role || "").toLowerCase();
@@ -250,6 +250,11 @@ const HeaderCompanySelector = observer(() => {
   const closeHoverBg   = useColorModeValue("gray.200", "whiteAlpha.200");
   const emptyIconBg    = useColorModeValue("gray.100", "whiteAlpha.50");
   const staticBorder   = useColorModeValue("gray.200", "whiteAlpha.100");
+  const triggerBtnBg   = useColorModeValue("white", "rgba(255, 255, 255, 0.06)");
+  const triggerBtnBorder = useColorModeValue("gray.200", "rgba(255, 255, 255, 0.12)");
+  const triggerBtnShadow = useColorModeValue("0 1px 2px rgba(0,0,0,0.05)", "0 1px 2px rgba(0,0,0,0.2)");
+  const triggerBtnHoverBg = useColorModeValue("gray.50", "rgba(255, 255, 255, 0.12)");
+  const triggerBtnHoverBorder = useColorModeValue("gray.300", "rgba(255, 255, 255, 0.22)");
 
   /* selected company */
   const selectedCompany = useMemo(
@@ -307,28 +312,41 @@ const HeaderCompanySelector = observer(() => {
   const TriggerButton = (
     <HStack
       as="button"
+      type="button"
       spacing={3}
       px={3}
       py={1.5}
-      borderRadius="full"
-      bg={useColorModeValue('white', 'rgba(255, 255, 255, 0.05)')}
+      borderRadius={compact ? "xl" : "full"}
+      bg={compact ? "rgba(255,255,255,0.14)" : triggerBtnBg}
       border="1px solid"
-      borderColor={useColorModeValue('gray.200', 'rgba(255, 255, 255, 0.1)')}
-      boxShadow={useColorModeValue('0 1px 2px rgba(0,0,0,0.05)', '0 1px 2px rgba(0,0,0,0.2)')}
-      _hover={{ bg: useColorModeValue('gray.50', 'rgba(255, 255, 255, 0.1)'), borderColor: useColorModeValue('gray.300', 'rgba(255, 255, 255, 0.2)') }}
+      borderColor={compact ? "rgba(255,255,255,0.22)" : triggerBtnBorder}
+      boxShadow={compact ? "none" : triggerBtnShadow}
+      _hover={{
+        bg: compact ? "rgba(255,255,255,0.2)" : triggerBtnHoverBg,
+        borderColor: compact ? "rgba(255,255,255,0.35)" : triggerBtnHoverBorder,
+      }}
       transition="all 0.2s"
       cursor="pointer"
-      w="220px"
+      w={compact ? "full" : { base: "220px", xl: "265px", "2xl": "300px" }}
+      minW={compact ? 0 : "220px"}
       aria-label="Select company"
     >
       <CompanyAvatar company={selectedCompany} size={28} />
-      <Text fontSize="14px" fontWeight="600" color={nameColor} noOfLines={1} flex={1} textAlign="left" letterSpacing="-0.2px">
+      <Text
+        fontSize="14px"
+        fontWeight="600"
+        color={compact ? "white" : nameColor}
+        noOfLines={1}
+        flex={1}
+        textAlign="left"
+        letterSpacing="-0.2px"
+      >
         {selectedCompany?.company_name || "Select Company"}
       </Text>
       <Icon
         as={FiChevronDown}
         boxSize="16px"
-        color={labelColor}
+        color={compact ? "whiteAlpha.800" : labelColor}
         transform={isOpen ? "rotate(180deg)" : "none"}
         transition="transform 0.2s"
         flexShrink={0}
@@ -337,7 +355,12 @@ const HeaderCompanySelector = observer(() => {
   );
 
   return (
-    <HStack spacing={0} mx={{ xl: 2, "2xl": 4 }} display={{ base: "none", xl: "flex" }}>
+    <HStack
+      spacing={0}
+      mx={compact ? 0 : { xl: 2, "2xl": 4 }}
+      w={compact ? "full" : "auto"}
+      display={compact ? "flex" : { base: "none", xl: "flex" }}
+    >
       {isSuperadmin ? (
         <Popover
           placement="bottom-start"
@@ -350,12 +373,14 @@ const HeaderCompanySelector = observer(() => {
           <PopoverTrigger>{TriggerButton}</PopoverTrigger>
 
           <PopoverContent
-            w="340px"
-            bg={useColorModeValue('white', 'gray.900')}
+            w={compact ? "280px" : "340px"}
+            maxW="calc(100vw - 24px)"
+            zIndex={2000}
+            bg={popoverBg}
             border="1px solid"
-            borderColor={useColorModeValue('gray.100', 'whiteAlpha.100')}
+            borderColor={popoverBorder}
             borderRadius="2xl"
-            boxShadow={useColorModeValue('0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.01)', '0 10px 25px -5px rgba(0,0,0,0.5)')}
+            boxShadow={useColorModeValue('0 10px 25px -5px rgba(0,0,0,0.08), 0 8px 10px -6px rgba(0,0,0,0.03)', '0 10px 25px -5px rgba(0,0,0,0.5)')}
             overflow="hidden"
             _focusVisible={{ outline: "none" }}
           >
@@ -458,7 +483,8 @@ const HeaderCompanySelector = observer(() => {
                   overflowY="auto"
                   className="company-list-scroll"
                   px={2}
-                  py={2}
+                  pt={2}
+                  pb={3}
                 >
                   {filteredCompanies.length > 0 ? (
                     <VStack spacing={0} align="stretch">

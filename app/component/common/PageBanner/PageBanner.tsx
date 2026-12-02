@@ -42,18 +42,17 @@ export const PageBanner = ({
   };
 
   const bg = useColorModeValue("white", "gray.800");
-  const borderColor = useColorModeValue("gray.100", "gray.700");
+  const borderColor = useColorModeValue("gray.200", "gray.700");
   const textColor = useColorModeValue("gray.900", "white");
-  const highlightColor = useColorModeValue(`${colorScheme}.600`, `${colorScheme}.400`);
-  const subtitleColor = useColorModeValue("gray.500", "gray.400");
-  
-  // Icon styling
-  const iconBg = useColorModeValue(`${colorScheme}.600`, `${colorScheme}.500`);
-  const iconShadow = useColorModeValue(`0 4px 14px 0 rgba(128, 90, 213, 0.39)`, `0 4px 14px 0 rgba(128, 90, 213, 0.2)`); // Base it on purple since that's default, but can adapt.
-  
-  // Stat styling
-  const statBg = useColorModeValue("blue.50", "blue.900");
-  const statColor = useColorModeValue("blue.600", "blue.300");
+  const subtitleColor = useColorModeValue("gray.600", "gray.400");
+  const backBg = useColorModeValue("gray.100", "gray.700");
+  const backHoverBg = useColorModeValue("gray.200", "gray.600");
+  const statBg = useColorModeValue(`${colorScheme}.50`, "rgba(98,105,255,0.16)");
+  const statColor = useColorModeValue(`${colorScheme}.700`, `${colorScheme}.300`);
+  const titleHighlightGradient = useColorModeValue(
+    `linear(to-r, ${colorScheme}.500, purple.600)`,
+    `linear(to-r, ${colorScheme}.300, purple.400)`
+  );
 
   return (
     <Box
@@ -65,10 +64,9 @@ export const PageBanner = ({
       py={{ base: 4, md: 5 }}
       shadow="sm"
       w="full"
-      mb={6}
     >
       <Flex direction={{ base: "column", md: "row" }} justify="space-between" align={{ base: "flex-start", md: "center" }} gap={4}>
-        <HStack spacing={{ base: 3, md: 4 }} align="flex-start">
+        <HStack spacing={{ base: 3, md: 4 }} align="center" minW={0}>
           {showBackButton && (
             <IconButton
               aria-label="Go back"
@@ -78,49 +76,54 @@ export const PageBanner = ({
               isRound
               onClick={handleBack}
               size="md"
-              bg={useColorModeValue("gray.50", "gray.700")}
-              _hover={{ bg: useColorModeValue("gray.100", "gray.600") }}
-              alignSelf="center"
+              bg={backBg}
+              _hover={{ bg: backHoverBg }}
+              flexShrink={0}
             />
           )}
-          
+
           {icon && (
-            <Box
-              display="flex"
-              p={{ base: 2.5, md: 3 }}
-              bgGradient="linear(to-br, #6269FF, #8A2BE2)"
-              rounded="full"
-              alignItems="center"
-              justifyContent="center"
-              boxShadow="0 4px 15px rgba(98,105,255,0.4)"
-              border="1px solid"
-              borderColor="rgba(255,255,255,0.2)"
+            <Flex
+              flexShrink={0}
+              w={{ base: "42px", md: "48px" }}
+              h={{ base: "42px", md: "48px" }}
+              bgGradient="linear(to-br, blue.500, purple.600)"
+              rounded="2xl"
+              align="center"
+              justify="center"
+              boxShadow="0 8px 20px rgba(37, 99, 235, 0.28)"
             >
-              <Icon as={icon} boxSize={{ base: 4, md: 5 }} color="white" />
-            </Box>
+              <Icon as={icon} boxSize={{ base: 5, md: 6 }} color="white" />
+            </Flex>
           )}
 
-          <Box>
-            <Heading size={{ base: "sm", md: "lg" }} fontWeight="900" letterSpacing="tight" lineHeight="1.2" textTransform="uppercase">
+          <Box minW={0}>
+            <Heading size={{ base: "md", md: "lg" }} fontWeight="800" letterSpacing="tight" lineHeight="1.2">
               {titlePrefix && (
-                <Box as="span" color={useColorModeValue("gray.900", "white")}>
+                <Box as="span" color={textColor}>
                   {titlePrefix}{" "}
                 </Box>
               )}
               {titleHighlight && (
-                <Box as="span" bgGradient={useColorModeValue(`linear(to-r, ${colorScheme}.500, ${colorScheme}.700)`, `linear(to-r, ${colorScheme}.300, ${colorScheme}.500)`)} bgClip="text">
+                <Box as="span" bgGradient={titleHighlightGradient} bgClip="text">
                   {titleHighlight}
                 </Box>
               )}
               {!titlePrefix && !titleHighlight && title && (
-                <Box as="span" color={useColorModeValue("gray.900", "white")}>
+                <Box as="span" color={textColor}>
                   {title}
                 </Box>
               )}
             </Heading>
-            
+
             {subtitle && (
-              <Text mt={1} fontSize={{ base: "2xs", md: "xs" }} fontWeight="700" color={useColorModeValue("gray.500", "gray.400")} letterSpacing="0.1em" textTransform="uppercase" noOfLines={1}>
+              <Text
+                mt={1}
+                fontSize={{ base: "xs", md: "sm" }}
+                fontWeight="500"
+                color={subtitleColor}
+                lineHeight="1.45"
+              >
                 {subtitle}
               </Text>
             )}
@@ -129,30 +132,34 @@ export const PageBanner = ({
 
         {(statLabel || children) && (
           <Flex
-            gap={4}
+            gap={3}
             w={{ base: "100%", md: "auto" }}
             justify={{ base: "flex-start", md: "flex-end" }}
-            align={{ base: "stretch", sm: "center" }}
-            direction={{ base: "column", sm: "row" }}
+            align="center"
+            wrap="wrap"
+            flexShrink={0}
           >
             {statLabel && (
               <Box
-                bg={useColorModeValue(`${colorScheme}.50`, `rgba(98,105,255,0.15)`)}
-                color={useColorModeValue(`${colorScheme}.600`, `#6269FF`)}
+                bg={statBg}
+                color={statColor}
                 borderRadius="full"
-                px={4}
-                py={2}
+                px={3.5}
+                py={1.5}
                 fontSize="xs"
-                fontWeight="800"
-                textAlign="center"
+                fontWeight="700"
+                letterSpacing="0.04em"
+                whiteSpace="nowrap"
+                w="fit-content"
+                flexShrink={0}
               >
                 <Flex align="center" justify="center" gap={1.5}>
                   {statIcon && <Icon as={statIcon} boxSize={3.5} />}
-                  {statLabel}
+                  <span>{statLabel}</span>
                 </Flex>
               </Box>
             )}
-            
+
             {children && (
               <Box w={{ base: "100%", sm: "auto" }}>
                 {children}

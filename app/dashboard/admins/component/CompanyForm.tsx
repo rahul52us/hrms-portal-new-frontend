@@ -13,6 +13,7 @@ import {
   SimpleGrid,
   Text,
   VStack,
+  useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
 import { Formik, Form as FormikForm, getIn } from "formik";
@@ -33,11 +34,25 @@ import { SITE_URL } from "../../../config/utils/variables";
 import { DEFAULT_LEARNER_PRIMARY_COLOR, normalizeHexColor } from "../../../theme/theme";
 
 const SectionCard = ({ title, icon, children }: any) => {
+  const cardBg = useColorModeValue("gray.50", "gray.900");
+  const cardBorder = useColorModeValue("gray.200", "gray.700");
+  const iconBg = useColorModeValue("blue.50", "whiteAlpha.100");
+  const iconColor = useColorModeValue("blue.600", "blue.300");
+  const titleColor = useColorModeValue("gray.700", "gray.200");
+
   return (
-    <Box mb={4}>
-      <Flex align="center" mb={6} gap={2}>
-        <Icon as={icon} color="gray.500" boxSize={4} />
-        <Text fontSize="xs" fontWeight="800" color="gray.500" textTransform="uppercase" letterSpacing="widest">
+    <Box
+      p={{ base: 4, md: 5 }}
+      borderRadius="2xl"
+      bg={cardBg}
+      borderWidth="1px"
+      borderColor={cardBorder}
+    >
+      <Flex align="center" mb={4} gap={2.5}>
+        <Flex w="28px" h="28px" borderRadius="lg" bg={iconBg} color={iconColor} align="center" justify="center" flexShrink={0}>
+          <Icon as={icon} boxSize={4} />
+        </Flex>
+        <Text fontSize="xs" fontWeight="800" color={titleColor} textTransform="uppercase" letterSpacing="wider">
           {title}
         </Text>
       </Flex>
@@ -63,13 +78,24 @@ const buildTenantPreview = (slug: string, customDomain?: string) => {
     return `https://${normalized}`;
   }
 
-  const siteUrl = SITE_URL || "http://localhost:3000";
+  const cleanSlug = slugifyTenant(slug || "");
+  if (!cleanSlug) {
+    return "";
+  }
+
+  const fallbackSiteUrl =
+    typeof window !== "undefined" && window.location?.origin
+      ? window.location.origin
+      : "http://localhost:3000";
+  const configuredSiteUrl =
+    SITE_URL && !/dentalhealth\.com/i.test(SITE_URL) ? SITE_URL : fallbackSiteUrl;
 
   try {
-    const parsed = new URL(siteUrl);
-    return `${parsed.protocol}//${slug}.${parsed.hostname}`;
+    const parsed = new URL(configuredSiteUrl);
+    const host = parsed.hostname.replace(/^www\./i, "");
+    return `${parsed.protocol}//${cleanSlug}.${host}`;
   } catch {
-    return slug ? `https://${slug}.localhost` : "";
+    return `https://${cleanSlug}.localhost`;
   }
 };
 
@@ -416,9 +442,23 @@ const CompanyForm = ({
                   )}
                 </SimpleGrid>
 
-                <Flex mt={4} gap={3} align="center">
-                  <Text fontSize="sm">Preview:</Text>
-                  <Badge colorScheme="purple">{previewUrl || "—"}</Badge>
+                <Flex mt={4} gap={2} align={{ base: "flex-start", sm: "center" }} direction={{ base: "column", sm: "row" }} minW={0}>
+                  <Text fontSize="xs" fontWeight="700" color="gray.500" textTransform="uppercase" letterSpacing="wider" flexShrink={0}>
+                    URL Preview:
+                  </Text>
+                  <Badge
+                    colorScheme={previewUrl ? "purple" : "gray"}
+                    textTransform="none"
+                    px={2.5}
+                    py={1}
+                    borderRadius="md"
+                    fontSize="xs"
+                    whiteSpace="normal"
+                    wordBreak="break-all"
+                    maxW="full"
+                  >
+                    {previewUrl || "Enter a tenant slug to preview the workspace URL"}
+                  </Badge>
                 </Flex>
               </SectionCard>
               <SectionCard title="Company Branding" icon={Palette} color="blue">

@@ -1,6 +1,25 @@
 "use client";
 
-import { Badge, Box, Tooltip, Text } from "@chakra-ui/react";
+import {
+  Badge,
+  Box,
+  Button,
+  Flex,
+  Heading,
+  HStack,
+  Icon,
+  Input,
+  InputGroup,
+  InputLeftElement,
+  SimpleGrid,
+  Spinner,
+  Stack,
+  Text,
+  useBreakpointValue,
+  useColorModeValue,
+} from "@chakra-ui/react";
+import { PrivateAvatar as Avatar } from "@/app/component/common/PrivateImage";
+import { FiEdit2, FiPlus, FiRefreshCw, FiSearch, FiTrash2 } from "react-icons/fi";
 import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useState } from "react";
 import useDebounce from "../../../../component/config/component/customHooks/useDebounce";
@@ -90,38 +109,80 @@ const UserTable = observer(({
     applyGetAllAdmins({ reset: true });
   };
 
+  const isMobile = useBreakpointValue({ base: true, md: false });
+  const cardBg = useColorModeValue("white", "gray.800");
+  const subCardBg = useColorModeValue("gray.50", "gray.900");
+  const borderColor = useColorModeValue("gray.200", "gray.700");
+  const headingColor = useColorModeValue("gray.800", "white");
+  const mutedColor = useColorModeValue("gray.500", "gray.400");
+
+  const getRoleMeta = (role?: string) => {
+    let color = "blue";
+    let label = "Admin";
+
+    if (role === "departmenthead") {
+      color = "purple";
+      label = "Department Head";
+    } else if (role === "user") {
+      color = "green";
+      label = "Employee";
+    } else if (role?.includes("manager")) {
+      color = "orange";
+      label = role;
+    }
+
+    return { color, label };
+  };
+
+  const getDepartmentLabel = (dt: any) =>
+    dt?.department?.departmentName ||
+    (typeof dt?.department === "string" ? dt.department : "") ||
+    "--";
+
   const columns = [
     {
-      headerName: "S.No.",
-      key: "sno",
-      props: { row: { textAlign: "center" } },
-    },
-    // {
-    //   headerName: "Name",
-    //   key: "name",
-    //   type: "component",
-    //   metaData: {
-    //     component: (dt: any) => (
-    //       <Box py={2}>
-    //         <Text fontWeight="semibold">{dt.name || "-"}</Text>
-    //         <Text fontSize="xs" color="gray.500">
-    //           {dt.code || "-"}
-    //         </Text>
-    //       </Box>
-    //     ),
-    //   },
-    // },
-    {
-      headerName: "Name",
+      headerName: "Admin",
       key: "name",
-    },
-    {
-      headerName: "Code",
-      key: "code",
-    },
-    {
-      headerName: "Email",
-      key: "username",
+      type: "component",
+      metaData: {
+        component: (dt: any) => (
+          <HStack spacing={3} py={1.5} minW={0} maxW="280px">
+            <Avatar
+              size="sm"
+              name={dt?.name || "Admin"}
+              bgGradient="linear(to-br, blue.400, purple.500)"
+              color="white"
+              flexShrink={0}
+            />
+            <Box minW={0}>
+              <HStack spacing={2} align="center">
+                <Text
+                  fontWeight="600"
+                  fontSize="sm"
+                  color={headingColor}
+                  noOfLines={1}
+                >
+                  {dt?.name || "--"}
+                </Text>
+                {dt?.code ? (
+                  <Badge
+                    variant="subtle"
+                    colorScheme="gray"
+                    fontSize="10px"
+                    borderRadius="md"
+                    flexShrink={0}
+                  >
+                    #{dt.code}
+                  </Badge>
+                ) : null}
+              </HStack>
+              <Text fontSize="xs" color={mutedColor} noOfLines={1}>
+                {dt?.username || "No email"}
+              </Text>
+            </Box>
+          </HStack>
+        ),
+      },
     },
     {
       headerName: "Role",
@@ -129,23 +190,10 @@ const UserTable = observer(({
       type: "component",
       metaData: {
         component: (dt: any) => {
-          let color = "blue";
-          let label = "Admin";
-
-          if (dt.role === "departmenthead") {
-            color = "purple";
-            label = "Department Head";
-          } else if (dt.role === "user") {
-            color = "green";
-            label = "Employee";
-          } else if (dt.role?.includes("manager")) {
-            color = "orange";
-            label = dt.role;
-          }
-
+          const roleMeta = getRoleMeta(dt?.role);
           return (
-            <Badge colorScheme={color}>
-              {label}
+            <Badge colorScheme={roleMeta.color} borderRadius="full" px={2.5} py={0.5}>
+              {roleMeta.label}
             </Badge>
           );
         },
@@ -157,9 +205,9 @@ const UserTable = observer(({
       type: "component",
       metaData: {
         component: (dt: any) => (
-          <Box as="span" fontSize="sm" color="gray.600" fontWeight="500">
-            {dt.department || "-"}
-          </Box>
+          <Text fontSize="sm" color={mutedColor} fontWeight="500" noOfLines={1} maxW="170px">
+            {getDepartmentLabel(dt)}
+          </Text>
         ),
       },
     },
@@ -170,29 +218,24 @@ const UserTable = observer(({
       metaData: {
         component: (dt: any) => {
           const statusMeta = getUserStatusMeta(dt);
-          return <Badge colorScheme={statusMeta.colorScheme}>{statusMeta.label}</Badge>;
+          return (
+            <Badge colorScheme={statusMeta.colorScheme} borderRadius="full" px={2.5} py={0.5}>
+              {statusMeta.label}
+            </Badge>
+          );
         },
       },
     },
     {
-      headerName: "Bio",
-      key: "bio",
-      type: "tooltip",
-      function: (dt: any) =>
-        dt.profileDetails?.personalInfo?.bio ? (
-          <Tooltip label={dt.profileDetails.personalInfo.bio} hasArrow zIndex={9999}>
-            <span>{dt.profileDetails.personalInfo.bio.slice(0, 50)}</span>
-          </Tooltip>
-        ) : (
-          "-"
-        ),
-    },
-    {
-      headerName: "Created At",
+      headerName: "Created",
       key: "createdAt",
       type: "component",
       metaData: {
-        component: (dt: any) => <Box py={2}>{formatDate(dt?.createdAt)}</Box>,
+        component: (dt: any) => (
+          <Text fontSize="xs" color={mutedColor} fontWeight="500" py={2}>
+            {formatDate(dt?.createdAt)}
+          </Text>
+        ),
       },
     },
     {
@@ -200,22 +243,256 @@ const UserTable = observer(({
       key: "table-actions",
       type: "table-actions",
       props: {
-        row: { minW: 180, textAlign: "center" },
+        row: { textAlign: "center" },
         column: { textAlign: "center" },
       },
     },
   ];
 
+  const rows =
+    user.data?.map((admin: any, index: number) => ({
+      ...admin,
+      sno: index + 1 + (currentPage - 1) * tablePageLimit,
+    })) || [];
+
+  if (isMobile) {
+    const totalPages = user.totalPages || 1;
+
+    return (
+      <Stack spacing={3.5}>
+        <Box
+          bg={cardBg}
+          borderWidth="1px"
+          borderColor={borderColor}
+          borderRadius="2xl"
+          p={4}
+          boxShadow="xs"
+        >
+          <Flex justify="space-between" align="center" gap={2} mb={3} wrap="wrap">
+            <Heading size="sm" color={headingColor} fontWeight="700">
+              {title}
+            </Heading>
+            <HStack spacing={2}>
+              <Button
+                size="xs"
+                variant="outline"
+                borderRadius="full"
+                leftIcon={<FiRefreshCw size={12} />}
+                onClick={resetTableData}
+              >
+                Reset
+              </Button>
+              {showAddButton ? (
+                <Button
+                  size="xs"
+                  colorScheme="blue"
+                  borderRadius="full"
+                  leftIcon={<FiPlus size={12} />}
+                  onClick={() => onAdd()}
+                >
+                  Add
+                </Button>
+              ) : null}
+            </HStack>
+          </Flex>
+
+          <InputGroup size="sm">
+            <InputLeftElement pointerEvents="none">
+              <Icon as={FiSearch} color={mutedColor} />
+            </InputLeftElement>
+            <Input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search name, email or code..."
+              borderRadius="xl"
+              bg={subCardBg}
+              borderColor={borderColor}
+            />
+          </InputGroup>
+        </Box>
+
+        {user.loading ? (
+          <Flex
+            justify="center"
+            align="center"
+            gap={2}
+            py={8}
+            bg={cardBg}
+            borderWidth="1px"
+            borderColor={borderColor}
+            borderRadius="2xl"
+          >
+            <Spinner size="sm" color="blue.500" />
+            <Text fontSize="sm" color={mutedColor}>
+              Loading admins...
+            </Text>
+          </Flex>
+        ) : rows.length === 0 ? (
+          <Box
+            bg={cardBg}
+            borderWidth="1px"
+            borderColor={borderColor}
+            borderRadius="2xl"
+            p={5}
+            textAlign="center"
+          >
+            <Text fontSize="sm" color={mutedColor}>
+              No admins found for this company.
+            </Text>
+          </Box>
+        ) : (
+          <Stack spacing={3}>
+            {rows.map((dt: any) => {
+              const roleMeta = getRoleMeta(dt?.role);
+              const statusMeta = getUserStatusMeta(dt);
+              return (
+                <Box
+                  key={dt._id || dt.username}
+                  bg={cardBg}
+                  borderWidth="1px"
+                  borderColor={borderColor}
+                  borderRadius="2xl"
+                  p={4}
+                  boxShadow="xs"
+                >
+                  <Flex justify="space-between" align="flex-start" gap={3} mb={3}>
+                    <HStack spacing={3} minW={0} flex="1">
+                      <Avatar
+                        size="sm"
+                        name={dt?.name || "Admin"}
+                        bgGradient="linear(to-br, blue.400, purple.500)"
+                        color="white"
+                        flexShrink={0}
+                      />
+                      <Box minW={0}>
+                        <Text
+                          fontWeight="700"
+                          fontSize="sm"
+                          color={headingColor}
+                          noOfLines={1}
+                        >
+                          {dt?.name || "--"}
+                        </Text>
+                        <Text fontSize="xs" color={mutedColor} noOfLines={1}>
+                          {dt?.username || "No email"}
+                        </Text>
+                      </Box>
+                    </HStack>
+                    <Badge
+                      colorScheme={statusMeta.colorScheme}
+                      borderRadius="full"
+                      px={2.5}
+                      py={0.5}
+                      flexShrink={0}
+                    >
+                      {statusMeta.label}
+                    </Badge>
+                  </Flex>
+
+                  <SimpleGrid
+                    columns={2}
+                    spacing={2.5}
+                    p={3}
+                    borderRadius="xl"
+                    bg={subCardBg}
+                    mb={3}
+                  >
+                    <Box minW={0}>
+                      <Text fontSize="10px" textTransform="uppercase" color={mutedColor}>
+                        Role
+                      </Text>
+                      <Badge colorScheme={roleMeta.color} mt={0.5} borderRadius="full">
+                        {roleMeta.label}
+                      </Badge>
+                    </Box>
+                    <Box minW={0}>
+                      <Text fontSize="10px" textTransform="uppercase" color={mutedColor}>
+                        Code
+                      </Text>
+                      <Text fontSize="xs" fontWeight="600" color={headingColor} mt={0.5}>
+                        {dt?.code || "--"}
+                      </Text>
+                    </Box>
+                    <Box minW={0}>
+                      <Text fontSize="10px" textTransform="uppercase" color={mutedColor}>
+                        Department
+                      </Text>
+                      <Text fontSize="xs" fontWeight="600" color={headingColor} noOfLines={1} mt={0.5}>
+                        {getDepartmentLabel(dt)}
+                      </Text>
+                    </Box>
+                    <Box minW={0}>
+                      <Text fontSize="10px" textTransform="uppercase" color={mutedColor}>
+                        Created
+                      </Text>
+                      <Text fontSize="xs" fontWeight="600" color={headingColor} mt={0.5}>
+                        {formatDate(dt?.createdAt)}
+                      </Text>
+                    </Box>
+                  </SimpleGrid>
+
+                  <SimpleGrid columns={2} gap={2}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      colorScheme="blue"
+                      borderRadius="xl"
+                      leftIcon={<FiEdit2 size={13} />}
+                      onClick={() => onEdit(dt)}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      colorScheme="red"
+                      borderRadius="xl"
+                      leftIcon={<FiTrash2 size={13} />}
+                      onClick={() => onDelete(dt)}
+                    >
+                      Delete
+                    </Button>
+                  </SimpleGrid>
+                </Box>
+              );
+            })}
+          </Stack>
+        )}
+
+        {totalPages > 1 ? (
+          <Flex justify="space-between" align="center" pt={1}>
+            <Button
+              size="xs"
+              variant="outline"
+              borderRadius="full"
+              isDisabled={currentPage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <Text fontSize="xs" color={mutedColor} fontWeight="600">
+              Page {currentPage} of {totalPages}
+            </Text>
+            <Button
+              size="xs"
+              variant="outline"
+              borderRadius="full"
+              isDisabled={currentPage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Next
+            </Button>
+          </Flex>
+        ) : null}
+      </Stack>
+    );
+  }
+
   return (
-    <Box p={4}>
+    <Box p={0}>
       <CustomTable
         title={title}
-        data={
-          user.data?.map((admin: any, index: number) => ({
-            ...admin,
-            sno: index + 1 + (currentPage - 1) * tablePageLimit,
-          })) || []
-        }
+        data={rows}
         columns={columns}
         actions={{
           actionBtn: {

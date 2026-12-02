@@ -29,7 +29,9 @@ const SidebarLogo: React.FC<SidebarLogoProps> = observer(({ showBrand = false })
   const theme = useTheme();
   const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
   const accentScale = (theme.colors?.purple || {}) as Record<number, string>;
-  const companyName = user?.companyDetails?.company_name ?? "Dashboard";
+  const isSuperadmin = String(user?.role || "").trim().toLowerCase() === "superadmin";
+  const companyName = user?.companyDetails?.company_name ?? (isSuperadmin ? "HRMS Platform" : "Dashboard");
+  const tagLine = isSuperadmin && !user?.companyDetails?.company_name ? "Super Admin" : "Dashboard";
   const logoUrl = user?.companyDetails?.logo?.url;
   const userThemeColor = user?.companyOrg?.primaryThemeColor || user?.companyDetails?.primaryThemeColor;
 
@@ -86,9 +88,9 @@ const SidebarLogo: React.FC<SidebarLogoProps> = observer(({ showBrand = false })
 
       {/* Brand text */}
       {shouldShowBrand && (
-        <BrandText>
+        <BrandText style={{ paddingRight: showBrand ? "36px" : "0px" }}>
           <CompanyName>{companyName}</CompanyName>
-          <TagLine>Dashboard</TagLine>
+          <TagLine>{tagLine}</TagLine>
         </BrandText>
       )}
 

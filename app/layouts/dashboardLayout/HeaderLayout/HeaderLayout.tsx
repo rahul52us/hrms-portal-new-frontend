@@ -24,9 +24,9 @@ const HeaderLayout = observer(() => {
       direction="row"
       alignItems="center"
       justifyContent="space-between"
-      minH={{ base: "64px", md: headerHeight }}
-      h={{ base: "64px", md: headerHeight }}
-      px={{ base: 4, md: 5, xl: 8 }}
+      minH={headerHeight}
+      h={headerHeight}
+      px={{ base: 3, md: 5, xl: 8 }}
       py={{ base: 2, md: 3 }}
       gap={{ base: 3, md: 4 }}
       bg={isDark
@@ -42,7 +42,7 @@ const HeaderLayout = observer(() => {
       transition="all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
       position="sticky"
       top="0"
-      zIndex="1000"
+      zIndex="900"
     >
 
       <Flex flex="1" minW={0} align="center" gap={{ base: 2, md: 3 }}>

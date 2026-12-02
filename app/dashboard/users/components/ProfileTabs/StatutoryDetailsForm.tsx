@@ -4,7 +4,6 @@ import {
   FormControl,
   FormLabel,
   Input,
-  Select,
   SimpleGrid,
   VStack,
   Text,
@@ -13,6 +12,7 @@ import {
   HStack,
   Divider,
 } from "@chakra-ui/react";
+import AppSelect from "@/app/component/common/AppSelect/AppSelect";
 import { useState, useEffect } from "react";
 import { IdCard, Globe, CreditCard, ShieldCheck } from "lucide-react";
 
@@ -192,7 +192,7 @@ const StatutoryDetailsForm = ({ data, onSave, isSaving }: Props) => {
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <HStack spacing={1.5}><Globe size={14} /><span>Nationality</span></HStack>
                   </FormLabel>
-                  <Select 
+                  <AppSelect 
                     name="nationality" 
                     value={formData.nationality} 
                     onChange={handleChange}
@@ -204,7 +204,7 @@ const StatutoryDetailsForm = ({ data, onSave, isSaving }: Props) => {
                   >
                     <option value="indian">Indian</option>
                     <option value="other">Other</option>
-                  </Select>
+                  </AppSelect>
                 </FormControl>
               </SimpleGrid>
             </Box>

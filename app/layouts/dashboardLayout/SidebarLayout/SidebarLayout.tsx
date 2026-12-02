@@ -7,7 +7,10 @@ import {
   AccordionItem,
   AccordionPanel,
   Box,
+  Button,
+  Divider,
   Flex,
+  HStack,
   Icon,
   Popover,
   PopoverBody,
@@ -21,6 +24,7 @@ import {
   DrawerBody,
   DrawerCloseButton,
   DrawerContent,
+  DrawerFooter,
   DrawerOverlay,
   useBreakpointValue,
   Tooltip,
@@ -33,6 +37,11 @@ import { useRouter, usePathname } from "next/navigation";
 import SidebarLogo from "./component/SidebarLogo";
 import stores from "../../../store/stores";
 import { FaCircle } from "react-icons/fa";
+import { FiLogOut, FiUser } from "react-icons/fi";
+import { PrivateAvatar } from "@/app/component/common/PrivateImage";
+import HeaderCompanySelector from "../HeaderLayout/component/CompanySelector/HeaderCompanySelector";
+import { authentication } from "../../../config/utils/routes";
+import { formatRoleLabel } from "../../../config/utils/roleAccess";
 import {
   mediumSidebarWidth,
   sidebarWidth,
@@ -200,10 +209,10 @@ const SidebarPopover = observer(
         <Flex
           align="center"
           justify={depth === 0 && isCollapsed ? "center" : "flex-start"}
-          width="100%"
+          width="calc(100% - 8px)"
           cursor="pointer"
           py={depth === 0 ? 2.5 : 2}
-          px={3}
+          px={depth === 0 && isCollapsed ? 0 : 3}
           mx={1}
           bg={itemIsActive ? "rgba(255,255,255,0.18)" : "transparent"}
           boxShadow={itemIsActive ? "0 4px 12px rgba(0,0,0,0.25)" : "none"}
@@ -213,10 +222,10 @@ const SidebarPopover = observer(
           transition="all 0.15s ease"
           borderRadius="12px"
           borderLeft={itemIsActive ? "3px solid" : "3px solid transparent"}
-         borderColor={itemIsActive ? primaryColor : "transparent"}
+          borderColor={itemIsActive ? primaryColor : "transparent"}
           _hover={{
             bg: "rgba(255,255,255,0.12)",
-            transform: "translateX(4px)",
+            transform: depth === 0 && isCollapsed ? "scale(1.04)" : "translateX(4px)",
           }}
         >
           <Box
@@ -283,7 +292,7 @@ const SidebarPopover = observer(
         {item.children && (
           <Portal>
             <PopoverContent
-              zIndex={15}
+              zIndex={1200}
               w="200px"
               onMouseEnter={handleMouseEnter}
               bg="#1A1D27"
@@ -450,9 +459,10 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
     setOpenMobileSideDrawer,
   }) => {
     const {
-      auth: { user },
+      auth: { user, doLogout },
       themeStore: { themeConfig },
     } = stores;
+    const isSuperadmin = String(user?.role || "").trim().toLowerCase() === "superadmin";
     const router = useRouter();
     const pathname = usePathname();
     const isMobile = useBreakpointValue({ base: true, xl: false }) ?? false;
@@ -525,13 +535,24 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
 
     // Update active item based on current URL pathname
     useEffect(() => {
-      if (sidebarData.length > 0 && pathname) {
-        const itemId = findItemIdByUrl(sidebarData, pathname);
-        if (itemId !== null) {
-          setActiveItemId(itemId);
-        }
+      if (!pathname) return;
+      const allItems = [...sidebarData, ...footerItems];
+      if (!allItems.length) return;
+
+      const normalizedPath =
+        pathname === "/dashboard/admins" || (isSuperadmin && pathname === "/dashboard/users")
+          ? "/dashboard/companies"
+          : pathname === "/dashboard/user-profile"
+            ? "/dashboard/profile"
+            : pathname;
+
+      const itemId =
+        findItemIdByUrl(allItems, normalizedPath) ??
+        findItemIdByUrl(allItems, pathname);
+      if (itemId !== null) {
+        setActiveItemId(itemId);
       }
-    }, [pathname, sidebarData]);
+    }, [footerItems, isSuperadmin, pathname, sidebarData]);
 
     useEffect(() => {
       if (activeItemId !== null && typeof window !== "undefined") {
@@ -542,6 +563,9 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
     const handleLeafItemClick = (item: SidebarItem) => {
       setActiveItemId(item.id);
       onLeafItemClick(item);
+      if (isMobile) {
+        setOpenMobileSideDrawer(false);
+      }
       router.push(item.url);
     };
 
@@ -566,7 +590,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
           placement="left"
           onClose={() => setOpenMobileSideDrawer(false)}
         >
-          <DrawerOverlay />
+          <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
           <DrawerContent
             bg={userThemeColor || "transparent"}
             bgImage={sidebarGradient}
@@ -577,15 +601,33 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
             style={cssVars}
           >
             <DrawerCloseButton
-              variant="ghost"
-              fontSize="lg"
-              color={INACTIVE_TEXT}
-              _hover={{ color: "white", bg: HOVER_BG }}
-              mt={2}
+              zIndex={20}
+              top={3.5}
+              right={3.5}
+              size="md"
+              borderRadius="full"
+              bg="rgba(255,255,255,0.16)"
+              color="white"
+              _hover={{ color: "white", bg: "rgba(255,255,255,0.28)" }}
               _focus={{ boxShadow: "none" }}
             />
             <SidebarLogo showBrand />
-            <DrawerBody px={3} pb={5} className="customScrollBar">
+            <DrawerBody px={3} py={4} className="customScrollBar">
+              {isSuperadmin && (
+                <Box mb={4} px={1}>
+                  <Text
+                    fontSize="10px"
+                    fontWeight="700"
+                    color="rgba(255,255,255,0.65)"
+                    textTransform="uppercase"
+                    letterSpacing="0.08em"
+                    mb={2}
+                  >
+                    Active Company Scope
+                  </Text>
+                  <HeaderCompanySelector compact />
+                </Box>
+              )}
               <SidebarAccordion
                 items={sidebarData}
                 onClick={onItemClick}
@@ -593,7 +635,85 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                 activeItemId={activeItemId}
                 expandedPath={expandedPath}
               />
+              {footerItems.length > 0 && (
+                <>
+                  <Divider my={3} borderColor="rgba(255,255,255,0.12)" />
+                  <SidebarAccordion
+                    items={footerItems}
+                    onClick={onItemClick}
+                    onLeafClick={handleLeafItemClick}
+                    activeItemId={activeItemId}
+                    expandedPath={expandedPath}
+                  />
+                </>
+              )}
             </DrawerBody>
+            {user && (
+              <DrawerFooter
+                px={4}
+                py={3.5}
+                borderTop="1px solid"
+                borderColor="rgba(255,255,255,0.12)"
+                bg="rgba(0,0,0,0.18)"
+                flexDirection="column"
+                alignItems="stretch"
+                gap={3}
+              >
+                <HStack spacing={3} minW={0}>
+                  <PrivateAvatar
+                    src={user?.pic?.url || undefined}
+                    name={user?.name}
+                    size="sm"
+                    borderRadius="full"
+                    bg="whiteAlpha.300"
+                    color="white"
+                  />
+                  <Box minW={0} flex={1}>
+                    <Text fontSize="sm" fontWeight="700" color="white" noOfLines={1}>
+                      {user?.name || user?.username}
+                    </Text>
+                    <Text fontSize="xs" color="rgba(255,255,255,0.7)" noOfLines={1}>
+                      {formatRoleLabel(user?.role)}
+                    </Text>
+                  </Box>
+                </HStack>
+                <HStack spacing={2}>
+                  <Button
+                    size="sm"
+                    flex={1}
+                    variant="ghost"
+                    color="white"
+                    bg="rgba(255,255,255,0.12)"
+                    _hover={{ bg: "rgba(255,255,255,0.22)" }}
+                    leftIcon={<FiUser />}
+                    borderRadius="xl"
+                    onClick={() => {
+                      setOpenMobileSideDrawer(false);
+                      router.push("/dashboard/user-profile");
+                    }}
+                  >
+                    Profile
+                  </Button>
+                  <Button
+                    size="sm"
+                    flex={1}
+                    variant="ghost"
+                    color="red.200"
+                    bg="rgba(239,68,68,0.16)"
+                    _hover={{ bg: "rgba(239,68,68,0.28)", color: "white" }}
+                    leftIcon={<FiLogOut />}
+                    borderRadius="xl"
+                    onClick={() => {
+                      setOpenMobileSideDrawer(false);
+                      doLogout();
+                      router.push(authentication.login);
+                    }}
+                  >
+                    Logout
+                  </Button>
+                </HStack>
+              </DrawerFooter>
+            )}
           </DrawerContent>
         </Drawer>
 
@@ -630,11 +750,11 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
               overflowY="auto"
               overflowX="hidden"
               className="customScrollBar"
-              height="calc(100vh - 165px)"
+              height="calc(100vh - 180px)"
               pt={2}
             >
               {isCollapsed ? (
-                <VStack align="start" spacing={0.5} px={1}>
+                <VStack align="stretch" spacing={1} px={1.5}>
                   {sidebarData.map((item) => (
                     <SidebarPopover
                       key={item.id}
@@ -664,7 +784,8 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
               left={0}
               width={isCollapsed ? mediumSidebarWidth : sidebarWidth}
               transition="width 0.3s ease"
-              py={3}
+              pt={2.5}
+              pb={4}
               zIndex={11}
               overflowX="hidden"
               bg="transparent"
@@ -672,7 +793,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
               borderTopColor={BORDER_COLOR}
             >
               {isCollapsed ? (
-                <VStack align="start" spacing={0.5} px={1}>
+                <VStack align="stretch" spacing={1} px={1.5}>
                   {footerItems.map((item) => (
                     <SidebarPopover
                       key={item.id}

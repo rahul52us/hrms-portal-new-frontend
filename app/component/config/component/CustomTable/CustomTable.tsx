@@ -262,8 +262,8 @@ const CustomTable: React.FC<CustomTableProps> = ({
   return (
     <Box
       bg={cardBg}
-      borderRadius="3xl"
-      boxShadow="0 10px 40px -15px rgba(0, 0, 0, 0.15)"
+      borderRadius="2xl"
+      boxShadow="sm"
       border="1px solid"
       borderColor={borderColor}
       overflow="hidden"
@@ -272,20 +272,22 @@ const CustomTable: React.FC<CustomTableProps> = ({
       {/* HEADER */}
       <Flex
         justify="space-between"
-        align="center"
-        px={6}
-        py={5}
+        align={{ base: "stretch", md: "center" }}
+        direction={{ base: "column", md: "row" }}
+        gap={3}
+        px={{ base: 4, md: 6 }}
+        py={4}
         bg={headerBg}
         borderBottom="1px solid"
         borderColor={borderColor}
       >
-        <Flex direction="column" gap={0.5}>
+        <Flex direction="column" gap={0.5} minW={0}>
           {title && (
             <Heading
-              size="md"
+              size={{ base: "sm", md: "md" }}
               color={accent}
-              fontWeight="600"
-              letterSpacing="-0.02em"
+              fontWeight="700"
+              letterSpacing="-0.01em"
             >
               {title}
             </Heading>
@@ -297,14 +299,15 @@ const CustomTable: React.FC<CustomTableProps> = ({
           )}
         </Flex>
 
-        <Flex align="center" gap={3} ml="auto" flexWrap="wrap">
-          {!isMobile && actions?.search?.show && (
+        <Flex align="center" gap={3} ml={{ base: 0, md: "auto" }} w={{ base: "full", md: "auto" }} flexWrap="wrap">
+          {actions?.search?.show && (
             <Input
               placeholder={actions?.search?.placeholder || "Search..."}
               value={actions?.search?.searchValue}
               onChange={actions?.search?.onSearchChange}
               size="md"
-              width="260px"
+              width={{ base: "full", md: "290px", lg: "320px" }}
+              minW={{ md: "240px" }}
               borderRadius="full"
               bg={searchBg}
               borderColor={borderColor}

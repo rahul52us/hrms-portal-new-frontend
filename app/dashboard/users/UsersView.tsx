@@ -1513,10 +1513,11 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
   muted={muted}
   canOpenBulk={canOpenBulk}
   canOpenCreate={canOpenCreate}
+  totalUsers={userStore.employeeStats.total || userStore.pagination.total || 0}
 />
 
       {/* Modern Compact Stat Cards */}
-      <SimpleGrid columns={{ base: 1, sm: 2, md: 4 }} spacing={4} mb={6}>
+      <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={4} mb={6}>
         <StatCard
           label="Total Employees"
           value={userStore.employeeStats.total}

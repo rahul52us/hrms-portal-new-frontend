@@ -21,7 +21,6 @@ import {
   StatLabel,
   StatNumber,
   StatHelpText,
-  Select,
   SimpleGrid,
   Stack,
   useBreakpointValue,
@@ -39,6 +38,7 @@ import {
   FiClock,
   FiSearch
 } from "react-icons/fi";
+import AppSelect from "../../../component/common/AppSelect/AppSelect";
 import CustomTable from "../../../component/config/component/CustomTable/CustomTable";
 import { FiEdit2, FiTrash2, FiEye, FiFileText, FiUserPlus } from "react-icons/fi";
 import { observer } from "mobx-react-lite";
@@ -418,7 +418,7 @@ const UsersTable = observer(({
           direction={{ base: "column", lg: "row" }}
           gap={4}
         >
-          <Box flex={1} w="100%" maxW="100%" overflowX="auto" css={{ "&::-webkit-scrollbar": { display: "none" } }}>
+          <Box flex={1} w="100%" maxW="100%" overflowX="auto" pr={2} css={{ "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}>
             <Tabs
               variant="soft-rounded"
               colorScheme="blue"
@@ -429,7 +429,7 @@ const UsersTable = observer(({
                 setPage(1);
               }}
             >
-              <TabList gap={2} flexWrap="nowrap" w="max-content" bg={tabListBg} p={1} borderRadius="full">
+              <TabList gap={1.5} flexWrap={{ base: "wrap", lg: "nowrap" }} w={{ base: "full", lg: "max-content" }} bg={tabListBg} p={1.5} borderRadius={{ base: "2xl", lg: "full" }}>
                 {listTabs.map((tab) => (
                   <Tab
                     key={tab.value}
@@ -489,7 +489,7 @@ const UsersTable = observer(({
             )}
 
             <Flex gap={3} w={{ base: "100%", sm: "auto" }} align="center">
-              <Select
+              <AppSelect
                 size="sm"
                 value={locationFilter}
                 onChange={(event) => {
@@ -498,7 +498,7 @@ const UsersTable = observer(({
                 }}
                 borderRadius="full"
                 isDisabled={officeLocationOptions.length === 0}
-                minW="140px"
+                minW="150px"
                 flex={1}
                 bg={cardBg}
                 borderColor={borderColorLight}
@@ -509,7 +509,7 @@ const UsersTable = observer(({
                     {location.label}
                   </option>
                 ))}
-              </Select>
+              </AppSelect>
 
               <Box
                 bg={statsBg}
@@ -574,7 +574,7 @@ const UsersTable = observer(({
               },
               search: {
                 show: true,
-                placeholder: "Search by name, email, role, or creator...",
+                placeholder: "Search name, email, or role...",
                 searchValue: search,
                 onSearchChange: (event: any) => {
                   setSearch(event.target.value);
@@ -683,7 +683,7 @@ const UsersTable = observer(({
                       Reporting manager: {reportingManager?.name || reportingManager?.username || "Not assigned"}
                     </Text>
 
-                    <HStack spacing={2} flexWrap="wrap">
+                    <Flex gap={2} flexWrap="wrap" align="center">
                       <Button size="sm" variant="outline" colorScheme="purple" onClick={() => onProfileDetails(user)}>Profile</Button>
                       <Button size="sm" variant="outline" onClick={() => onView(user)}>View</Button>
                       {canEdit ? <Button size="sm" variant="outline" colorScheme="blue" onClick={() => onEdit(user)}>Edit</Button> : null}
@@ -700,7 +700,7 @@ const UsersTable = observer(({
                         </Button>
                       ) : null}
                       {canDelete ? <Button size="sm" variant="ghost" colorScheme="red" onClick={() => onDelete?.(user)}>Delete</Button> : null}
-                    </HStack>
+                    </Flex>
                   </Box>
                 );
               })
