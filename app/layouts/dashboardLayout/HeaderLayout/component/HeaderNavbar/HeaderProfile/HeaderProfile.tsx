@@ -123,6 +123,15 @@ const HeaderProfile = observer(() => {
                 </Flex>
               </MenuItem>
 
+              <MenuItem bg="transparent" _focus={{ bg: colorMode === 'light' ? 'gray.100' : 'whiteAlpha.100' }} borderRadius="xl" px={3} py={2} mb={1} onClick={() => router.push('/dashboard/profile')} _hover={{ bg: colorMode === 'light' ? 'gray.100' : 'whiteAlpha.100' }} transition="all 0.2s">
+                <Flex align="center" gap={3}>
+                  <Flex align="center" justify="center" w={8} h={8} borderRadius="md" bg={colorMode === 'light' ? 'purple.50' : 'rgba(139, 92, 246, 0.15)'} color={colorMode === 'light' ? 'purple.500' : 'purple.300'}>
+                    <Icon as={FaPalette} boxSize={4} />
+                  </Flex>
+                  <Text fontWeight="600" fontSize="14px">Theme Settings</Text>
+                </Flex>
+              </MenuItem>
+
               <MenuItem bg="transparent" _focus={{ bg: colorMode === 'light' ? 'red.50' : 'rgba(239, 68, 68, 0.15)' }} borderRadius="xl" px={3} py={2} onClick={() => { doLogout(); router.push(authentication.login); }} _hover={{ bg: colorMode === 'light' ? 'red.50' : 'rgba(239, 68, 68, 0.15)' }} transition="all 0.2s">
                 <Flex align="center" gap={3}>
                   <Flex align="center" justify="center" w={8} h={8} borderRadius="md" bg={colorMode === 'light' ? 'red.50' : 'transparent'} color={colorMode === 'light' ? 'red.500' : 'red.400'}>

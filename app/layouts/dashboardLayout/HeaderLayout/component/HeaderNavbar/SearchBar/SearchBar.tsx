@@ -14,6 +14,7 @@ import {
   Text,
   useBreakpointValue,
   useColorModeValue,
+  useTheme,
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import Link from "next/link";
@@ -37,6 +38,9 @@ const SearchBar = observer(() => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const user = stores.auth.user;
+  const theme = useTheme();
+  const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
+  const focusGlowColor = brandScale[500] ? `${brandScale[500]}24` : "rgba(59, 130, 246, 0.14)";
 
   const iconColor = useColorModeValue("gray.400", "gray.500");
   const inputBg = useColorModeValue("gray.100", "whiteAlpha.100");
@@ -130,7 +134,7 @@ const SearchBar = observer(() => {
           _focus={{
             bg: inputFocusBg,
             borderColor: focusBorder,
-            boxShadow: "0 0 0 3px rgba(59, 130, 246, 0.14)",
+            boxShadow: `0 0 0 3px ${focusGlowColor}`,
           }}
           borderRadius="full"
           h={{ base: "38px", md: "40px" }}

@@ -1,8 +1,9 @@
 "use client"; // Add this for client-side component in Next.js
 
-import { Flex, IconButton, useColorModeValue, useMediaQuery } from "@chakra-ui/react";
+import { Flex, IconButton, Tooltip, useColorMode, useColorModeValue, useMediaQuery, useTheme } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
-import { FaBars } from "react-icons/fa";
+import { usePathname, useRouter } from "next/navigation";
+import { FaBars, FaPalette } from "react-icons/fa";
 import HeaderNotification from "./HeaderNotification/HeaderNotification";
 import HeaderProfile from "./HeaderProfile/HeaderProfile";
 import HeaderThemeSwitch from "./HeaderThemeSwitch/HeaderThemeSwitch";
@@ -14,6 +15,14 @@ const HeaderNavbar = observer(() => {
   const {
     layout: { setOpenMobileSideDrawer },
   } = stores;
+  const router = useRouter();
+  const pathname = usePathname();
+  const { colorMode } = useColorMode();
+  const theme = useTheme();
+  const isDark = colorMode === "dark";
+  const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
+  const brandColor = brandScale[500] || "#6366f1";
+  const isThemePage = pathname === "/dashboard/profile";
   const [isLargerThan1020] = useMediaQuery("(min-width: 1280px)");
   const menuBtnBg = useColorModeValue("gray.100", "whiteAlpha.100");
   const menuBtnColor = useColorModeValue("gray.700", "gray.100");
@@ -21,6 +30,46 @@ const HeaderNavbar = observer(() => {
   const menuBtnHoverColor = useColorModeValue("brand.500", "brand.200");
   const menuBtnHoverBg = useColorModeValue("brand.50", "gray.700");
   const menuBtnActiveBg = useColorModeValue("brand.100", "gray.800");
+  const themeBtnBg = isThemePage
+    ? isDark
+      ? `${brandColor}33`
+      : `${brandColor}1A`
+    : isDark
+      ? "rgba(255, 255, 255, 0.08)"
+      : "#F1F5F9";
+  const themeBtnBorder = isThemePage
+    ? brandColor
+    : isDark
+      ? "rgba(255, 255, 255, 0.14)"
+      : "#E2E8F0";
+
+  const themeCustomizerButton = (
+    <Tooltip label="Theme Customization" placement="bottom" hasArrow>
+      <IconButton
+        icon={<FaPalette />}
+        onClick={() => router.push("/dashboard/profile")}
+        aria-label="Open theme customization"
+        fontSize="md"
+        w="38px"
+        h="38px"
+        minW="38px"
+        borderRadius="full"
+        bg={themeBtnBg}
+        color={isThemePage ? brandColor : isDark ? "gray.100" : brandColor}
+        border="1px solid"
+        borderColor={themeBtnBorder}
+        _hover={{
+          bg: isDark ? "rgba(255, 255, 255, 0.16)" : `${brandColor}1A`,
+          transform: "scale(1.04)",
+        }}
+        _active={{
+          bg: isDark ? "rgba(255, 255, 255, 0.2)" : `${brandColor}33`,
+          transform: "scale(0.97)",
+        }}
+        transition="all 0.2s ease"
+      />
+    </Tooltip>
+  );
 
   return (
     <Flex
@@ -33,12 +82,14 @@ const HeaderNavbar = observer(() => {
     >
       {isLargerThan1020 ? (
         <>
+          {themeCustomizerButton}
           <HeaderThemeSwitch />
           <HeaderNotification />
           <HeaderProfile />
         </>
       ) : (
         <>
+          {themeCustomizerButton}
           <HeaderThemeSwitch />
           <HeaderNotification />
           <IconButton

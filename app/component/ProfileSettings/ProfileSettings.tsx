@@ -14,6 +14,7 @@ import {
   Icon,
   Text,
   VStack,
+  useColorMode,
   useColorModeValue,
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
@@ -29,8 +30,9 @@ import { DeleteIcon } from "@chakra-ui/icons";
 const ProfileSettings = observer(() => {
   const {
     auth: { user },
-    themeStore: { themeConfig, setThemeConfig },
+    themeStore: { themeConfig, setSidebarColor, setSidebarColors },
   } = stores;
+  const { colorMode } = useColorMode();
 
   const surfaceBg = useColorModeValue("white", "gray.800");
   const softBg = useColorModeValue("gray.50", "whiteAlpha.50");
@@ -54,18 +56,22 @@ const ProfileSettings = observer(() => {
   }, [user]);
 
   const handleColorChange = (name: string, newColor: { light: string; dark: string }) => {
-    setThemeConfig(`sidebarColors.${name}`, newColor);
+    setSidebarColor(name, newColor);
   };
 
   const handleResetColor = (name: string) => {
-    const currentColors = themeConfig.sidebarColors || {};
-    const newColors = { ...currentColors };
-    delete newColors[name];
-    setThemeConfig("sidebarColors", newColors);
+    const currentColors = { ...(themeConfig.sidebarColors || {}) };
+    delete currentColors[name];
+    setSidebarColors(currentColors);
   };
 
   const renderSidebarRow = (item: any) => {
     const currentColor = themeConfig.sidebarColors?.[item.name];
+    const activePreviewColor = currentColor
+      ? colorMode === "dark"
+        ? currentColor.dark || currentColor.light
+        : currentColor.light || currentColor.dark
+      : null;
 
     return (
       <Box
@@ -129,7 +135,7 @@ const ProfileSettings = observer(() => {
                     w="16px"
                     h="16px"
                     borderRadius="full"
-                    bg={currentColor?.light || "#6269FF"}
+                    bg={activePreviewColor || "brand.500"}
                     borderWidth="2px"
                     borderColor="white"
                     boxShadow="sm"
@@ -137,7 +143,7 @@ const ProfileSettings = observer(() => {
                   />
                   <Text fontSize="xs" fontWeight="600" color={mutedColor}>
                     {currentColor
-                      ? `Light ${currentColor.light} · Dark ${currentColor.dark}`
+                      ? `Light ${currentColor.light} · Dark ${currentColor.dark} (${colorMode === "dark" ? "Dark active" : "Light active"})`
                       : "Using platform default theme"}
                   </Text>
                 </HStack>
@@ -279,7 +285,11 @@ const ProfileSettings = observer(() => {
                           w="12px"
                           h="12px"
                           borderRadius="full"
-                          bg={themeConfig.sidebarColors[item.name].light}
+                          bg={
+                            colorMode === "dark"
+                              ? themeConfig.sidebarColors[item.name].dark || themeConfig.sidebarColors[item.name].light
+                              : themeConfig.sidebarColors[item.name].light || themeConfig.sidebarColors[item.name].dark
+                          }
                           borderWidth="1px"
                           borderColor={borderColor}
                         />

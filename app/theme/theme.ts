@@ -206,8 +206,10 @@ type BrandShadeKey = (typeof BRAND_SHADE_KEYS)[number];
 type ThemeBuildOptions = {
   enableLearnerBranding?: boolean;
   enableDashboardBranding?: boolean;
+  enableModuleBranding?: boolean;
   learnerPrimaryColor?: string;
   dashboardPrimaryColor?: string;
+  modulePrimaryColor?: string;
   themeConfig?: Record<string, any>;
 };
 
@@ -285,6 +287,70 @@ export function createLearnerBrandScale(primaryColor?: string): BrandScale {
   }, {} as BrandScale);
 }
 
+export function hexToRgba(hex: string, alpha: number) {
+  const { r, g, b } = hexToRgb(normalizeHexColor(hex));
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+export function getReadableSidebarAccent(hex: string) {
+  const normalized = normalizeHexColor(hex);
+  const { r, g, b } = hexToRgb(normalized);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance < 0.34 ? mixHexColors(normalized, "#FFFFFF", 0.38) : normalized;
+}
+
+export function createTintedDarkGradient(hex: string, isDark = false) {
+  const normalized = normalizeHexColor(hex);
+  const top = mixHexColors(normalized, "#0B1120", isDark ? 0.8 : 0.72);
+  const mid = mixHexColors(normalized, "#0F172A", isDark ? 0.64 : 0.54);
+  const bottom = mixHexColors(normalized, "#111827", isDark ? 0.48 : 0.36);
+  return `linear-gradient(180deg, ${top} 0%, ${mid} 48%, ${bottom} 100%)`;
+}
+
+export function normalizeDashboardPathForModule(pathname?: string | null, isSuperadmin = false) {
+  if (!pathname) return "";
+  if (pathname === "/dashboard/admins" || (isSuperadmin && pathname === "/dashboard/users")) {
+    return "/dashboard/companies";
+  }
+  if (pathname === "/dashboard/user-profile") {
+    return "/dashboard/profile";
+  }
+  return pathname;
+}
+
+const SUPERADMIN_ROUTE_MODULE_MAP: Array<{ prefix: string; name: string }> = [
+  { prefix: "/dashboard/companies", name: "Companies" },
+  { prefix: "/dashboard/admins", name: "Companies" },
+  { prefix: "/dashboard/users", name: "Companies" },
+  { prefix: "/dashboard/permissions", name: "Permissions" },
+  { prefix: "/dashboard/notifications", name: "Notifications" },
+  { prefix: "/dashboard/profile", name: "Settings" },
+  { prefix: "/dashboard/user-profile", name: "Settings" },
+  { prefix: "/dashboard", name: "Dashboard" },
+];
+
+export function resolveSuperAdminModuleName(pathname?: string | null): string | null {
+  if (!pathname) return null;
+  if (pathname === "/dashboard") return "Dashboard";
+  const matched = SUPERADMIN_ROUTE_MODULE_MAP.find(
+    (entry) => entry.prefix !== "/dashboard" && (pathname === entry.prefix || pathname.startsWith(`${entry.prefix}/`))
+  );
+  if (matched) return matched.name;
+  return pathname === "/dashboard" || pathname.startsWith("/dashboard/") ? "Dashboard" : null;
+}
+
+export function resolveModuleColorEntry(
+  pathname?: string | null,
+  sidebarColors?: Record<string, { light: string; dark: string }> | null
+): { name: string; color: { light: string; dark: string } } | null {
+  if (!pathname || !sidebarColors) return null;
+  const moduleName = resolveSuperAdminModuleName(pathname);
+  if (!moduleName) return null;
+  const entry = sidebarColors[moduleName];
+  if (!entry?.light && !entry?.dark) return null;
+  return { name: moduleName, color: entry };
+}
+
 export function shouldUseCompanyDashboardBranding(user?: Record<string, any> | null) {
   const role = String(user?.role || "").trim().toLowerCase();
   return ["admin", "departmenthead", "department head", "department_head", "hradmin", "hr"].includes(role);
@@ -299,18 +365,31 @@ export function buildAppTheme(options: ThemeBuildOptions = {}) {
   const {
     enableLearnerBranding = false,
     enableDashboardBranding = false,
+    enableModuleBranding = false,
     learnerPrimaryColor,
     dashboardPrimaryColor,
+    modulePrimaryColor,
     themeConfig = {},
   } = options;
-  const resolvedPrimaryColor = enableDashboardBranding ? dashboardPrimaryColor : learnerPrimaryColor;
+  const resolvedPrimaryColor = enableDashboardBranding
+    ? dashboardPrimaryColor
+    : enableModuleBranding && modulePrimaryColor
+      ? modulePrimaryColor
+      : learnerPrimaryColor;
   const learnerBrandScale = createLearnerBrandScale(resolvedPrimaryColor);
   const accentBrandScale = createAccentBrandScale(resolvedPrimaryColor);
-  const { colors: _themeColors, ...restThemeConfig } = themeConfig;
-  const shouldApplyBranding = enableLearnerBranding || enableDashboardBranding;
+  const { colors: themeConfigColors, ...restThemeConfig } = themeConfig;
+  const shouldApplyBranding =
+    enableLearnerBranding || enableDashboardBranding || (enableModuleBranding && Boolean(modulePrimaryColor));
+
+  const safeThemeColors = themeConfigColors ? { ...themeConfigColors } : {};
+  if (safeThemeColors.brand?.[500] === "#718096") {
+    delete safeThemeColors.brand;
+  }
 
   const mergedColors = {
     ...baseColors,
+    ...safeThemeColors,
     ...(shouldApplyBranding
       ? {
           blue: learnerBrandScale,
@@ -330,7 +409,6 @@ export function buildAppTheme(options: ThemeBuildOptions = {}) {
           },
         }
       : {}),
-    ...(themeConfig.colors || {}),
   };
 
   return extendTheme({

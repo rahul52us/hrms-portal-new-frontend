@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Accordion,
   AccordionButton,
@@ -27,6 +27,7 @@ import {
   DrawerFooter,
   DrawerOverlay,
   useBreakpointValue,
+  useColorMode,
   Tooltip,
   useTheme,
 } from "@chakra-ui/react";
@@ -36,6 +37,14 @@ import { observer } from "mobx-react-lite";
 import { useRouter, usePathname } from "next/navigation";
 import SidebarLogo from "./component/SidebarLogo";
 import stores from "../../../store/stores";
+import {
+  createTintedDarkGradient,
+  getReadableSidebarAccent,
+  hexToRgba,
+  normalizeDashboardPathForModule,
+  normalizeHexColor,
+  resolveSuperAdminModuleName,
+} from "../../../theme/theme";
 import { FaCircle } from "react-icons/fa";
 import { FiLogOut, FiUser } from "react-icons/fi";
 import { PrivateAvatar } from "@/app/component/common/PrivateImage";
@@ -70,9 +79,49 @@ const INACTIVE_TEXT = "var(--sidebar-inactive-text, rgba(255,255,255,0.65))";
 const BORDER_COLOR = "var(--sidebar-border, rgba(255,255,255,0.07))";
 const ICON_INACTIVE = "var(--sidebar-inactive-text, rgba(255,255,255,0.4))";
 
-const renderIcon = (depth: number, icon: any, isActive: boolean) => {
-  const active_color = "var(--sidebar-active-text, rgba(255,255,255,0.95))";
-  const inactive_color = "var(--sidebar-inactive-text, rgba(255,255,255,0.55))";
+const getModuleVisualTokens = (
+  itemName: string,
+  sidebarColors: Record<string, { light: string; dark: string }> | undefined,
+  isDark: boolean,
+  fallbackAccent: string,
+) => {
+  const entry = sidebarColors?.[itemName];
+  if (!entry?.light && !entry?.dark) {
+    return {
+      hasCustomColor: false,
+      rawHex: null as string | null,
+      accentHex: fallbackAccent,
+      activeBg: ACTIVE_BG,
+      hoverBg: HOVER_BG,
+      activeShadow: "0 4px 12px rgba(0,0,0,0.22)",
+      iconFilter: "drop-shadow(0 0 6px rgba(255,255,255,0.55))",
+    };
+  }
+
+  const rawHex = normalizeHexColor(
+    isDark ? entry.dark || entry.light : entry.light || entry.dark,
+  );
+  const accentHex = getReadableSidebarAccent(rawHex);
+  return {
+    hasCustomColor: true,
+    rawHex,
+    accentHex,
+    activeBg: `linear-gradient(90deg, ${hexToRgba(accentHex, 0.30)} 0%, ${hexToRgba(accentHex, 0.14)} 100%)`,
+    hoverBg: hexToRgba(accentHex, 0.16),
+    activeShadow: `0 4px 14px ${hexToRgba(accentHex, 0.28)}`,
+    iconFilter: `drop-shadow(0 0 8px ${hexToRgba(accentHex, 0.7)})`,
+  };
+};
+
+const renderIcon = (
+  depth: number,
+  icon: any,
+  isActive: boolean,
+  accentHex?: string | null,
+  customIconFilter?: string,
+) => {
+  const active_color = accentHex || "var(--sidebar-active-text, rgba(255,255,255,0.95))";
+  const inactive_color = accentHex || "var(--sidebar-inactive-text, rgba(255,255,255,0.55))";
 
   // Small dot icons (sub items)
   if (depth === 1) {
@@ -103,9 +152,14 @@ const renderIcon = (depth: number, icon: any, isActive: boolean) => {
       as={icon.type}
       boxSize={4}
       color={isActive ? active_color : inactive_color}
+      opacity={isActive ? 1 : accentHex ? 0.85 : 1}
       transition="all 0.2s ease"
       transform={isActive ? "scale(1.1)" : "scale(1)"}
-      filter={isActive ? "drop-shadow(0 0 6px rgba(255,255,255,0.6))" : "none"}
+      filter={
+        isActive
+          ? customIconFilter || "drop-shadow(0 0 6px rgba(255,255,255,0.6))"
+          : "none"
+      }
     />
   );
 };
@@ -178,12 +232,20 @@ const SidebarPopover = observer(
     const {
       themeStore: { themeConfig },
     } = stores;
+    const { colorMode } = useColorMode();
+    const isDark = colorMode === "dark";
     const [isPopoverOpen, setIsPopoverOpen] = useState(false);
     const theme = useTheme();
     const primaryColor = ((theme.colors?.brand || {}) as Record<number, string>)[500]
       || themeConfig.colors.custom.light.primary;
     const itemIsActive = checkIsActive(item, activeItemId);
     const isLeaf = !item.children || item.children.length === 0;
+    const moduleTokens = getModuleVisualTokens(
+      item.name,
+      themeConfig.sidebarColors as Record<string, { light: string; dark: string }>,
+      isDark,
+      primaryColor,
+    );
 
     const handleMouseEnter = () => {
       if (item.children && item.children.length > 0 && isCollapsed)
@@ -200,6 +262,7 @@ const SidebarPopover = observer(
     const ItemContent = (
       <Flex
         data-sidebar-item={item.url}
+        data-module-color={moduleTokens.rawHex || undefined}
         align="center"
         width="100%"
         onMouseEnter={handleMouseEnter}
@@ -214,17 +277,19 @@ const SidebarPopover = observer(
           py={depth === 0 ? 2.5 : 2}
           px={depth === 0 && isCollapsed ? 0 : 3}
           mx={1}
-          bg={itemIsActive ? "rgba(255,255,255,0.18)" : "transparent"}
-          boxShadow={itemIsActive ? "0 4px 12px rgba(0,0,0,0.25)" : "none"}
+          bg={itemIsActive ? (moduleTokens.hasCustomColor ? moduleTokens.activeBg : "rgba(255,255,255,0.18)") : "transparent"}
+          boxShadow={itemIsActive ? moduleTokens.activeShadow : "none"}
           color={itemIsActive ? ACTIVE_TEXT : INACTIVE_TEXT}
           fontWeight={itemIsActive ? "600" : "400"}
           fontSize="sm"
           transition="all 0.15s ease"
           borderRadius="12px"
           borderLeft={itemIsActive ? "3px solid" : "3px solid transparent"}
-          borderColor={itemIsActive ? primaryColor : "transparent"}
+          borderColor={itemIsActive ? moduleTokens.accentHex : "transparent"}
+          position="relative"
           _hover={{
-            bg: "rgba(255,255,255,0.12)",
+            bg: moduleTokens.hasCustomColor ? moduleTokens.hoverBg : "rgba(255,255,255,0.12)",
+            borderColor: moduleTokens.hasCustomColor ? moduleTokens.accentHex : "transparent",
             transform: depth === 0 && isCollapsed ? "scale(1.04)" : "translateX(4px)",
           }}
         >
@@ -234,10 +299,28 @@ const SidebarPopover = observer(
             alignItems="center"
             mr={depth === 0 && isCollapsed ? 0 : 2}
           >
-            {renderIcon(depth, item.icon, itemIsActive)}
+            {renderIcon(
+              depth,
+              item.icon,
+              itemIsActive,
+              moduleTokens.hasCustomColor ? moduleTokens.accentHex : null,
+              moduleTokens.iconFilter,
+            )}
           </Box>
+          {depth === 0 && isCollapsed && moduleTokens.hasCustomColor && (
+            <Box
+              position="absolute"
+              top="6px"
+              right="8px"
+              w="6px"
+              h="6px"
+              borderRadius="full"
+              bg={moduleTokens.rawHex || moduleTokens.accentHex}
+              border="1px solid rgba(255,255,255,0.8)"
+            />
+          )}
           {!(depth === 0 && isCollapsed) && (
-            <Flex flex={1} align="center" justify="space-between">
+            <Flex flex={1} align="center" justify="space-between" gap={2}>
               <Text
                 fontSize="sm"
                 fontWeight={itemIsActive ? "600" : "400"}
@@ -248,7 +331,18 @@ const SidebarPopover = observer(
               >
                 {item.name}
               </Text>
-              {item.children && <ChevronRightIcon color={ICON_INACTIVE} />}
+              <HStack spacing={1.5}>
+                {moduleTokens.hasCustomColor && (
+                  <Box
+                    w="7px"
+                    h="7px"
+                    borderRadius="full"
+                    bg={moduleTokens.rawHex || moduleTokens.accentHex}
+                    border="1px solid rgba(255,255,255,0.75)"
+                  />
+                )}
+                {item.children && <ChevronRightIcon color={ICON_INACTIVE} />}
+              </HStack>
             </Flex>
           )}
         </Flex>
@@ -358,6 +452,8 @@ const SidebarAccordion = observer(
     const {
       themeStore: { themeConfig },
     } = stores;
+    const { colorMode } = useColorMode();
+    const isDark = colorMode === "dark";
     const theme = useTheme();
     const primaryColor = ((theme.colors?.brand || {}) as Record<number, string>)[500]
       || themeConfig.colors.custom.light.primary;
@@ -373,6 +469,12 @@ const SidebarAccordion = observer(
       >
         {items.map((item) => {
           const itemIsActive = checkIsActive(item, activeItemId);
+          const moduleTokens = getModuleVisualTokens(
+            item.name,
+            themeConfig.sidebarColors as Record<string, { light: string; dark: string }>,
+            isDark,
+            primaryColor,
+          );
 
           return (
             <AccordionItem key={item.id} border="none" width="100%">
@@ -380,21 +482,27 @@ const SidebarAccordion = observer(
                 <>
                   <AccordionButton
                     data-sidebar-item={item.url}
+                    data-module-color={moduleTokens.rawHex || undefined}
                     my={0.5}
                     px={3}
                     py={2.5}
                     borderRadius="8px"
-                    bg={itemIsActive ? ACTIVE_BG : "transparent"}
+                    bg={itemIsActive ? moduleTokens.activeBg : "transparent"}
+                    boxShadow={itemIsActive && moduleTokens.hasCustomColor ? moduleTokens.activeShadow : "none"}
                     color={itemIsActive ? ACTIVE_TEXT : INACTIVE_TEXT}
                     fontWeight={itemIsActive ? "600" : "400"}
                     fontSize="sm"
                     transition="all 0.15s ease"
                     _focus={{ boxShadow: "none" }}
-                    _hover={{ bg: HOVER_BG, color: ACTIVE_TEXT }}
+                    _hover={{
+                      bg: itemIsActive && moduleTokens.hasCustomColor ? moduleTokens.activeBg : moduleTokens.hoverBg,
+                      color: ACTIVE_TEXT,
+                      borderColor: moduleTokens.hasCustomColor ? moduleTokens.accentHex : itemIsActive ? primaryColor : "transparent",
+                    }}
                     borderLeft={
                       itemIsActive ? "3px solid" : "3px solid transparent"
                     }
-                    borderColor={itemIsActive ? primaryColor : "transparent"}
+                    borderColor={itemIsActive ? moduleTokens.accentHex : "transparent"}
                     borderRightRadius="8px"
                     borderLeftRadius={itemIsActive ? "0" : "8px"}
                     onClick={(e) => {
@@ -408,22 +516,42 @@ const SidebarAccordion = observer(
                       justify="space-between"
                       width="100%"
                       cursor="pointer"
+                      gap={2}
                     >
-                      <Flex align="center" gap={3}>
+                      <Flex align="center" gap={3} minW={0}>
                         <Box as="span" display="flex" alignItems="center">
-                          {renderIcon(depth, item.icon, itemIsActive)}
+                          {renderIcon(
+                            depth,
+                            item.icon,
+                            itemIsActive,
+                            moduleTokens.hasCustomColor ? moduleTokens.accentHex : null,
+                            moduleTokens.iconFilter,
+                          )}
                         </Box>
                         <Text
                           fontSize="sm"
                           fontWeight={itemIsActive ? "600" : "400"}
                           color={itemIsActive ? ACTIVE_TEXT : INACTIVE_TEXT}
+                          noOfLines={1}
                         >
                           {item.name}
                         </Text>
                       </Flex>
-                      {item.children && (
-                        <AccordionIcon color={ICON_INACTIVE} fontSize="14px" />
-                      )}
+                      <HStack spacing={2} flexShrink={0}>
+                        {moduleTokens.hasCustomColor && (
+                          <Box
+                            w="8px"
+                            h="8px"
+                            borderRadius="full"
+                            bg={moduleTokens.rawHex || moduleTokens.accentHex}
+                            border="1.5px solid rgba(255,255,255,0.75)"
+                            boxShadow={`0 0 8px ${hexToRgba(moduleTokens.accentHex, 0.7)}`}
+                          />
+                        )}
+                        {item.children && (
+                          <AccordionIcon color={ICON_INACTIVE} fontSize="14px" />
+                        )}
+                      </HStack>
                     </Flex>
                   </AccordionButton>
                   {item.children && (
@@ -465,38 +593,14 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
     const isSuperadmin = String(user?.role || "").trim().toLowerCase() === "superadmin";
     const router = useRouter();
     const pathname = usePathname();
+    const { colorMode } = useColorMode();
+    const isDark = colorMode === "dark";
     const isMobile = useBreakpointValue({ base: true, xl: false }) ?? false;
     const theme = useTheme();
     const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
     const accentScale = (theme.colors?.purple || {}) as Record<number, string>;
     const userThemeColor = user?.companyOrg?.primaryThemeColor || user?.companyDetails?.primaryThemeColor;
-    
-    const sidebarGradient = userThemeColor 
-      ? `linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.4) 100%)`
-      : `linear-gradient(180deg, ${brandScale[900] || "#1a0533"} 0%, ${accentScale[800] || brandScale[700] || "#2d1b69"} 45%, ${brandScale[600] || "#4a1d96"} 100%)`;
-      
-    const sidebarGradientDark = userThemeColor
-      ? `linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.6) 100%)`
-      : `linear-gradient(180deg, #12021f 0%, ${brandScale[900] || "#1e0a4a"} 52%, ${accentScale[800] || brandScale[800] || "#3b0764"} 100%)`;
-
-    const textMode = (() => {
-      if (!userThemeColor) return "light";
-      const hex = userThemeColor.replace("#", "");
-      if(hex.length !== 6 && hex.length !== 3) return "light";
-      const r = parseInt(hex.substring(0, 2), 16) || 0;
-      const g = parseInt(hex.substring(2, 4), 16) || 0;
-      const b = parseInt(hex.substring(4, 6), 16) || 0;
-      return ((r * 299 + g * 587 + b * 114) / 1000) >= 160 ? "dark" : "light";
-    })();
-
-    const cssVars = {
-      "--sidebar-active-text": textMode === "dark" ? "rgba(0,0,0,0.9)" : "rgba(255,255,255,0.95)",
-      "--sidebar-inactive-text": textMode === "dark" ? "rgba(0,0,0,0.6)" : "rgba(255,255,255,0.65)",
-      "--sidebar-hover-bg": textMode === "dark" ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.06)",
-      "--sidebar-active-bg": textMode === "dark" ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)",
-      "--sidebar-border": textMode === "dark" ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.07)",
-      "--sidebar-text-shadow": textMode === "dark" ? "none" : "0 0 8px rgba(255,255,255,0.4)",
-    } as React.CSSProperties;
+    const syncedCompanyUserRef = useRef<string | null>(null);
 
     const [sidebarData, setSidebarData] = useState<SidebarItem[]>([]);
     const [footerItems, setFooterItems] = useState<SidebarItem[]>([]);
@@ -522,43 +626,113 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
         setFooterItems(getSidebarFooterDataByRole(roles, user));
       }
 
+      const userKey = String(user?._id || user?.id || user?.username || "");
       const companyColors = user?.companyDetails?.sidebarColors;
-      if (companyColors && Object.keys(companyColors).length > 0) {
+      if (
+        !isSuperadmin &&
+        userKey &&
+        syncedCompanyUserRef.current !== userKey &&
+        companyColors &&
+        Object.keys(companyColors).length > 0
+      ) {
+        syncedCompanyUserRef.current = userKey;
         const currentStoreColors = themeConfig.sidebarColors || {};
-        if (
-          JSON.stringify(companyColors) !== JSON.stringify(currentStoreColors)
-        ) {
-          stores.themeStore.setThemeConfig("sidebarColors", companyColors);
+        if (Object.keys(currentStoreColors).length === 0) {
+          stores.themeStore.setSidebarColors(companyColors);
         }
       }
-    }, [user, themeConfig.sidebarColors]);
+    }, [isSuperadmin, themeConfig.sidebarColors, user]);
 
-    // Update active item based on current URL pathname
-    useEffect(() => {
-      if (!pathname) return;
+    const effectiveActiveItemId = useMemo(() => {
       const allItems = [...sidebarData, ...footerItems];
-      if (!allItems.length) return;
+      if (!pathname || !allItems.length) return activeItemId;
 
-      const normalizedPath =
-        pathname === "/dashboard/admins" || (isSuperadmin && pathname === "/dashboard/users")
-          ? "/dashboard/companies"
-          : pathname === "/dashboard/user-profile"
-            ? "/dashboard/profile"
-            : pathname;
-
-      const itemId =
+      const normalizedPath = normalizeDashboardPathForModule(pathname, isSuperadmin);
+      const matchedId =
         findItemIdByUrl(allItems, normalizedPath) ??
         findItemIdByUrl(allItems, pathname);
-      if (itemId !== null) {
-        setActiveItemId(itemId);
-      }
-    }, [footerItems, isSuperadmin, pathname, sidebarData]);
+      return matchedId ?? activeItemId;
+    }, [activeItemId, footerItems, isSuperadmin, pathname, sidebarData]);
 
     useEffect(() => {
-      if (activeItemId !== null && typeof window !== "undefined") {
-        localStorage.setItem("activeSidebarItemId", activeItemId.toString());
+      if (effectiveActiveItemId !== null && effectiveActiveItemId !== activeItemId) {
+        setActiveItemId(effectiveActiveItemId);
       }
-    }, [activeItemId]);
+    }, [activeItemId, effectiveActiveItemId]);
+
+    useEffect(() => {
+      if (effectiveActiveItemId !== null && typeof window !== "undefined") {
+        localStorage.setItem("activeSidebarItemId", effectiveActiveItemId.toString());
+      }
+    }, [effectiveActiveItemId]);
+
+    const activeModuleColor = useMemo(() => {
+      const colorsMap = themeConfig.sidebarColors as Record<string, { light: string; dark: string }> | undefined;
+      if (!colorsMap) return null;
+
+      const allItems = [...sidebarData, ...footerItems];
+      const findActiveItem = (items: SidebarItem[]): SidebarItem | null => {
+        for (const item of items) {
+          if (item.id === effectiveActiveItemId) return item;
+          if (item.children) {
+            const foundChild = findActiveItem(item.children);
+            if (foundChild) return foundChild;
+          }
+        }
+        return null;
+      };
+
+      const matchedItem = findActiveItem(allItems);
+      if (matchedItem && colorsMap[matchedItem.name]) {
+        return colorsMap[matchedItem.name];
+      }
+
+      if (isSuperadmin) {
+        const resolvedName = resolveSuperAdminModuleName(pathname);
+        if (resolvedName && colorsMap[resolvedName]) {
+          return colorsMap[resolvedName];
+        }
+      }
+
+      return null;
+    }, [effectiveActiveItemId, footerItems, isSuperadmin, pathname, sidebarData, themeConfig.sidebarColors]);
+
+    const activeModuleHex = activeModuleColor
+      ? isDark
+        ? activeModuleColor.dark || activeModuleColor.light
+        : activeModuleColor.light || activeModuleColor.dark
+      : null;
+
+    const sidebarGradient = userThemeColor
+      ? `linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.4) 100%)`
+      : activeModuleHex
+        ? createTintedDarkGradient(activeModuleHex, isDark)
+        : `linear-gradient(180deg, ${brandScale[900] || "#1a0533"} 0%, ${accentScale[800] || brandScale[700] || "#2d1b69"} 45%, ${brandScale[600] || "#4a1d96"} 100%)`;
+
+    const sidebarGradientDark = userThemeColor
+      ? `linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.6) 100%)`
+      : activeModuleHex
+        ? createTintedDarkGradient(activeModuleHex, isDark)
+        : `linear-gradient(180deg, #12021f 0%, ${brandScale[900] || "#1e0a4a"} 52%, ${accentScale[800] || brandScale[800] || "#3b0764"} 100%)`;
+
+    const textMode = (() => {
+      if (!userThemeColor) return "light";
+      const hex = userThemeColor.replace("#", "");
+      if (hex.length !== 6 && hex.length !== 3) return "light";
+      const r = parseInt(hex.substring(0, 2), 16) || 0;
+      const g = parseInt(hex.substring(2, 4), 16) || 0;
+      const b = parseInt(hex.substring(4, 6), 16) || 0;
+      return ((r * 299 + g * 587 + b * 114) / 1000) >= 160 ? "dark" : "light";
+    })();
+
+    const cssVars = {
+      "--sidebar-active-text": textMode === "dark" ? "rgba(0,0,0,0.9)" : "rgba(255,255,255,0.95)",
+      "--sidebar-inactive-text": textMode === "dark" ? "rgba(0,0,0,0.6)" : "rgba(255,255,255,0.65)",
+      "--sidebar-hover-bg": textMode === "dark" ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.06)",
+      "--sidebar-active-bg": textMode === "dark" ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.1)",
+      "--sidebar-border": textMode === "dark" ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.07)",
+      "--sidebar-text-shadow": textMode === "dark" ? "none" : "0 0 8px rgba(255,255,255,0.4)",
+    } as React.CSSProperties;
 
     const handleLeafItemClick = (item: SidebarItem) => {
       setActiveItemId(item.id);
@@ -574,14 +748,9 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
     }, [isMobile, setOpenMobileSideDrawer]);
 
     const expandedPath =
-      activeItemId !== null
-        ? findPathToActiveItem(sidebarData, activeItemId)
+      effectiveActiveItemId !== null
+        ? findPathToActiveItem(sidebarData, effectiveActiveItemId)
         : [];
-
-    console.log(
-      "SidebarLayout Rendered. ThemeConfig:",
-      themeConfig.sidebarColors,
-    );
 
     return (
       <>
@@ -632,7 +801,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                 items={sidebarData}
                 onClick={onItemClick}
                 onLeafClick={handleLeafItemClick}
-                activeItemId={activeItemId}
+                activeItemId={effectiveActiveItemId}
                 expandedPath={expandedPath}
               />
               {footerItems.length > 0 && (
@@ -642,7 +811,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                     items={footerItems}
                     onClick={onItemClick}
                     onLeafClick={handleLeafItemClick}
-                    activeItemId={activeItemId}
+                    activeItemId={effectiveActiveItemId}
                     expandedPath={expandedPath}
                   />
                 </>
@@ -763,7 +932,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                       onClick={onItemClick}
                       onLeafClick={handleLeafItemClick}
                       isCollapsed={isCollapsed}
-                      activeItemId={activeItemId}
+                      activeItemId={effectiveActiveItemId}
                     />
                   ))}
                 </VStack>
@@ -772,7 +941,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                   items={sidebarData}
                   onClick={onItemClick}
                   onLeafClick={handleLeafItemClick}
-                  activeItemId={activeItemId}
+                  activeItemId={effectiveActiveItemId}
                   expandedPath={expandedPath}
                 />
               )}
@@ -802,7 +971,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                       onClick={onItemClick}
                       onLeafClick={handleLeafItemClick}
                       isCollapsed={isCollapsed}
-                      activeItemId={activeItemId}
+                      activeItemId={effectiveActiveItemId}
                     />
                   ))}
                 </VStack>
@@ -811,7 +980,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                   items={footerItems}
                   onClick={onItemClick}
                   onLeafClick={handleLeafItemClick}
-                  activeItemId={activeItemId}
+                  activeItemId={effectiveActiveItemId}
                   expandedPath={expandedPath}
                 />
               )}

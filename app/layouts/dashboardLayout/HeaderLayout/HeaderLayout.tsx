@@ -43,6 +43,17 @@ const HeaderLayout = observer(() => {
       position="sticky"
       top="0"
       zIndex="900"
+      _after={{
+        content: '""',
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: "2px",
+        background: `linear-gradient(90deg, ${brandColor}, ${accentColor})`,
+        opacity: isDark ? 0.75 : 0.65,
+        pointerEvents: "none",
+      }}
     >
 
       <Flex flex="1" minW={0} align="center" gap={{ base: 2, md: 3 }}>

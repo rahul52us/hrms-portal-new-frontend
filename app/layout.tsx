@@ -1,8 +1,13 @@
 "use client";
 
 import { observer } from "mobx-react-lite";
-import { ChakraProvider, ColorModeScript } from "@chakra-ui/react";
-import { buildAppTheme, lato, shouldUseCompanyDashboardBranding } from "./theme/theme";
+import { ChakraProvider, ColorModeScript, ThemeProvider, useColorMode } from "@chakra-ui/react";
+import {
+  buildAppTheme,
+  lato,
+  resolveModuleColorEntry,
+  shouldUseCompanyDashboardBranding,
+} from "./theme/theme";
 import "./globals.css";
 import MainLayout from "./layouts/mainLayout/MainLayout";
 import AuthenticationLayout from "./layouts/authenticationLayout/AuthenticationLayout";
@@ -72,25 +77,36 @@ const RootLayout = observer(({ children }: { children: React.ReactNode }) => {
   const isDashboardPath = pathname?.startsWith("/dashboard") || pathname?.startsWith("/employee");
   const isLearnerThemeEnabled = !isDashboardPath;
   const isDashboardThemeEnabled = isDashboardPath && shouldUseCompanyDashboardBranding(user);
+  const isSuperadmin = String(user?.role || "").trim().toLowerCase() === "superadmin";
   const themeConfigSnapshot = isLearnerThemeEnabled
     ? "{}"
     : JSON.stringify(themeConfig || {});
 
   const isCreatedByAdmin = Boolean(user?.createdBy);
   const activeLearnerPrimaryColor = isCreatedByAdmin ? user?.companyDetails?.primaryThemeColor : undefined;
+  const moduleEntry = useMemo(
+    () =>
+      isDashboardPath && isSuperadmin
+        ? resolveModuleColorEntry(pathname, themeConfig?.sidebarColors)
+        : null,
+    [isDashboardPath, isSuperadmin, pathname, themeConfig?.sidebarColors]
+  );
 
   const activeTheme = useMemo(
     () =>
       buildAppTheme({
         enableLearnerBranding: isLearnerThemeEnabled,
         enableDashboardBranding: isDashboardThemeEnabled,
+        enableModuleBranding: Boolean(moduleEntry?.color),
         learnerPrimaryColor: activeLearnerPrimaryColor,
         dashboardPrimaryColor: user?.companyDetails?.primaryThemeColor,
+        modulePrimaryColor: moduleEntry?.color?.light,
         themeConfig: isLearnerThemeEnabled ? {} : JSON.parse(themeConfigSnapshot),
       }),
     [
       isLearnerThemeEnabled,
       isDashboardThemeEnabled,
+      moduleEntry,
       themeConfigSnapshot,
       activeLearnerPrimaryColor,
       user?.companyDetails?.primaryThemeColor,
@@ -113,15 +129,58 @@ const RootLayout = observer(({ children }: { children: React.ReactNode }) => {
       <body className={`${lato.className} ${montserrat.className}`}>
         <EmotionRegistry>
         <ChakraProvider theme={activeTheme}>
-          <Notification />
-          <Suspense fallback={null}>
-            <LayoutComponent>{children}</LayoutComponent>
-          </Suspense>
+          <ModuleThemeBridge
+            isDashboardPath={Boolean(isDashboardPath)}
+            isSuperadmin={isSuperadmin}
+            moduleEntry={moduleEntry}
+            themeConfigSnapshot={themeConfigSnapshot}
+          >
+            <Notification />
+            <Suspense fallback={null}>
+              <LayoutComponent>{children}</LayoutComponent>
+            </Suspense>
+          </ModuleThemeBridge>
         </ChakraProvider>
         </EmotionRegistry>
       </body>
     </html>
   );
 });
+
+const ModuleThemeBridge = ({
+  isDashboardPath,
+  isSuperadmin,
+  moduleEntry,
+  themeConfigSnapshot,
+  children,
+}: {
+  isDashboardPath: boolean;
+  isSuperadmin: boolean;
+  moduleEntry: { name: string; color: { light: string; dark: string } } | null;
+  themeConfigSnapshot: string;
+  children: React.ReactNode;
+}) => {
+  const { colorMode } = useColorMode();
+  const activeHex = moduleEntry
+    ? colorMode === "dark"
+      ? moduleEntry.color.dark || moduleEntry.color.light
+      : moduleEntry.color.light || moduleEntry.color.dark
+    : undefined;
+
+  const moduleTheme = useMemo(() => {
+    if (!isDashboardPath || !isSuperadmin || !activeHex) return null;
+    return buildAppTheme({
+      enableModuleBranding: true,
+      modulePrimaryColor: activeHex,
+      themeConfig: JSON.parse(themeConfigSnapshot || "{}"),
+    });
+  }, [activeHex, isDashboardPath, isSuperadmin, themeConfigSnapshot]);
+
+  if (!moduleTheme) {
+    return <>{children}</>;
+  }
+
+  return <ThemeProvider theme={moduleTheme}>{children}</ThemeProvider>;
+};
 
 export default RootLayout;

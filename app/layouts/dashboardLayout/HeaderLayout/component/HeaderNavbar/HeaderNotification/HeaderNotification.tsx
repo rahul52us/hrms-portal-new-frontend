@@ -126,7 +126,7 @@ const NotificationComponent = observer(() => {
   const menuBorderColor = useColorModeValue("gray.200", "gray.700");
   const titleColor = useColorModeValue("gray.800", "white");
   const mutedColor = useColorModeValue("gray.600", "gray.400");
-  const unreadItemBg = useColorModeValue("blue.50", "rgba(59, 130, 246, 0.12)");
+  const unreadItemBg = useColorModeValue("blue.50", "whiteAlpha.100");
   const readItemBg = useColorModeValue("white", "gray.900");
   const itemHoverBg = useColorModeValue("gray.50", "whiteAlpha.100");
 

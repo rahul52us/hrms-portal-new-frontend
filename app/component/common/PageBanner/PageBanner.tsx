@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Flex, HStack, Text, IconButton, Icon, useColorModeValue, Heading } from "@chakra-ui/react";
+import { Box, Flex, HStack, Text, IconButton, Icon, useColorModeValue, Heading, useTheme } from "@chakra-ui/react";
 import { FiArrowLeft } from "react-icons/fi";
 import { useRouter } from "next/navigation";
 
@@ -47,7 +47,10 @@ export const PageBanner = ({
   const subtitleColor = useColorModeValue("gray.600", "gray.400");
   const backBg = useColorModeValue("gray.100", "gray.700");
   const backHoverBg = useColorModeValue("gray.200", "gray.600");
-  const statBg = useColorModeValue(`${colorScheme}.50`, "rgba(98,105,255,0.16)");
+  const theme = useTheme();
+  const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
+  const iconGlow = `${brandScale[500] || "#2563EB"}47`;
+  const statBg = useColorModeValue(`${colorScheme}.50`, "whiteAlpha.100");
   const statColor = useColorModeValue(`${colorScheme}.700`, `${colorScheme}.300`);
   const titleHighlightGradient = useColorModeValue(
     `linear(to-r, ${colorScheme}.500, purple.600)`,
@@ -91,7 +94,7 @@ export const PageBanner = ({
               rounded="2xl"
               align="center"
               justify="center"
-              boxShadow="0 8px 20px rgba(37, 99, 235, 0.28)"
+              boxShadow={`0 8px 20px ${iconGlow}`}
             >
               <Icon as={icon} boxSize={{ base: 5, md: 6 }} color="white" />
             </Flex>

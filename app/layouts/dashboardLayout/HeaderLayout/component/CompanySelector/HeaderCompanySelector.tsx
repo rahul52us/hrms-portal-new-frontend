@@ -2,12 +2,11 @@
 import { PrivateImage } from "@/app/component/common/PrivateImage";
 
 import {
-  Avatar,
   Box,
   Divider,
+  Flex,
   HStack,
   Icon,
-  Image,
   Input,
   InputGroup,
   InputLeftElement,
@@ -53,20 +52,40 @@ if (typeof document !== "undefined") {
   }
 }
 
+const getCompanyInitials = (name?: string) => {
+  const words = String(name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  if (words.length === 1) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+  return "CO";
+};
+
 /* ─── Company avatar with optional online dot ─── */
 const CompanyAvatar = ({
   company,
-  size = 34,
+  size = 32,
   showOnlineDot = false,
+  compact = false,
 }: {
   company: any;
   size?: number;
   showOnlineDot?: boolean;
+  compact?: boolean;
 }) => {
   const dotBorder = useColorModeValue("white", "gray.800");
   const theme = useTheme();
   const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
   const accentScale = (theme.colors?.purple || {}) as Record<number, string>;
+  const primaryStart = brandScale[500] || "#2563EB";
+  const primaryEnd = accentScale[600] || brandScale[700] || "#6366F1";
+  const initials = getCompanyInitials(company?.company_name);
+
   return (
     <Box position="relative" flexShrink={0}>
       {company?.logo?.url ? (
@@ -74,31 +93,40 @@ const CompanyAvatar = ({
           src={company.logo.url}
           alt={company.company_name}
           boxSize={`${size}px`}
-          borderRadius="9px"
+          borderRadius="10px"
           objectFit="cover"
+          border="1px solid"
+          borderColor={compact ? "whiteAlpha.300" : "blackAlpha.100"}
         />
       ) : (
-        <Avatar
-          name={company?.company_name}
-          bgGradient={`linear(135deg, ${accentScale[500] || brandScale[600] || "#805AD5"}, ${brandScale[300] || brandScale[500] || "#9F7AEA"})`}
+        <Flex
+          w={`${size}px`}
+          h={`${size}px`}
+          borderRadius="10px"
+          bgGradient={`linear(135deg, ${primaryStart}, ${primaryEnd})`}
           color="white"
-          fontWeight="700"
-          borderRadius="9px"
-          icon={<FiBriefcase size={14} />}
-          sx={{ width: `${size}px`, height: `${size}px`, fontSize: "12px" }}
-        />
+          fontWeight="800"
+          fontSize={size <= 30 ? "11px" : "12px"}
+          letterSpacing="0.03em"
+          align="center"
+          justify="center"
+          boxShadow={`0 4px 10px ${primaryStart}40`}
+          userSelect="none"
+        >
+          {company?.company_name ? initials : <FiBriefcase size={14} />}
+        </Flex>
       )}
       {showOnlineDot && (
         <Box
           position="absolute"
-          bottom="1px"
-          right="1px"
-          w="8px"
-          h="8px"
+          bottom="-1px"
+          right="-1px"
+          w="9px"
+          h="9px"
           bg="green.400"
           borderRadius="full"
-          border="1.5px solid"
-          borderColor={dotBorder}
+          border="2px solid"
+          borderColor={compact ? "gray.900" : dotBorder}
         />
       )}
     </Box>
@@ -115,16 +143,23 @@ const Chip = ({
   label: string;
   colorScheme: "green" | "yellow" | "purple";
 }) => {
+  const greenBg = useColorModeValue("green.50", "rgba(34, 197, 94, 0.16)");
+  const greenColor = useColorModeValue("green.700", "green.300");
+  const yellowBg = useColorModeValue("orange.50", "rgba(245, 158, 11, 0.16)");
+  const yellowColor = useColorModeValue("orange.700", "yellow.300");
+  const purpleBg = useColorModeValue("blue.50", "rgba(99, 102, 241, 0.18)");
+  const purpleColor = useColorModeValue("blue.700", "blue.300");
+
   const styles = {
-    green: { bg: "green.900", color: "green.300" },
-    yellow: { bg: "yellow.900", color: "yellow.300" },
-    purple: { bg: "purple.900", color: "purple.300" },
+    green: { bg: greenBg, color: greenColor },
+    yellow: { bg: yellowBg, color: yellowColor },
+    purple: { bg: purpleBg, color: purpleColor },
   };
   const { bg, color } = styles[colorScheme];
   return (
-    <HStack spacing="4px" px={2} py="2px" borderRadius="5px" bg={bg} display="inline-flex">
+    <HStack spacing="4px" px={2} py="2px" borderRadius="full" bg={bg} display="inline-flex">
       {icon}
-      <Text fontSize="10px" fontWeight="700" color={color} letterSpacing="0.3px">
+      <Text fontSize="10px" fontWeight="700" color={color} letterSpacing="0.2px">
         {label}
       </Text>
     </HStack>
@@ -142,49 +177,52 @@ const CompanyRow = ({
   onSelect: () => void;
 }) => {
   const hoverBg       = useColorModeValue("gray.100", "whiteAlpha.50");
-  const selectedBg    = useColorModeValue("purple.50", "rgba(124,111,255,0.1)");
+  const selectedBg    = useColorModeValue("blue.50", "whiteAlpha.100");
+  const selectedBorder = useColorModeValue("blue.200", "whiteAlpha.200");
   const nameColor     = useColorModeValue("gray.800", "white");
-  const selectedName  = useColorModeValue("purple.600", "purple.300");
+  const selectedName  = useColorModeValue("blue.700", "blue.300");
   const emailColor    = useColorModeValue("gray.500", "gray.400");
-  const checkBg       = useColorModeValue("purple.100", "rgba(124,111,255,0.2)");
-  const checkColor    = useColorModeValue("purple.600", "purple.300");
+  const checkBg       = useColorModeValue("blue.500", "blue.400");
 
   return (
     <HStack
       as="button"
+      type="button"
       w="full"
       spacing={3}
       px={3}
-      py="9px"
-      borderRadius="10px"
+      py={2.5}
+      borderRadius="xl"
       bg={isSelected ? selectedBg : "transparent"}
+      border="1px solid"
+      borderColor={isSelected ? selectedBorder : "transparent"}
       _hover={{ bg: isSelected ? selectedBg : hoverBg }}
       onClick={onSelect}
-      transition="background 0.12s"
-      align="flex-start"
+      transition="all 0.15s ease"
+      align="center"
       cursor="pointer"
     >
-      <CompanyAvatar company={company} size={36} />
+      <CompanyAvatar company={company} size={36} showOnlineDot={isSelected} />
 
-      <VStack spacing={0} align="start" flex={1} minW={0}>
+      <VStack spacing={0.5} align="start" flex={1} minW={0}>
         <Text
           fontSize="13px"
-          fontWeight="600"
+          fontWeight="700"
           color={isSelected ? selectedName : nameColor}
           noOfLines={1}
         >
           {company.company_name}
         </Text>
         {company.companyEmail && (
-          <Text fontSize="11px" color={emailColor} noOfLines={1} mt="1px">
+          <Text fontSize="11px" color={emailColor} noOfLines={1}>
             {company.companyEmail}
           </Text>
         )}
         {(isSelected || company.isPremium) && (
-          <HStack spacing={1} mt="3px">
+          <HStack spacing={1.5} pt="2px">
             {isSelected && (
               <Chip
-                icon={<Box w="5px" h="5px" bg="green.400" borderRadius="full" />}
+                icon={<Box w="5px" h="5px" bg="green.500" borderRadius="full" />}
                 label="Active"
                 colorScheme="green"
               />
@@ -198,16 +236,16 @@ const CompanyRow = ({
 
       {isSelected && (
         <Box
-          w="20px"
-          h="20px"
+          w="22px"
+          h="22px"
           bg={checkBg}
-          borderRadius="6px"
+          borderRadius="full"
           display="flex"
           alignItems="center"
           justifyContent="center"
           flexShrink={0}
         >
-          <Icon as={FiCheck} boxSize="11px" color={checkColor} />
+          <Icon as={FiCheck} boxSize="12px" color="white" />
         </Box>
       )}
     </HStack>
@@ -250,11 +288,14 @@ const HeaderCompanySelector = observer(({ compact = false }: { compact?: boolean
   const closeHoverBg   = useColorModeValue("gray.200", "whiteAlpha.200");
   const emptyIconBg    = useColorModeValue("gray.100", "whiteAlpha.50");
   const staticBorder   = useColorModeValue("gray.200", "whiteAlpha.100");
-  const triggerBtnBg   = useColorModeValue("white", "rgba(255, 255, 255, 0.06)");
-  const triggerBtnBorder = useColorModeValue("gray.200", "rgba(255, 255, 255, 0.12)");
-  const triggerBtnShadow = useColorModeValue("0 1px 2px rgba(0,0,0,0.05)", "0 1px 2px rgba(0,0,0,0.2)");
-  const triggerBtnHoverBg = useColorModeValue("gray.50", "rgba(255, 255, 255, 0.12)");
-  const triggerBtnHoverBorder = useColorModeValue("gray.300", "rgba(255, 255, 255, 0.22)");
+  const triggerBtnBg        = useColorModeValue("gray.50", "rgba(255, 255, 255, 0.06)");
+  const triggerBtnBorder    = useColorModeValue("gray.200", "rgba(255, 255, 255, 0.12)");
+  const triggerBtnShadow    = useColorModeValue("0 1px 3px rgba(15, 23, 42, 0.05)", "0 2px 6px rgba(0, 0, 0, 0.25)");
+  const triggerBtnHoverBg   = useColorModeValue("white", "rgba(255, 255, 255, 0.1)");
+  const triggerBtnHoverBorder = useColorModeValue(brandScale[300] || "blue.300", "rgba(255, 255, 255, 0.25)");
+  const chevronPillBg       = useColorModeValue("white", "whiteAlpha.100");
+  const chevronPillBorder   = useColorModeValue("gray.200", "whiteAlpha.150");
+  const eyebrowColor        = useColorModeValue("gray.500", "gray.400");
 
   /* selected company */
   const selectedCompany = useMemo(
@@ -313,44 +354,83 @@ const HeaderCompanySelector = observer(({ compact = false }: { compact?: boolean
     <HStack
       as="button"
       type="button"
-      spacing={3}
-      px={3}
-      py={1.5}
-      borderRadius={compact ? "xl" : "full"}
-      bg={compact ? "rgba(255,255,255,0.14)" : triggerBtnBg}
+      spacing={2.5}
+      pl={2}
+      pr={2.5}
+      py="5px"
+      borderRadius="2xl"
+      bg={compact ? "rgba(255,255,255,0.12)" : triggerBtnBg}
       border="1px solid"
-      borderColor={compact ? "rgba(255,255,255,0.22)" : triggerBtnBorder}
-      boxShadow={compact ? "none" : triggerBtnShadow}
+      borderColor={
+        compact
+          ? isOpen
+            ? "rgba(255,255,255,0.45)"
+            : "rgba(255,255,255,0.22)"
+          : isOpen
+            ? triggerActiveBorder
+            : triggerBtnBorder
+      }
+      boxShadow={
+        compact
+          ? "none"
+          : isOpen
+            ? triggerActiveShadow
+            : triggerBtnShadow
+      }
       _hover={{
-        bg: compact ? "rgba(255,255,255,0.2)" : triggerBtnHoverBg,
-        borderColor: compact ? "rgba(255,255,255,0.35)" : triggerBtnHoverBorder,
+        bg: compact ? "rgba(255,255,255,0.18)" : triggerBtnHoverBg,
+        borderColor: compact ? "rgba(255,255,255,0.38)" : triggerBtnHoverBorder,
+        transform: compact ? "none" : "translateY(-1px)",
       }}
-      transition="all 0.2s"
+      transition="all 0.2s cubic-bezier(0.4, 0, 0.2, 1)"
       cursor="pointer"
-      w={compact ? "full" : { base: "220px", xl: "265px", "2xl": "300px" }}
+      w={compact ? "full" : { base: "225px", xl: "245px", "2xl": "270px" }}
       minW={compact ? 0 : "220px"}
       aria-label="Select company"
     >
-      <CompanyAvatar company={selectedCompany} size={28} />
-      <Text
-        fontSize="14px"
-        fontWeight="600"
-        color={compact ? "white" : nameColor}
-        noOfLines={1}
-        flex={1}
-        textAlign="left"
-        letterSpacing="-0.2px"
-      >
-        {selectedCompany?.company_name || "Select Company"}
-      </Text>
-      <Icon
-        as={FiChevronDown}
-        boxSize="16px"
-        color={compact ? "whiteAlpha.800" : labelColor}
-        transform={isOpen ? "rotate(180deg)" : "none"}
-        transition="transform 0.2s"
+      <CompanyAvatar company={selectedCompany} size={30} showOnlineDot compact={compact} />
+      <VStack spacing={0} align="start" flex={1} minW={0}>
+        <Text
+          fontSize="9px"
+          fontWeight="800"
+          textTransform="uppercase"
+          letterSpacing="0.08em"
+          color={compact ? "whiteAlpha.700" : eyebrowColor}
+          lineHeight="1.1"
+        >
+          Company Scope
+        </Text>
+        <Text
+          fontSize="13px"
+          fontWeight="700"
+          color={compact ? "white" : nameColor}
+          noOfLines={1}
+          textAlign="left"
+          letterSpacing="-0.01em"
+          lineHeight="1.25"
+        >
+          {selectedCompany?.company_name || "Select Company"}
+        </Text>
+      </VStack>
+      <Flex
+        w="24px"
+        h="24px"
+        borderRadius="lg"
+        align="center"
+        justify="center"
+        bg={compact ? "rgba(255,255,255,0.14)" : chevronPillBg}
+        border="1px solid"
+        borderColor={compact ? "rgba(255,255,255,0.18)" : chevronPillBorder}
         flexShrink={0}
-      />
+      >
+        <Icon
+          as={FiChevronDown}
+          boxSize="14px"
+          color={compact ? "white" : labelColor}
+          transform={isOpen ? "rotate(180deg)" : "none"}
+          transition="transform 0.2s"
+        />
+      </Flex>
     </HStack>
   );
 
