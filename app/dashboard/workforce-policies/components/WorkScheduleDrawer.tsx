@@ -4,6 +4,7 @@ import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
 import { policyDateValue as dateValue } from "@/app/config/utils/policyDates";
 import {
   Box,
+  Badge,
   Button,
   Checkbox,
   Flex,
@@ -29,6 +30,7 @@ import {
   WorkScheduleRules,
   workforcePolicyStore,
 } from "@/app/store/workforcePolicyStore/workforcePolicyStore";
+import { shiftHours, shiftTiming } from "../../shifts/shiftTemplate.utils";
 
 const REGULAR_WORK_DAYS = [
   "Monday",
@@ -60,6 +62,7 @@ type Props = {
   resource?: WorkforcePolicyItem | null;
   version?: PolicyVersion | null;
   onSaved: () => Promise<void> | void;
+  templateMode?: boolean;
 };
 
 function timeToMinutes(value: string) {
@@ -75,6 +78,7 @@ export default function WorkScheduleDrawer({
   resource,
   version,
   onSaved,
+  templateMode = false,
 }: Props) {
   const toast = useToast();
   const [name, setName] = useState("");
@@ -115,10 +119,18 @@ export default function WorkScheduleDrawer({
         ? `New version of ${resource?.name || "schedule"}`
         : `Edit ${resource?.name || "schedule"} draft`;
   const spansNextDay = timeToMinutes(rules.endTime) < timeToMinutes(rules.startTime);
+  const timing = shiftTiming(rules);
   const validationError = useMemo(() => {
     if (mode === "create" && (!name.trim() || !code.trim())) {
       return "Schedule name and code are required.";
     }
+    if (!rules.timezone.trim()) return "Timezone is required.";
+    try { new Intl.DateTimeFormat("en-US", { timeZone: rules.timezone }); }
+    catch { return "Enter a valid IANA timezone, such as Asia/Kolkata."; }
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(rules.startTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(rules.endTime)) {
+      return "Valid start and end times are required.";
+    }
+    if (!Number.isFinite(Number(rules.unpaidBreakMinutes)) || Number(rules.unpaidBreakMinutes) < 0) return "Unpaid break cannot be negative.";
     if (!rules.workingDays.length && rules.saturdayRule === "all_off") {
       return "Select at least one working day.";
     }
@@ -231,11 +243,11 @@ export default function WorkScheduleDrawer({
       isOpen={isOpen}
       onClose={onClose}
       titlePrefix={mode === "create" ? "New" : mode === "new_version" ? "New version of" : "Edit"}
-      titleSuffix={mode === "create" ? "work schedule" : `${resource?.name || "schedule"}${mode === 'edit_draft' ? ' draft' : ''}`}
+      titleSuffix={mode === "create" ? templateMode ? "shift template" : "work schedule" : `${resource?.name || "schedule"}${mode === 'edit_draft' ? ' draft' : ''}`}
       subtitle="Work schedule versions preserve the expected days and hours used for historical attendance."
       maxW={{ base: "100%", md: "70%" }}
       footerContent={
-        <Flex w="full" justify="flex-end" gap={3}>
+        <Flex w="full" justify="flex-end" gap={3} flexWrap="wrap">
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <Button variant="outline" onClick={() => save(false)} isLoading={workforcePolicyStore.submitting}>Save draft</Button>
           <Button colorScheme="blue" onClick={() => save(true)} isLoading={workforcePolicyStore.submitting} isDisabled={Boolean(publishValidationError)}>Save and publish</Button>
@@ -365,6 +377,7 @@ export default function WorkScheduleDrawer({
               </NumberInput>
             </FormControl>
           </SimpleGrid>
+          {timing ? <HStack mt={4} gap={3} flexWrap="wrap"><Text fontSize="sm" fontWeight="600">{shiftHours(timing.workMinutes)} working time</Text><Text fontSize="sm">{shiftHours(timing.grossMinutes)} total / {timing.breakMinutes}m unpaid break</Text>{timing.overnight ? <Badge colorScheme="blue">Ends next day</Badge> : null}</HStack> : null}
         </Box>
 
         <Box bg={cardBg} borderWidth="1px" borderColor={borderColor} borderRadius="xl" p={5} shadow="sm">

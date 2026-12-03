@@ -82,6 +82,14 @@ const sidebarDatas: SidebarItem[] = [
     permissionKey: PERMISSION_KEYS.VIEW_LOCATIONS,
   },
   {
+    id: 1148,
+    name: "Shifts",
+    icon: <FiCalendar />,
+    url: "/dashboard/shifts",
+    role: ["admin", "departmenthead", "hradmin", "hr"],
+    permissionKey: PERMISSION_KEYS.VIEW_WORKFORCE_POLICIES,
+  },
+  {
     id: 104,
     name: "Workforce Policies",
     icon: <FiClock />,

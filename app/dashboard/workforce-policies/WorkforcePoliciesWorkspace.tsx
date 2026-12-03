@@ -72,7 +72,7 @@ import PolicyAssignmentDrawer, {
   AssignmentScopeOption,
 } from "./components/PolicyAssignmentDrawer";
 import PolicyHistoryDrawer from "./components/PolicyHistoryDrawer";
-import WorkScheduleDrawer from "./components/WorkScheduleDrawer";
+import ShiftTemplatesPanel from "../shifts/ShiftTemplatesPanel";
 import PolicyAssignmentsPanel from "./components/PolicyAssignmentsPanel";
 import PolicyAuditPanel from "./components/PolicyAuditPanel";
 import PolicyCoveragePanel from "./components/PolicyCoveragePanel";
@@ -104,10 +104,12 @@ const WorkforcePoliciesWorkspace = observer(() => {
     PERMISSION_KEYS.MANAGE_WORKFORCE_POLICIES
   );
   const [tabIndex, setTabIndex] = useState(0);
+  const [scheduleTotal, setScheduleTotal] = useState<number | null>(null);
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("tab");
     if (requested === "approval-flows") setTabIndex(4);
     if (requested === "assignments") setTabIndex(5);
+    if (requested === "work-schedules" || requested === "shifts") setTabIndex(1);
   }, []);
   const [search, setSearch] = useState("");
   const [editor, setEditor] = useState<EditorState>({
@@ -156,7 +158,7 @@ const WorkforcePoliciesWorkspace = observer(() => {
     null;
 
   const catalogKeys = Array.from(new Set<PolicyCatalogKey>([
-    ...(["attendancePolicies", "workSchedules", "holidayCalendars", "remoteWorkPolicies", "approvalWorkflows"] as PolicyCatalogKey[]).filter((_, index) => index === tabIndex),
+    ...(["attendancePolicies", "workSchedules", "holidayCalendars", "remoteWorkPolicies", "approvalWorkflows"] as PolicyCatalogKey[]).filter((_, index) => index === tabIndex && index !== 1),
     ...(editorDisclosure.isOpen && ["attendance_policy", "remote_work_policy"].includes(editor.type) ? ["approvalWorkflows" as const] : []),
   ])).sort().join(",");
   const loadCatalogs = useCallback(async (force = false) => {
@@ -210,9 +212,6 @@ const WorkforcePoliciesWorkspace = observer(() => {
   })();
 
   const filteredAttendance = workforcePolicyStore.attendancePolicies.filter((item) =>
-    `${item.name} ${item.code}`.toLowerCase().includes(search.toLowerCase())
-  );
-  const filteredSchedules = workforcePolicyStore.workSchedules.filter((item) =>
     `${item.name} ${item.code}`.toLowerCase().includes(search.toLowerCase())
   );
   const filteredCalendars = workforcePolicyStore.holidayCalendars.filter((item) =>
@@ -379,7 +378,7 @@ const WorkforcePoliciesWorkspace = observer(() => {
               colorScheme="blue"
             />
             <SimpleGrid columns={{ base: 2, md: 4 }} spacing={4} w="full">
-              {[{ label: "Policies", value: workforcePolicyStore.catalogState.attendancePolicies.loaded ? workforcePolicyStore.attendancePolicies.length : "--", icon: FiClock }, { label: "Schedules", value: workforcePolicyStore.catalogState.workSchedules.loaded ? workforcePolicyStore.workSchedules.length : "--", icon: FiBriefcase }, { label: "Approval flows", value: workforcePolicyStore.catalogState.approvalWorkflows.loaded ? workforcePolicyStore.approvalWorkflows.length : "--", icon: FiCheckSquare }, { label: "Active on page", value: workforcePolicyStore.assignmentsLoaded ? activeAssignments : "--", icon: FiLink }].map((stat) => (
+              {[{ label: "Policies", value: workforcePolicyStore.catalogState.attendancePolicies.loaded ? workforcePolicyStore.attendancePolicies.length : "--", icon: FiClock }, { label: "Matching shifts", value: scheduleTotal ?? "--", icon: FiBriefcase }, { label: "Approval flows", value: workforcePolicyStore.catalogState.approvalWorkflows.loaded ? workforcePolicyStore.approvalWorkflows.length : "--", icon: FiCheckSquare }, { label: "Active on page", value: workforcePolicyStore.assignmentsLoaded ? activeAssignments : "--", icon: FiLink }].map((stat) => (
                 <HStack key={stat.label} bg={surface} borderWidth="1px" borderColor={borderColor} borderRadius="xl" p={4} minW={0} shadow="sm">
                   <Center bg={useColorModeValue("blue.50", "blue.900")} color="blue.500" w={12} h={12} borderRadius="lg" flexShrink={0}>
                     <Icon as={stat.icon} boxSize={5} />
@@ -448,7 +447,7 @@ const WorkforcePoliciesWorkspace = observer(() => {
                 </TabList>
               </Box>
 
-              <Flex px={5} py={3} borderBottomWidth="1px" borderColor={borderColor} bg={useColorModeValue("gray.50", "gray.800")} justify="space-between" align="center" display={(tabIndex < 4 || (canManage && companyId && tabIndex <= 5)) ? "flex" : "none"}>
+              <Flex px={5} py={3} borderBottomWidth="1px" borderColor={borderColor} bg={useColorModeValue("gray.50", "gray.800")} justify="space-between" align="center" display={tabIndex !== 1 && (tabIndex < 4 || (canManage && companyId && tabIndex <= 5)) ? "flex" : "none"}>
                 <Box>
                   {tabIndex < 4 ? (
                     <InputGroup size="sm" w={{ base: "full", md: "280px" }}><InputLeftElement><FiSearch color="gray.400" /></InputLeftElement><Input bg={surface} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search..." /></InputGroup>
@@ -464,7 +463,7 @@ const WorkforcePoliciesWorkspace = observer(() => {
               </Flex>
               <TabPanels p={2}>
                 <TabPanel><PolicyList type="attendance_policy" items={filteredAttendance} /></TabPanel>
-                <TabPanel><PolicyList type="work_schedule" items={filteredSchedules} /></TabPanel>
+                <TabPanel>{companyId ? <ShiftTemplatesPanel companyId={companyId} canManage={canManage} onTotalChange={setScheduleTotal} /> : null}</TabPanel>
                 <TabPanel><PolicyList type="holiday_calendar" items={filteredCalendars} /></TabPanel>
                 <TabPanel><PolicyList type="remote_work_policy" items={filteredRemoteWork} /></TabPanel>
                 <TabPanel>
@@ -489,7 +488,6 @@ const WorkforcePoliciesWorkspace = observer(() => {
         </Stack>
 
         <AttendancePolicyDrawer isOpen={editorDisclosure.isOpen && editor.type === "attendance_policy"} onClose={editorDisclosure.onClose} companyId={companyId} mode={editor.mode} resource={editor.resource} version={editor.version} onSaved={refresh} />
-        <WorkScheduleDrawer isOpen={editorDisclosure.isOpen && editor.type === "work_schedule"} onClose={editorDisclosure.onClose} companyId={companyId} mode={editor.mode} resource={editor.resource} version={editor.version} onSaved={refresh} />
         <HolidayCalendarDrawer isOpen={editorDisclosure.isOpen && editor.type === "holiday_calendar"} onClose={editorDisclosure.onClose} companyId={companyId} mode={editor.mode} resource={editor.resource} version={editor.version} onSaved={refresh} />
         <RemoteWorkPolicyDrawer isOpen={editorDisclosure.isOpen && editor.type === "remote_work_policy"} onClose={editorDisclosure.onClose} companyId={companyId} mode={editor.mode} resource={editor.resource} version={editor.version} onSaved={refresh} />
         <ApprovalWorkflowDrawer isOpen={approvalEditorDisclosure.isOpen} onClose={approvalEditorDisclosure.onClose} companyId={companyId} mode={approvalEditor.mode} workflow={approvalEditor.workflow} version={approvalEditor.version} onSaved={refresh} />
