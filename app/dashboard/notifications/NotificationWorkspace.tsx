@@ -15,7 +15,6 @@ import {
   Badge,
   Box,
   Button,
-  Card,
   CardBody,
   Checkbox,
   Divider,
@@ -32,6 +31,7 @@ import {
   Tag,
   Text,
   Textarea,
+  useBreakpointValue,
   useColorModeValue,
   useDisclosure,
   useToast,
@@ -45,11 +45,24 @@ import {
   FiFilter,
   FiMail,
   FiMessageSquare,
+  FiMove,
+  FiRotateCcw,
   FiSearch,
   FiSend,
   FiShield,
 } from "react-icons/fi";
 import AppSelect from "@/app/component/common/AppSelect/AppSelect";
+import {
+  areLayoutsEqual,
+  BlockLayoutMap,
+  COLUMN_IDS,
+  ColumnDropZone,
+  ColumnId,
+  DraggableBlock,
+  DropPosition,
+  moveBlockInLayout,
+  normalizeSavedLayout,
+} from "@/app/component/common/DraggableLayout/DraggableBlock";
 import { getApiErrorMessage } from "../../config/utils/apiError";
 import { formatRoleLabel } from "../../config/utils/roleAccess";
 import stores from "../../store/stores";
@@ -80,6 +93,22 @@ const notificationTypes: Array<{
 ];
 
 const defaultFilters = { role: "", department: "", manager: "", status: "" };
+
+type NotificationBlockId =
+  | "filters"
+  | "summary"
+  | "notificationType"
+  | "recipients"
+  | "composer"
+  | "preview";
+
+const NOTIFICATION_LAYOUT_STORAGE_KEY = "notification_workspace_layout_v1";
+
+const DEFAULT_BLOCK_LAYOUT: BlockLayoutMap<NotificationBlockId> = {
+  left: ["filters", "summary"],
+  center: ["notificationType", "recipients"],
+  right: ["composer", "preview"],
+};
 
 function normalize(value: unknown) {
   return String(value || "").trim().toLowerCase();
@@ -126,12 +155,12 @@ const NotificationWorkspace = observer(({
     "linear-gradient(135deg, rgba(235,248,255,0.98) 0%, rgba(255,255,255,0.98) 45%, rgba(230,255,250,0.96) 100%)",
     "linear-gradient(135deg, rgba(26,32,44,0.96) 0%, rgba(17,24,39,0.98) 55%, rgba(22,78,99,0.85) 100%)"
   );
-  const searchBg = useColorModeValue("white", "whiteAlpha.80");
+  const searchBg = useColorModeValue("white", "whiteAlpha.100");
   const searchBorderColor = useColorModeValue("blue.100", "whiteAlpha.200");
-  const chipBg = useColorModeValue("whiteAlpha.800", "whiteAlpha.140");
-  const heroIconBg = useColorModeValue("whiteAlpha.900", "whiteAlpha.160");
+  const chipBg = useColorModeValue("whiteAlpha.800", "whiteAlpha.100");
+  const heroIconBg = useColorModeValue("whiteAlpha.900", "whiteAlpha.200");
   const selectedTypeBg = useColorModeValue("blue.50", "rgba(59, 130, 246, 0.16)");
-  const selectedCustomTypeBg = useColorModeValue("gray.100", "whiteAlpha.120");
+  const selectedCustomTypeBg = useColorModeValue("gray.100", "whiteAlpha.100");
   const dialogHeaderBg = useColorModeValue("blue.50", "rgba(59, 130, 246, 0.14)");
   const dialogIconBg = useColorModeValue("blue.100", "rgba(59, 130, 246, 0.24)");
   const dialogFooterBg = useColorModeValue("gray.50", "gray.900");
@@ -165,6 +194,124 @@ const NotificationWorkspace = observer(({
   const [ctaText, setCtaText] = useState("");
   const [ctaUrl, setCtaUrl] = useState("");
   const [priority, setPriority] = useState("Normal");
+  const isDesktopDragEnabled = useBreakpointValue({ base: false, xl: true }) ?? false;
+  const [blockLayout, setBlockLayout] = useState<BlockLayoutMap<NotificationBlockId>>(
+    DEFAULT_BLOCK_LAYOUT
+  );
+  const [draggingBlockId, setDraggingBlockId] = useState<NotificationBlockId | null>(null);
+  const [dropTarget, setDropTarget] = useState<{
+    columnId: ColumnId;
+    blockId?: NotificationBlockId;
+    position?: DropPosition;
+  } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = window.localStorage.getItem(NOTIFICATION_LAYOUT_STORAGE_KEY);
+      if (saved) {
+        setBlockLayout(normalizeSavedLayout(JSON.parse(saved), DEFAULT_BLOCK_LAYOUT));
+      }
+    } catch {
+      setBlockLayout(DEFAULT_BLOCK_LAYOUT);
+    }
+  }, []);
+
+  const persistBlockLayout = (nextLayout: BlockLayoutMap<NotificationBlockId>) => {
+    setBlockLayout(nextLayout);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(NOTIFICATION_LAYOUT_STORAGE_KEY, JSON.stringify(nextLayout));
+    }
+  };
+
+  const resetBlockLayout = () => {
+    setBlockLayout(DEFAULT_BLOCK_LAYOUT);
+    setDraggingBlockId(null);
+    setDropTarget(null);
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem(NOTIFICATION_LAYOUT_STORAGE_KEY);
+    }
+  };
+
+  const isCustomLayout = useMemo(
+    () => !areLayoutsEqual(blockLayout, DEFAULT_BLOCK_LAYOUT),
+    [blockLayout]
+  );
+
+  const effectiveLayout = isDesktopDragEnabled ? blockLayout : DEFAULT_BLOCK_LAYOUT;
+
+  const handleDragStartBlock = (blockId: NotificationBlockId) => {
+    setDraggingBlockId(blockId);
+  };
+
+  const handleDragOverBlock = (
+    targetBlockId: NotificationBlockId,
+    columnId: ColumnId,
+    position: DropPosition
+  ) => {
+    if (!draggingBlockId || draggingBlockId === targetBlockId) {
+      setDropTarget(null);
+      return;
+    }
+    setDropTarget((prev) =>
+      prev?.columnId === columnId &&
+      prev?.blockId === targetBlockId &&
+      prev?.position === position
+        ? prev
+        : { columnId, blockId: targetBlockId, position }
+    );
+  };
+
+  const handleDragLeaveBlock = (targetBlockId: NotificationBlockId) => {
+    setDropTarget((prev) => (prev?.blockId === targetBlockId ? null : prev));
+  };
+
+  const handleDropOnBlock = (
+    targetBlockId: NotificationBlockId,
+    columnId: ColumnId,
+    position: DropPosition,
+    droppedId?: NotificationBlockId
+  ) => {
+    const sourceId = droppedId || draggingBlockId;
+    if (!sourceId) return;
+    const next = moveBlockInLayout(
+      blockLayout,
+      sourceId,
+      columnId,
+      targetBlockId,
+      position
+    );
+    persistBlockLayout(next);
+    setDraggingBlockId(null);
+    setDropTarget(null);
+  };
+
+  const handleDragOverColumn = (columnId: ColumnId) => {
+    if (!draggingBlockId) return;
+    setDropTarget((prev) =>
+      prev?.columnId === columnId && !prev?.blockId ? prev : { columnId }
+    );
+  };
+
+  const handleDragLeaveColumn = (columnId: ColumnId) => {
+    setDropTarget((prev) =>
+      prev?.columnId === columnId && !prev?.blockId ? null : prev
+    );
+  };
+
+  const handleDropOnColumn = (columnId: ColumnId, droppedId?: string) => {
+    const sourceId = (droppedId as NotificationBlockId | undefined) || draggingBlockId;
+    if (!sourceId) return;
+    const next = moveBlockInLayout(blockLayout, sourceId, columnId);
+    persistBlockLayout(next);
+    setDraggingBlockId(null);
+    setDropTarget(null);
+  };
+
+  const handleDragEndBlock = () => {
+    setDraggingBlockId(null);
+    setDropTarget(null);
+  };
 
   const isSuperAdmin = normalize(currentUser?.role) === "superadmin";
 
@@ -404,423 +551,525 @@ const NotificationWorkspace = observer(({
             <Badge px={3} py={1.5} borderRadius="full" bg={chipBg} color={cardTextColor} maxW="220px" noOfLines={1}>
               {selectedCompany?.company_name || "No company selected"}
             </Badge>
+            {isDesktopDragEnabled && (
+              <Badge
+                px={3}
+                py={1.5}
+                borderRadius="full"
+                bg={chipBg}
+                color={mutedText}
+                display="inline-flex"
+                alignItems="center"
+                gap={1.5}
+                fontWeight="700"
+              >
+                <Icon as={FiMove} boxSize={3} />
+                <span>Drag blocks to rearrange</span>
+              </Badge>
+            )}
+            {isDesktopDragEnabled && isCustomLayout && (
+              <Button
+                size="xs"
+                variant="outline"
+                colorScheme="blue"
+                borderRadius="full"
+                leftIcon={<FiRotateCcw />}
+                onClick={resetBlockLayout}
+              >
+                Reset layout
+              </Button>
+            )}
           </HStack>
         </Flex>
       </Box>
 
-
       <Grid
-        templateColumns={{ base: "minmax(0, 1fr)", xl: "290px minmax(0, 1fr) 390px" }}
+        templateColumns={{
+          base: "minmax(0, 1fr)",
+          xl: "minmax(290px, 0.95fr) minmax(350px, 1.4fr) minmax(340px, 1.15fr)",
+        }}
         gap={5}
         alignItems="start"
         w="full"
         minW={0}
       >
-        <VStack spacing={4} align="stretch" position={{ xl: "sticky" }} top={{ xl: "78px" }} minW={0} w="full">
-          <Card bg={surfaceBg} border="1px solid" borderColor={borderColor} borderRadius="2xl" shadow="sm" minW={0} w="full">
-            <CardBody p={{ base: 4, md: 5 }}>
-              <HStack mb={4} justify="space-between">
-                <HStack>
-                  <Icon as={FiFilter} color="blue.500" />
-                  <Heading size="sm">Filters</Heading>
-                </HStack>
-                <Button size="xs" variant="ghost" borderRadius="full" onClick={() => setFilters(defaultFilters)}>
-                  Reset
-                </Button>
-              </HStack>
-              <VStack spacing={3.5} align="stretch">
-                <FormControl minW={0}>
-                  <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>
-                    Company
-                  </FormLabel>
-                  <AppSelect
-                    value={selectedCompanyId}
-                    onChange={(event) => setSelectedCompanyId(event.target.value)}
-                    bg={subtleBg}
-                    color={cardTextColor}
-                    borderColor={borderColor}
-                    borderRadius="xl"
-                    fontWeight="600"
-                    h="40px"
-                    fontSize="sm"
-                    w="full"
+        {COLUMN_IDS.map((columnId) => {
+          const columnBlocks = effectiveLayout[columnId];
+          const shouldStickColumn =
+            isDesktopDragEnabled &&
+            columnId !== "center" &&
+            columnBlocks.length > 0 &&
+            columnBlocks.length <= 2 &&
+            !columnBlocks.includes("recipients");
+
+          return (
+            <VStack
+              key={columnId}
+              spacing={4}
+              align="stretch"
+              position={shouldStickColumn ? { xl: "sticky" } : "static"}
+              top={shouldStickColumn ? { xl: "78px" } : undefined}
+              minW={0}
+              w="full"
+              onDragOver={
+                isDesktopDragEnabled
+                  ? (event) => {
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = "move";
+                      handleDragOverColumn(columnId);
+                    }
+                  : undefined
+              }
+              onDrop={
+                isDesktopDragEnabled
+                  ? (event) => {
+                      event.preventDefault();
+                      const droppedId = event.dataTransfer.getData("text/plain") || undefined;
+                      handleDropOnColumn(columnId, droppedId);
+                    }
+                  : undefined
+              }
+            >
+              {columnBlocks.map((blockId) => {
+                const activeDrop =
+                  dropTarget?.columnId === columnId && dropTarget?.blockId === blockId
+                    ? dropTarget.position || null
+                    : null;
+
+                return (
+                  <DraggableBlock
+                    key={blockId}
+                    blockId={blockId}
+                    columnId={columnId}
+                    isDesktop={isDesktopDragEnabled}
+                    isDragging={draggingBlockId === blockId}
+                    dropIndicator={activeDrop}
+                    cardBg={blockId === "preview" ? previewBg : surfaceBg}
+                    overflow={blockId === "preview" ? "hidden" : undefined}
+                    onDragStartBlock={handleDragStartBlock}
+                    onDragOverBlock={handleDragOverBlock}
+                    onDragLeaveBlock={handleDragLeaveBlock}
+                    onDropOnBlock={handleDropOnBlock}
+                    onDragEndBlock={handleDragEndBlock}
                   >
-                    <option value="" disabled>
-                      {companyStore.companies?.loading ? "Loading companies..." : "Select a company"}
-                    </option>
-                    {companyOptions.map((entry: any) => (
-                      <option key={entry._id} value={entry._id}>
-                        {entry.company_name || entry.name}
-                      </option>
-                    ))}
-                  </AppSelect>
-                </FormControl>
-                <FormControl minW={0}>
-                  <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>
-                    Role
-                  </FormLabel>
-                  <AppSelect size="md" h="38px" fontSize="sm" borderRadius="xl" value={filters.role} onChange={(event) => updateFilter("role", event.target.value)}>
-                    <option value="">All roles</option>
-                    {(filterOptions.roles || []).map((role: string) => (
-                      <option key={role} value={role}>
-                        {formatRoleLabel(role)}
-                      </option>
-                    ))}
-                  </AppSelect>
-                </FormControl>
-                <FormControl minW={0}>
-                  <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>
-                    Department
-                  </FormLabel>
-                  <AppSelect size="md" h="38px" fontSize="sm" borderRadius="xl" value={filters.department} onChange={(event) => updateFilter("department", event.target.value)}>
-                    <option value="">All departments</option>
-                    {(filterOptions.departments || []).map((department: string) => (
-                      <option key={department} value={department}>
-                        {department}
-                      </option>
-                    ))}
-                  </AppSelect>
-                </FormControl>
-                <FormControl minW={0}>
-                  <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>
-                    Manager
-                  </FormLabel>
-                  <AppSelect size="md" h="38px" fontSize="sm" borderRadius="xl" value={filters.manager} onChange={(event) => updateFilter("manager", event.target.value)}>
-                    <option value="">Any manager</option>
-                    {(filterOptions.managers || []).map((manager: any) => (
-                      <option key={manager.value} value={manager.value}>
-                        {manager.label}
-                      </option>
-                    ))}
-                  </AppSelect>
-                </FormControl>
-                <FormControl minW={0}>
-                  <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>
-                    Account Status
-                  </FormLabel>
-                  <AppSelect size="md" h="38px" fontSize="sm" borderRadius="xl" value={filters.status} onChange={(event) => updateFilter("status", event.target.value)}>
-                    <option value="">Any status</option>
-                    <option value="active">Active</option>
-                    <option value="pending">Pending</option>
-                    <option value="inactive">Inactive</option>
-                  </AppSelect>
-                </FormControl>
-              </VStack>
-            </CardBody>
-          </Card>
-
-          <Card bg={surfaceBg} border="1px solid" borderColor={borderColor} borderRadius="2xl" shadow="sm" minW={0} w="full">
-            <CardBody p={{ base: 4, md: 5 }}>
-              <Text fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText} mb={3}>
-                Audience Summary
-              </Text>
-              <SimpleGrid columns={2} spacing={2.5}>
-                <Box p={3} borderRadius="xl" bg={subtleBg} borderWidth="1px" borderColor={borderColor}>
-                  <Text fontSize="11px" color={mutedText} fontWeight="600">Filtered</Text>
-                  <Text fontSize="lg" fontWeight="800" color={cardTextColor} sx={{ fontVariantNumeric: "tabular-nums" }}>
-                    {filteredUsers.length}
-                  </Text>
-                </Box>
-                <Box p={3} borderRadius="xl" bg={subtleBg} borderWidth="1px" borderColor={borderColor}>
-                  <Text fontSize="11px" color={mutedText} fontWeight="600">Recipients</Text>
-                  <Text fontSize="lg" fontWeight="800" color="blue.500" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                    {recipientCount}
-                  </Text>
-                </Box>
-              </SimpleGrid>
-            </CardBody>
-          </Card>
-        </VStack>
-
-        <VStack spacing={5} align="stretch" minW={0} w="full">
-          <Card bg={surfaceBg} border="1px solid" borderColor={borderColor} borderRadius="2xl" shadow="sm" minW={0} w="full">
-            <CardBody p={{ base: 4, md: 5 }}>
-              <Flex justify="space-between" mb={4} align="start" gap={3} flexWrap="wrap">
-                <Box minW={0} flex="1">
-                  <Heading size="sm">Notification type</Heading>
-                  <Text fontSize="sm" color={mutedText} mt={1}>
-                    Pick a starting template, then fine-tune the content in the composer.
-                  </Text>
-                </Box>
-                <Badge borderRadius="full" px={3} py={1} colorScheme="blue" variant="subtle" flexShrink={0}>
-                  {formatLabel(notificationType)}
-                </Badge>
-              </Flex>
-              <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3}>
-                {notificationTypes.map((type) => {
-                  const isSelected = notificationType === type.value;
-                  return (
-                    <Box
-                      as="button"
-                      type="button"
-                      key={type.value}
-                      textAlign="left"
-                      borderWidth="1px"
-                      borderColor={isSelected ? `${type.tone}.400` : borderColor}
-                      bg={isSelected ? (type.tone === "blue" ? selectedTypeBg : selectedCustomTypeBg) : surfaceBg}
-                      color={cardTextColor}
-                      borderRadius="2xl"
-                      p={4}
-                      transition="all 0.2s ease"
-                      _hover={{ transform: "translateY(-1px)", shadow: "md" }}
-                      onClick={() => selectType(type.value)}
-                      w="full"
-                      minW={0}
-                    >
-                      <HStack spacing={3}>
-                        <Flex
-                          w="36px"
-                          h="36px"
-                          borderRadius="xl"
-                          bg={`${type.tone}.100`}
-                          color={`${type.tone}.600`}
-                          _dark={{ bg: "whiteAlpha.150", color: `${type.tone}.300` }}
-                          align="center"
-                          justify="center"
-                          flexShrink={0}
-                        >
-                          <Icon as={type.icon} />
-                        </Flex>
-                        <Text fontWeight="800" fontSize="sm" noOfLines={1}>{type.label}</Text>
-                      </HStack>
-                    </Box>
-                  );
-                })}
-              </SimpleGrid>
-            </CardBody>
-          </Card>
-
-          <Card bg={surfaceBg} border="1px solid" borderColor={borderColor} borderRadius="2xl" shadow="sm" minW={0} w="full">
-            <CardBody p={{ base: 4, md: 5 }}>
-              <Flex justify="space-between" gap={3} align={{ base: "stretch", md: "center" }} direction={{ base: "column", md: "row" }} mb={4}>
-                <HStack
-                  flex="1"
-                  minW={{ base: "full", md: "200px" }}
-                  bg={searchBg}
-                  borderRadius="xl"
-                  px={3}
-                  h="40px"
-                  borderWidth="1px"
-                  borderColor={searchBorderColor}
-                  boxShadow="sm"
-                >
-                  <Icon as={FiSearch} color={mutedText} flexShrink={0} />
-                  <Input
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Search name, email, role..."
-                    border="0"
-                    bg="transparent"
-                    h="full"
-                    fontSize="sm"
-                    minW={0}
-                    _focusVisible={{ boxShadow: "none" }}
-                  />
-                </HStack>
-                <Flex gap={2} flexWrap="wrap" align="center" flexShrink={0}>
-                  <Button size="sm" borderRadius="full" whiteSpace="nowrap" variant={recipientMode === "all" ? "solid" : "outline"} colorScheme="blue" onClick={() => setRecipientMode("all")}>
-                    All filtered
-                  </Button>
-                  <Button size="sm" borderRadius="full" whiteSpace="nowrap" variant={recipientMode === "selected" ? "solid" : "outline"} colorScheme="teal" onClick={selectAllFiltered}>
-                    Select visible
-                  </Button>
-                  <Button size="sm" borderRadius="full" whiteSpace="nowrap" variant="ghost" onClick={clearSelection}>
-                    Clear
-                  </Button>
-                </Flex>
-              </Flex>
-
-              {isLoadingUsers ? (
-                <Flex minH="220px" align="center" justify="center">
-                  <Spinner color="blue.500" />
-                </Flex>
-              ) : filteredUsers.length === 0 ? (
-                <Alert status="info" borderRadius="xl">
-                  <AlertIcon />
-                  <AlertDescription>No users match the current filters.</AlertDescription>
-                </Alert>
-              ) : (
-                <VStack
-                  spacing={3}
-                  pt={2}
-                  align="stretch"
-                  maxH="530px"
-                  overflowY="auto"
-                  pr={{ base: 1, md: 2 }}
-                  sx={{
-                    scrollbarColor: `${scrollbarThumb} ${scrollbarTrack}`,
-                    scrollbarWidth: "thin",
-                    "&::-webkit-scrollbar": {
-                      width: "8px",
-                    },
-                    "&::-webkit-scrollbar-track": {
-                      background: scrollbarTrack,
-                      borderRadius: "999px",
-                    },
-                    "&::-webkit-scrollbar-thumb": {
-                      background: scrollbarThumb,
-                      borderRadius: "999px",
-                      border: "2px solid transparent",
-                      backgroundClip: "padding-box",
-                    },
-                  }}
-                >
-                  {filteredUsers.map((user) => {
-                    const checked = recipientMode === "all" || selectedUserIds.includes(user._id);
-                    return (
-                      <Box
-                        key={user._id}
-                        borderWidth="1px"
-                        borderColor={checked ? "blue.300" : borderColor}
-                        bg={checked ? selectedUserBg : surfaceBg}
-                        borderRadius="2xl"
-                        p={{ base: 3.5, md: 4 }}
-                        transition="all 0.2s ease"
-                        _hover={{ borderColor: "blue.300", shadow: "sm" }}
-                        minW={0}
-                      >
-                        <HStack align="flex-start" spacing={3} minW={0}>
-                          <Checkbox
-                            mt={1}
-                            isChecked={checked}
-                            isDisabled={recipientMode === "all"}
-                            onChange={() => toggleUser(user._id)}
-                            flexShrink={0}
-                          />
-                          <Avatar size="sm" name={user.name} flexShrink={0} />
-                          <Box flex="1" minW={0}>
-                            <Flex justify="space-between" gap={2} align="start" flexWrap="wrap">
-                              <Box minW={0} flex="1">
-                                <Text fontWeight="800" noOfLines={1}>{user.name}</Text>
-                                <Text fontSize="sm" color={mutedText} noOfLines={1}>{user.username}</Text>
-                                {user.designation ? (
-                                  <Text fontSize="xs" color={mutedText} mt={0.5} noOfLines={1}>
-                                    {user.designation}
-                                  </Text>
-                                ) : null}
-                              </Box>
-                              <Badge
-                                colorScheme={user.status === "active" ? "green" : user.status === "pending" ? "yellow" : "gray"}
-                                borderRadius="full"
-                                flexShrink={0}
-                              >
-                                {formatLabel(user.status)}
-                              </Badge>
-                            </Flex>
-                            <HStack spacing={2} mt={2.5} flexWrap="wrap">
-                              <Tag size="sm">{formatRoleLabel(user.role)}</Tag>
-                              {user.department ? <Tag size="sm" colorScheme="blue">{user.department}</Tag> : null}
-                            </HStack>
-                          </Box>
+                    {blockId === "filters" && (
+                      <CardBody p={{ base: 4, md: 5 }}>
+                        <HStack mb={4} justify="space-between">
+                          <HStack>
+                            <Icon as={FiFilter} color="blue.500" />
+                            <Heading size="sm">Filters</Heading>
+                          </HStack>
+                          <Button size="xs" variant="ghost" borderRadius="full" onClick={() => setFilters(defaultFilters)}>
+                            Reset
+                          </Button>
                         </HStack>
-                      </Box>
-                    );
-                  })}
-                </VStack>
-              )}
-            </CardBody>
-          </Card>
-        </VStack>
+                        <VStack spacing={3.5} align="stretch">
+                          <FormControl minW={0}>
+                            <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>
+                              Company
+                            </FormLabel>
+                            <AppSelect
+                              value={selectedCompanyId}
+                              onChange={(event) => setSelectedCompanyId(event.target.value)}
+                              bg={subtleBg}
+                              color={cardTextColor}
+                              borderColor={borderColor}
+                              borderRadius="xl"
+                              fontWeight="600"
+                              h="40px"
+                              fontSize="sm"
+                              w="full"
+                            >
+                              <option value="" disabled>
+                                {companyStore.companies?.loading ? "Loading companies..." : "Select a company"}
+                              </option>
+                              {companyOptions.map((entry: any) => (
+                                <option key={entry._id} value={entry._id}>
+                                  {entry.company_name || entry.name}
+                                </option>
+                              ))}
+                            </AppSelect>
+                          </FormControl>
+                          <FormControl minW={0}>
+                            <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>
+                              Role
+                            </FormLabel>
+                            <AppSelect size="md" h="38px" fontSize="sm" borderRadius="xl" value={filters.role} onChange={(event) => updateFilter("role", event.target.value)}>
+                              <option value="">All roles</option>
+                              {(filterOptions.roles || []).map((role: string) => (
+                                <option key={role} value={role}>
+                                  {formatRoleLabel(role)}
+                                </option>
+                              ))}
+                            </AppSelect>
+                          </FormControl>
+                          <FormControl minW={0}>
+                            <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>
+                              Department
+                            </FormLabel>
+                            <AppSelect size="md" h="38px" fontSize="sm" borderRadius="xl" value={filters.department} onChange={(event) => updateFilter("department", event.target.value)}>
+                              <option value="">All departments</option>
+                              {(filterOptions.departments || []).map((department: string) => (
+                                <option key={department} value={department}>
+                                  {department}
+                                </option>
+                              ))}
+                            </AppSelect>
+                          </FormControl>
+                          <FormControl minW={0}>
+                            <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>
+                              Manager
+                            </FormLabel>
+                            <AppSelect size="md" h="38px" fontSize="sm" borderRadius="xl" value={filters.manager} onChange={(event) => updateFilter("manager", event.target.value)}>
+                              <option value="">Any manager</option>
+                              {(filterOptions.managers || []).map((manager: any) => (
+                                <option key={manager.value} value={manager.value}>
+                                  {manager.label}
+                                </option>
+                              ))}
+                            </AppSelect>
+                          </FormControl>
+                          <FormControl minW={0}>
+                            <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>
+                              Account Status
+                            </FormLabel>
+                            <AppSelect size="md" h="38px" fontSize="sm" borderRadius="xl" value={filters.status} onChange={(event) => updateFilter("status", event.target.value)}>
+                              <option value="">Any status</option>
+                              <option value="active">Active</option>
+                              <option value="pending">Pending</option>
+                              <option value="inactive">Inactive</option>
+                            </AppSelect>
+                          </FormControl>
+                        </VStack>
+                      </CardBody>
+                    )}
 
-        <VStack spacing={5} align="stretch" position={{ xl: "sticky" }} top={{ xl: "78px" }} minW={0} w="full">
-          <Card bg={surfaceBg} border="1px solid" borderColor={borderColor} borderRadius="2xl" shadow="sm" minW={0} w="full">
-            <CardBody p={{ base: 4, md: 5 }}>
-              <HStack justify="space-between" mb={4} gap={2} flexWrap="wrap">
-                <Heading size="sm">Composer</Heading>
-                <Badge colorScheme="blue" borderRadius="full" px={3} py={1} flexShrink={0}>
-                  {recipientCount} recipients
-                </Badge>
-              </HStack>
-                <Box borderWidth="1px" borderColor={borderColor} borderRadius="xl" p={3} bg={subtleBg} minW={0}>
-                  <Text fontSize="xs" textTransform="uppercase" letterSpacing="0.08em" color={mutedText} fontWeight="700">
-                    Target company
-                  </Text>
-                  <Text fontWeight="800" mt={0.5} noOfLines={1}>
-                    {selectedCompany?.company_name || "Choose a company"}
-                  </Text>
-                </Box>
-              <VStack mt={3} spacing={4} align="stretch">
-                <FormControl minW={0}>
-                  <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>Subject</FormLabel>
-                  <Input value={subject} onChange={(event) => setSubject(event.target.value)} borderRadius="xl" borderColor={inputBorderColor} />
-                </FormControl>
-                <FormControl minW={0}>
-                  <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>Message</FormLabel>
-                  <Textarea minH="150px" resize="vertical" value={message} onChange={(event) => setMessage(event.target.value)} borderRadius="xl" borderColor={inputBorderColor} />
-                </FormControl>
-                <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3}>
-                  <FormControl minW={0}>
-                    <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>CTA Text</FormLabel>
-                    <Input value={ctaText} onChange={(event) => setCtaText(event.target.value)} placeholder="Open portal" borderRadius="xl" borderColor={inputBorderColor} />
-                  </FormControl>
-                  <FormControl minW={0}>
-                    <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>Priority</FormLabel>
-                    <AppSelect value={priority} onChange={(event) => setPriority(event.target.value)} borderRadius="xl" borderColor={inputBorderColor}>
-                      <option>Normal</option>
-                      <option>Important</option>
-                      <option>Urgent</option>
-                    </AppSelect>
-                  </FormControl>
-                </SimpleGrid>
-                <FormControl minW={0}>
-                  <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>CTA URL</FormLabel>
-                  <Input value={ctaUrl} onChange={(event) => setCtaUrl(event.target.value)} placeholder="https://example.com/dashboard" borderRadius="xl" borderColor={inputBorderColor} />
-                </FormControl>
-              </VStack>
-            </CardBody>
-          </Card>
+                    {blockId === "summary" && (
+                      <CardBody p={{ base: 4, md: 5 }}>
+                        <Text fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText} mb={3}>
+                          Audience Summary
+                        </Text>
+                        <SimpleGrid columns={2} spacing={2.5}>
+                          <Box p={3} borderRadius="xl" bg={subtleBg} borderWidth="1px" borderColor={borderColor}>
+                            <Text fontSize="11px" color={mutedText} fontWeight="600">Filtered</Text>
+                            <Text fontSize="lg" fontWeight="800" color={cardTextColor} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                              {filteredUsers.length}
+                            </Text>
+                          </Box>
+                          <Box p={3} borderRadius="xl" bg={subtleBg} borderWidth="1px" borderColor={borderColor}>
+                            <Text fontSize="11px" color={mutedText} fontWeight="600">Recipients</Text>
+                            <Text fontSize="lg" fontWeight="800" color="blue.500" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                              {recipientCount}
+                            </Text>
+                          </Box>
+                        </SimpleGrid>
+                      </CardBody>
+                    )}
 
-          <Card bg={previewBg} border="1px solid" borderColor={borderColor} borderRadius="2xl" shadow="sm" overflow="hidden" minW={0} w="full">
-            <Flex p={4} bg={surfaceBg} borderBottomWidth="1px" borderColor={borderColor} justify="space-between" align="center" gap={2}>
-              <HStack>
-                <Icon as={FiEye} color="teal.500" />
-                <Heading size="sm">Email preview</Heading>
-              </HStack>
-              <Badge variant="subtle" colorScheme="gray" borderRadius="full" fontSize="10px" px={2.5} py={0.5}>
-                Live Render
-              </Badge>
-            </Flex>
-            <CardBody p={{ base: 3.5, md: 5 }}>
-              <Box bg="white" color="gray.800" borderRadius="2xl" borderWidth="1px" borderColor="gray.200" overflow="hidden" shadow="md" minW={0}>
-                <Box p={{ base: 4, md: 5 }} color="gray.800" bg="gray.50" borderBottom="1px solid" borderColor="gray.200">
-                  <HStack spacing={3} align="start" minW={0}>
-                    <Avatar size="sm" name={platformBrandName} bg="gray.200" color="gray.700" flexShrink={0} />
-                    <Box minW={0} flex="1">
-                      <Text fontSize="xs" textTransform="uppercase" letterSpacing="1px" fontWeight="800" color="gray.500">
-                        {priority} notification
-                      </Text>
-                      <Text fontWeight="900" fontSize={{ base: "md", md: "lg" }} lineHeight="1.25" wordBreak="break-word">
-                        {previewSubject || "Email subject"}
-                      </Text>
-                      <Text fontSize="xs" color="gray.500" mt={1}>Sent by {platformBrandName}</Text>
-                    </Box>
-                  </HStack>
-                </Box>
-                <Box p={{ base: 4, md: 5 }}>
-                  <Text mb={3} fontSize="sm">Hi {sampleUser?.name || "Example Employee"},</Text>
-                  <Text whiteSpace="pre-wrap" wordBreak="break-word" color="gray.700" fontSize="sm" lineHeight="1.7">
-                    {previewMessage || "Your message preview will appear here."}
-                  </Text>
-                  {ctaText && ctaUrl ? (
-                    <Button mt={5} size="sm" borderRadius="full" colorScheme="blue">
-                      {ctaText}
-                    </Button>
-                  ) : null}
-                  <Text mt={6} color="gray.600" fontSize="sm">
-                    Regards,<br />
-                    <Text as="span" fontWeight="800">{selectedCompany?.company_name || "Company"} Team</Text>
-                  </Text>
-                </Box>
-                <Box px={{ base: 4, md: 5 }} py={3} bg="gray.50" color="gray.500" fontSize="xs">
-                  Sent by {platformBrandName} for {selectedCompany?.company_name || "this company"}.
-                </Box>
-              </Box>
-              <Button mt={5} w="full" size="lg" borderRadius="xl" colorScheme="blue" leftIcon={<FiSend />} onClick={openConfirm} isDisabled={isLoadingUsers || recipientCount < 1}>
-                Send notification
-              </Button>
-            </CardBody>
-          </Card>
-        </VStack>
+                    {blockId === "notificationType" && (
+                      <CardBody p={{ base: 4, md: 5 }}>
+                        <Flex justify="space-between" mb={4} align="start" gap={3} flexWrap="wrap">
+                          <Box minW={0} flex="1">
+                            <Heading size="sm">Notification type</Heading>
+                            <Text fontSize="sm" color={mutedText} mt={1}>
+                              Pick a starting template, then fine-tune the content in the composer.
+                            </Text>
+                          </Box>
+                          <Badge borderRadius="full" px={3} py={1} colorScheme="blue" variant="subtle" flexShrink={0}>
+                            {formatLabel(notificationType)}
+                          </Badge>
+                        </Flex>
+                        <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3}>
+                          {notificationTypes.map((type) => {
+                            const isSelected = notificationType === type.value;
+                            return (
+                              <Box
+                                as="button"
+                                type="button"
+                                key={type.value}
+                                textAlign="left"
+                                borderWidth="1px"
+                                borderColor={isSelected ? `${type.tone}.400` : borderColor}
+                                bg={isSelected ? (type.tone === "blue" ? selectedTypeBg : selectedCustomTypeBg) : surfaceBg}
+                                color={cardTextColor}
+                                borderRadius="2xl"
+                                p={4}
+                                transition="all 0.2s ease"
+                                _hover={{ transform: "translateY(-1px)", shadow: "md" }}
+                                onClick={() => selectType(type.value)}
+                                w="full"
+                                minW={0}
+                              >
+                                <HStack spacing={3}>
+                                  <Flex
+                                    w="36px"
+                                    h="36px"
+                                    borderRadius="xl"
+                                    bg={`${type.tone}.100`}
+                                    color={`${type.tone}.600`}
+                                    _dark={{ bg: "whiteAlpha.100", color: `${type.tone}.300` }}
+                                    align="center"
+                                    justify="center"
+                                    flexShrink={0}
+                                  >
+                                    <Icon as={type.icon} />
+                                  </Flex>
+                                  <Text fontWeight="800" fontSize="sm" noOfLines={1}>{type.label}</Text>
+                                </HStack>
+                              </Box>
+                            );
+                          })}
+                        </SimpleGrid>
+                      </CardBody>
+                    )}
+
+                    {blockId === "recipients" && (
+                      <CardBody p={{ base: 4, md: 5 }}>
+                        <Flex justify="space-between" gap={3} align={{ base: "stretch", md: "center" }} direction={{ base: "column", md: "row" }} mb={4} flexWrap="wrap">
+                          <HStack
+                            flex="1"
+                            minW={{ base: "full", md: "180px" }}
+                            bg={searchBg}
+                            borderRadius="xl"
+                            px={3}
+                            h="40px"
+                            borderWidth="1px"
+                            borderColor={searchBorderColor}
+                            boxShadow="sm"
+                          >
+                            <Icon as={FiSearch} color={mutedText} flexShrink={0} />
+                            <Input
+                              value={search}
+                              onChange={(event) => setSearch(event.target.value)}
+                              placeholder="Search name, email, role..."
+                              border="0"
+                              bg="transparent"
+                              h="full"
+                              fontSize="sm"
+                              minW={0}
+                              _focusVisible={{ boxShadow: "none" }}
+                            />
+                          </HStack>
+                          <Flex gap={2} flexWrap="wrap" align="center" flexShrink={0}>
+                            <Button size="sm" borderRadius="full" whiteSpace="nowrap" variant={recipientMode === "all" ? "solid" : "outline"} colorScheme="blue" onClick={() => setRecipientMode("all")}>
+                              All filtered
+                            </Button>
+                            <Button size="sm" borderRadius="full" whiteSpace="nowrap" variant={recipientMode === "selected" ? "solid" : "outline"} colorScheme="teal" onClick={selectAllFiltered}>
+                              Select visible
+                            </Button>
+                            <Button size="sm" borderRadius="full" whiteSpace="nowrap" variant="ghost" onClick={clearSelection}>
+                              Clear
+                            </Button>
+                          </Flex>
+                        </Flex>
+
+                        {isLoadingUsers ? (
+                          <Flex minH="220px" align="center" justify="center">
+                            <Spinner color="blue.500" />
+                          </Flex>
+                        ) : filteredUsers.length === 0 ? (
+                          <Alert status="info" borderRadius="xl">
+                            <AlertIcon />
+                            <AlertDescription>No users match the current filters.</AlertDescription>
+                          </Alert>
+                        ) : (
+                          <VStack
+                            spacing={3}
+                            pt={2}
+                            align="stretch"
+                            maxH="530px"
+                            overflowY="auto"
+                            pr={{ base: 1, md: 2 }}
+                            sx={{
+                              scrollbarColor: `${scrollbarThumb} ${scrollbarTrack}`,
+                              scrollbarWidth: "thin",
+                              "&::-webkit-scrollbar": {
+                                width: "8px",
+                              },
+                              "&::-webkit-scrollbar-track": {
+                                background: scrollbarTrack,
+                                borderRadius: "999px",
+                              },
+                              "&::-webkit-scrollbar-thumb": {
+                                background: scrollbarThumb,
+                                borderRadius: "999px",
+                                border: "2px solid transparent",
+                                backgroundClip: "padding-box",
+                              },
+                            }}
+                          >
+                            {filteredUsers.map((user) => {
+                              const checked = recipientMode === "all" || selectedUserIds.includes(user._id);
+                              return (
+                                <Box
+                                  key={user._id}
+                                  borderWidth="1px"
+                                  borderColor={checked ? "blue.300" : borderColor}
+                                  bg={checked ? selectedUserBg : surfaceBg}
+                                  borderRadius="2xl"
+                                  p={{ base: 3.5, md: 4 }}
+                                  transition="all 0.2s ease"
+                                  _hover={{ borderColor: "blue.300", shadow: "sm" }}
+                                  minW={0}
+                                >
+                                  <HStack align="flex-start" spacing={3} minW={0}>
+                                    <Checkbox
+                                      mt={1}
+                                      isChecked={checked}
+                                      isDisabled={recipientMode === "all"}
+                                      onChange={() => toggleUser(user._id)}
+                                      flexShrink={0}
+                                    />
+                                    <Avatar size="sm" name={user.name} flexShrink={0} />
+                                    <Box flex="1" minW={0}>
+                                      <Flex justify="space-between" gap={2} align="start" flexWrap="wrap">
+                                        <Box minW={0} flex="1">
+                                          <Text fontWeight="800" noOfLines={1}>{user.name}</Text>
+                                          <Text fontSize="sm" color={mutedText} noOfLines={1}>{user.username}</Text>
+                                          {user.designation ? (
+                                            <Text fontSize="xs" color={mutedText} mt={0.5} noOfLines={1}>
+                                              {user.designation}
+                                            </Text>
+                                          ) : null}
+                                        </Box>
+                                        <Badge
+                                          colorScheme={user.status === "active" ? "green" : user.status === "pending" ? "yellow" : "gray"}
+                                          borderRadius="full"
+                                          flexShrink={0}
+                                        >
+                                          {formatLabel(user.status)}
+                                        </Badge>
+                                      </Flex>
+                                      <HStack spacing={2} mt={2.5} flexWrap="wrap">
+                                        <Tag size="sm">{formatRoleLabel(user.role)}</Tag>
+                                        {user.department ? <Tag size="sm" colorScheme="blue">{user.department}</Tag> : null}
+                                      </HStack>
+                                    </Box>
+                                  </HStack>
+                                </Box>
+                              );
+                            })}
+                          </VStack>
+                        )}
+                      </CardBody>
+                    )}
+
+                    {blockId === "composer" && (
+                      <CardBody p={{ base: 4, md: 5 }}>
+                        <HStack justify="space-between" mb={4} gap={2} flexWrap="wrap">
+                          <Heading size="sm">Composer</Heading>
+                          <Badge colorScheme="blue" borderRadius="full" px={3} py={1} flexShrink={0}>
+                            {recipientCount} recipients
+                          </Badge>
+                        </HStack>
+                        <Box borderWidth="1px" borderColor={borderColor} borderRadius="xl" p={3} bg={subtleBg} minW={0}>
+                          <Text fontSize="xs" textTransform="uppercase" letterSpacing="0.08em" color={mutedText} fontWeight="700">
+                            Target company
+                          </Text>
+                          <Text fontWeight="800" mt={0.5} noOfLines={1}>
+                            {selectedCompany?.company_name || "Choose a company"}
+                          </Text>
+                        </Box>
+                        <VStack mt={3} spacing={4} align="stretch">
+                          <FormControl minW={0}>
+                            <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>Subject</FormLabel>
+                            <Input value={subject} onChange={(event) => setSubject(event.target.value)} borderRadius="xl" borderColor={inputBorderColor} />
+                          </FormControl>
+                          <FormControl minW={0}>
+                            <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>Message</FormLabel>
+                            <Textarea minH="150px" resize="vertical" value={message} onChange={(event) => setMessage(event.target.value)} borderRadius="xl" borderColor={inputBorderColor} />
+                          </FormControl>
+                          <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3}>
+                            <FormControl minW={0}>
+                              <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>CTA Text</FormLabel>
+                              <Input value={ctaText} onChange={(event) => setCtaText(event.target.value)} placeholder="Open portal" borderRadius="xl" borderColor={inputBorderColor} />
+                            </FormControl>
+                            <FormControl minW={0}>
+                              <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>Priority</FormLabel>
+                              <AppSelect value={priority} onChange={(event) => setPriority(event.target.value)} borderRadius="xl" borderColor={inputBorderColor}>
+                                <option>Normal</option>
+                                <option>Important</option>
+                                <option>Urgent</option>
+                              </AppSelect>
+                            </FormControl>
+                          </SimpleGrid>
+                          <FormControl minW={0}>
+                            <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>CTA URL</FormLabel>
+                            <Input value={ctaUrl} onChange={(event) => setCtaUrl(event.target.value)} placeholder="https://example.com/dashboard" borderRadius="xl" borderColor={inputBorderColor} />
+                          </FormControl>
+                        </VStack>
+                      </CardBody>
+                    )}
+
+                    {blockId === "preview" && (
+                      <>
+                        <Flex p={4} bg={surfaceBg} borderBottomWidth="1px" borderColor={borderColor} justify="space-between" align="center" gap={2}>
+                          <HStack>
+                            <Icon as={FiEye} color="teal.500" />
+                            <Heading size="sm">Email preview</Heading>
+                          </HStack>
+                          <Badge variant="subtle" colorScheme="gray" borderRadius="full" fontSize="10px" px={2.5} py={0.5}>
+                            Live Render
+                          </Badge>
+                        </Flex>
+                        <CardBody p={{ base: 3.5, md: 5 }}>
+                          <Box bg="white" color="gray.800" borderRadius="2xl" borderWidth="1px" borderColor="gray.200" overflow="hidden" shadow="md" minW={0}>
+                            <Box p={{ base: 4, md: 5 }} color="gray.800" bg="gray.50" borderBottom="1px solid" borderColor="gray.200">
+                              <HStack spacing={3} align="start" minW={0}>
+                                <Avatar size="sm" name={platformBrandName} bg="gray.200" color="gray.700" flexShrink={0} />
+                                <Box minW={0} flex="1">
+                                  <Text fontSize="xs" textTransform="uppercase" letterSpacing="1px" fontWeight="800" color="gray.500">
+                                    {priority} notification
+                                  </Text>
+                                  <Text fontWeight="900" fontSize={{ base: "md", md: "lg" }} lineHeight="1.25" wordBreak="break-word">
+                                    {previewSubject || "Email subject"}
+                                  </Text>
+                                  <Text fontSize="xs" color="gray.500" mt={1}>Sent by {platformBrandName}</Text>
+                                </Box>
+                              </HStack>
+                            </Box>
+                            <Box p={{ base: 4, md: 5 }}>
+                              <Text mb={3} fontSize="sm">Hi {sampleUser?.name || "Example Employee"},</Text>
+                              <Text whiteSpace="pre-wrap" wordBreak="break-word" color="gray.700" fontSize="sm" lineHeight="1.7">
+                                {previewMessage || "Your message preview will appear here."}
+                              </Text>
+                              {ctaText && ctaUrl ? (
+                                <Button mt={5} size="sm" borderRadius="full" colorScheme="blue">
+                                  {ctaText}
+                                </Button>
+                              ) : null}
+                              <Text mt={6} color="gray.600" fontSize="sm">
+                                Regards,<br />
+                                <Text as="span" fontWeight="800">{selectedCompany?.company_name || "Company"} Team</Text>
+                              </Text>
+                            </Box>
+                            <Box px={{ base: 4, md: 5 }} py={3} bg="gray.50" color="gray.500" fontSize="xs">
+                              Sent by {platformBrandName} for {selectedCompany?.company_name || "this company"}.
+                            </Box>
+                          </Box>
+                          <Button mt={5} w="full" size="lg" borderRadius="xl" colorScheme="blue" leftIcon={<FiSend />} onClick={openConfirm} isDisabled={isLoadingUsers || recipientCount < 1}>
+                            Send notification
+                          </Button>
+                        </CardBody>
+                      </>
+                    )}
+                  </DraggableBlock>
+                );
+              })}
+
+              <ColumnDropZone
+                columnId={columnId}
+                isDesktop={isDesktopDragEnabled}
+                isEmpty={columnBlocks.length === 0}
+                isDragActive={Boolean(draggingBlockId)}
+                isHovered={dropTarget?.columnId === columnId && !dropTarget?.blockId}
+                onDragOverColumn={handleDragOverColumn}
+                onDragLeaveColumn={handleDragLeaveColumn}
+                onDropOnColumn={handleDropOnColumn}
+              />
+            </VStack>
+          );
+        })}
       </Grid>
 
       <AlertDialog
