@@ -25,12 +25,21 @@
   }
 }
 
+@keyframes orbit-spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
 @keyframes card-float-slow {
   0%, 100% {
     transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(0, -8px, 0);
+    transform: translate3d(0, -6px, 0);
   }
 }
 
@@ -39,7 +48,71 @@
     transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(0, 6px, 0);
+    transform: translate3d(0, 5px, 0);
+  }
+}
+
+@keyframes flow-dash {
+  from {
+    stroke-dashoffset: 120;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes beacon-pulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes bar-wave {
+  0%, 100% {
+    height: 10px;
+  }
+  50% {
+    height: 28px;
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  45%, 100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+@keyframes twinkle-soft {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes auth-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -56,12 +129,108 @@
   transform-origin: center;
 }
 
+.auth-orbit-reverse {
+  animation: orbit-spin-reverse 46s linear infinite;
+  transform-origin: center;
+}
+
 .auth-float-slow {
-  animation: card-float-slow 7s ease-in-out infinite;
+  animation: card-float-slow 6.5s ease-in-out infinite;
 }
 
 .auth-float-alt {
-  animation: card-float-alt 9s ease-in-out infinite;
+  animation: card-float-alt 8s ease-in-out infinite;
+}
+
+.auth-flow-line {
+  stroke-dasharray: 12 18;
+  animation: flow-dash 3.4s linear infinite;
+}
+
+.auth-flow-line-reverse {
+  stroke-dasharray: 10 20;
+  animation: flow-dash 4.2s linear infinite reverse;
+}
+
+.auth-beacon-ring {
+  animation: beacon-pulse 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.auth-bar-1 {
+  height: 14px;
+  animation: bar-wave 1.8s ease-in-out infinite;
+}
+
+.auth-bar-2 {
+  height: 22px;
+  animation: bar-wave 2.2s ease-in-out 0.25s infinite;
+}
+
+.auth-bar-3 {
+  height: 18px;
+  animation: bar-wave 1.6s ease-in-out 0.5s infinite;
+}
+
+.auth-bar-4 {
+  height: 26px;
+  animation: bar-wave 2.4s ease-in-out 0.15s infinite;
+}
+
+.auth-shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 100%
+  );
+  width: 55%;
+  animation: shimmer-sweep 7.5s ease-in-out infinite;
+}
+
+.auth-twinkle {
+  animation: twinkle-soft 3.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.auth-twinkle-delay {
+  animation: twinkle-soft 4.2s ease-in-out 1.4s infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.auth-fade-up {
+  animation: auth-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-delay-1 {
+  animation-delay: 0.08s;
+}
+
+.auth-delay-2 {
+  animation-delay: 0.16s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-aurora-a,
+  .auth-aurora-b,
+  .auth-orbit-slow,
+  .auth-orbit-reverse,
+  .auth-float-slow,
+  .auth-float-alt,
+  .auth-flow-line,
+  .auth-flow-line-reverse,
+  .auth-beacon-ring,
+  .auth-bar-1,
+  .auth-bar-2,
+  .auth-bar-3,
+  .auth-bar-4,
+  .auth-shimmer,
+  .auth-twinkle,
+  .auth-twinkle-delay,
+  .auth-fade-up {
+    animation: none !important;
+  }
 }
 
 .auth-grid-bg {
