@@ -1,6 +1,6 @@
 "use client";
 
-import { Flex, useBreakpointValue, useColorMode, useTheme, Box } from "@chakra-ui/react";
+import { Flex, useColorMode, useTheme, Box } from "@chakra-ui/react";
 import HeaderNavbar from "./component/HeaderNavbar/HeaderNavbar";
 import HeaderLogo from "./component/Logo/HeaderLogo";
 import HeaderCompanySelector from "./component/CompanySelector/HeaderCompanySelector";
@@ -12,7 +12,6 @@ import { headerHeight } from "../../../component/config/utils/variable";
 const HeaderLayout = observer(() => {
   const { colorMode } = useColorMode();
   const theme = useTheme();
-  const isCompactLayout = useBreakpointValue({ base: true, xl: false }) ?? false;
 
   const isDark = colorMode === "dark";
   const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
@@ -58,7 +57,9 @@ const HeaderLayout = observer(() => {
 
       <Flex flex="1" minW={0} align="center" gap={{ base: 2, md: 3 }}>
         <HeaderLogo />
-        {!isCompactLayout ? <HeaderCompanySelector /> : null}
+        <Box display={{ base: "none", xl: "block" }}>
+          <HeaderCompanySelector />
+        </Box>
         {/* <HeaderWorkflowSelector /> */}
       </Flex>
       <HeaderNavbar />

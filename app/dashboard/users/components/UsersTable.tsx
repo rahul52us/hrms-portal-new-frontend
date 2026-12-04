@@ -170,10 +170,10 @@ const UsersTable = observer(({
       headerName: "Employee",
       key: "name",
       type: "component",
-      width: "280px",
+      width: "310px",
       metaData: {
         component: (user: any) => (
-          <HStack spacing={3}>
+          <HStack spacing={2.5} maxW={{ lg: "240px", xl: "265px", "2xl": "310px" }}>
             <Avatar
               size="sm"
               name={user.name || "Employee"}
@@ -182,14 +182,15 @@ const UsersTable = observer(({
               color="white"
               fontWeight="bold"
               fontSize="sm"
+              flexShrink={0}
             />
-            <VStack align="start" spacing={0}>
-              <Text fontWeight="semibold" fontSize="sm" color={employeeNameColor}>
+            <VStack align="start" spacing={0} minW={0}>
+              <Text fontWeight="semibold" fontSize="sm" color={employeeNameColor} noOfLines={1}>
                 {user.name || "--"}
               </Text>
-              <HStack spacing={1}>
-                <Icon as={FiMail} boxSize={3} color={muted} />
-                <Text fontSize="xs" color={muted}>
+              <HStack spacing={1} minW={0} maxW="full">
+                <Icon as={FiMail} boxSize={3} color={muted} flexShrink={0} />
+                <Text fontSize="xs" color={muted} noOfLines={1}>
                   {user.username || "No email"}
                 </Text>
               </HStack>
@@ -211,26 +212,26 @@ const UsersTable = observer(({
           let departmentName = user.department?.departmentName || (typeof user.department === "string" ? user.department : "--");
 
           return (
-            <VStack align="start" spacing={0.5}>
-              <HStack spacing={1} fontSize="sm">
-                <Icon as={FiBriefcase} boxSize={3} color="purple.500" />
-                <Text fontWeight="medium" color={departmentTextColor}>
+            <VStack align="start" spacing={0.5} maxW={{ lg: "165px", xl: "175px", "2xl": "230px" }}>
+              <HStack spacing={1} fontSize="sm" minW={0} maxW="full">
+                <Icon as={FiBriefcase} boxSize={3} color="purple.500" flexShrink={0} />
+                <Text fontWeight="medium" color={departmentTextColor} noOfLines={1}>
                   {departmentName}
                 </Text>
               </HStack>
               {user.team ? (
-                <Text fontSize="xs" color={muted}>
+                <Text fontSize="xs" color={muted} noOfLines={1}>
                   Team: {user.team?.name || (typeof user.team === "string" ? user.team : "--")}
                 </Text>
               ) : null}
-              <HStack spacing={1}>
-                <Icon as={FiMapPin} boxSize={3} color={muted} />
-                <Text fontSize="xs" color={muted}>
+              <HStack spacing={1} minW={0} maxW="full">
+                <Icon as={FiMapPin} boxSize={3} color={muted} flexShrink={0} />
+                <Text fontSize="xs" color={muted} noOfLines={1}>
                   {officeLocation || place || "No office location"}
                 </Text>
               </HStack>
               {officeLocation && place ? (
-                <Text fontSize="10px" color={muted}>
+                <Text fontSize="10px" color={muted} noOfLines={1}>
                   {place}
                 </Text>
               ) : null}
@@ -244,7 +245,7 @@ const UsersTable = observer(({
       headerName: "Role",
       key: "role",
       type: "component",
-      width: "140px",
+      width: "125px",
       metaData: {
         component: (user: any) => (
           <Badge
@@ -283,7 +284,7 @@ const UsersTable = observer(({
           }
 
           return (
-            <Box minW={0}>
+            <Box minW={0} maxW={{ lg: "145px", xl: "160px", "2xl": "210px" }}>
               <Text fontSize="sm" fontWeight="semibold" noOfLines={1}>
                 {manager.name || manager.username || "Manager"}
               </Text>
@@ -299,7 +300,7 @@ const UsersTable = observer(({
       headerName: "Status",
       key: "status",
       type: "component",
-      width: "120px",
+      width: "110px",
       metaData: {
         component: (user: any) => {
           const statusMeta = getUserStatusMeta(user);
@@ -345,73 +346,108 @@ const UsersTable = observer(({
       width: "160px",
       metaData: {
         component: (user: any) => (
-          <HStack spacing={1} justify="center">
-            <Tooltip label="Extended Profile" hasArrow>
-              <IconButton
-                aria-label="Profile"
-                icon={<Icon as={FiEdit2} />}
-                size="sm"
-                variant="ghost"
-                colorScheme="purple"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onProfileDetails(user);
-                }}
-              />
-            </Tooltip>
-            <Tooltip label="View" hasArrow>
-              <IconButton
-                aria-label="View"
-                icon={<Icon as={FiBriefcase} />}
-                size="sm"
-                variant="ghost"
-                colorScheme="blue"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onView(user);
-                }}
-              />
-            </Tooltip>
-            {onChangeManager && !isPublicEnrolledUser?.(user) && (
-              <Tooltip label="Change Manager" hasArrow>
+            <HStack spacing={0.5} justify="center">
+              <Tooltip label="Extended Profile" hasArrow>
                 <IconButton
-                  aria-label="Change Manager"
-                  icon={<Icon as={FiUserPlus} />}
-                  size="sm"
+                  aria-label="Profile"
+                  icon={<Icon as={FiFileText} />}
+                  size="xs"
+                  w="26px"
+                  h="26px"
+                  minW="26px"
                   variant="ghost"
-                  colorScheme="orange"
+                  borderRadius="lg"
+                  colorScheme="purple"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onChangeManager(user);
+                    onProfileDetails(user);
                   }}
                 />
               </Tooltip>
-            )}
-            {canDelete && !isPublicEnrolledUser?.(user) && (
-              <Tooltip label="Delete" hasArrow>
+              <Tooltip label="View" hasArrow>
                 <IconButton
-                  aria-label="Delete"
-                  icon={<Icon as={FiTrash2} />} 
-                  size="sm"
+                  aria-label="View"
+                  icon={<Icon as={FiEye} />}
+                  size="xs"
+                  w="26px"
+                  h="26px"
+                  minW="26px"
                   variant="ghost"
-                  colorScheme="red"
+                  borderRadius="lg"
+                  colorScheme="blue"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onDelete?.(user);
+                    onView(user);
                   }}
                 />
               </Tooltip>
-            )}
-          </HStack>
+              {canEdit && !isPublicEnrolledUser?.(user) && (
+                <Tooltip label="Edit Employee" hasArrow>
+                  <IconButton
+                    aria-label="Edit"
+                    icon={<Icon as={FiEdit2} />}
+                    size="xs"
+                    w="26px"
+                    h="26px"
+                    minW="26px"
+                    variant="ghost"
+                    borderRadius="lg"
+                    colorScheme="blue"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEdit(user);
+                    }}
+                  />
+                </Tooltip>
+              )}
+              {onChangeManager && !isPublicEnrolledUser?.(user) && (
+                <Tooltip label="Change Manager" hasArrow>
+                  <IconButton
+                    aria-label="Change Manager"
+                    icon={<Icon as={FiUserPlus} />}
+                    size="xs"
+                    w="26px"
+                    h="26px"
+                    minW="26px"
+                    variant="ghost"
+                    borderRadius="lg"
+                    colorScheme="orange"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onChangeManager(user);
+                    }}
+                  />
+                </Tooltip>
+              )}
+              {canDelete && !isPublicEnrolledUser?.(user) && (
+                <Tooltip label="Delete" hasArrow>
+                  <IconButton
+                    aria-label="Delete"
+                    icon={<Icon as={FiTrash2} />} 
+                    size="xs"
+                    w="26px"
+                    h="26px"
+                    minW="26px"
+                    variant="ghost"
+                    borderRadius="lg"
+                    colorScheme="red"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDelete?.(user);
+                    }}
+                  />
+                </Tooltip>
+              )}
+            </HStack>
         ),
       },
     },
   ];
 
   return (
-    <VStack spacing={{ base: 4, md: 6 }} align="stretch">
+    <VStack spacing={{ base: 4, md: 5 }} align="stretch">
       {/* Tabs & Filters Section */}
-      <Box mb={6}>
+      <Box>
         <Flex
           justify="space-between"
           align={{ base: "start", lg: "center" }}
@@ -601,22 +637,40 @@ const UsersTable = observer(({
           />
         ) : (
           <Stack spacing={3}>
-            <InputGroup>
-              <InputLeftElement pointerEvents="none">
-                <Icon as={FiSearch} color={muted} />
-              </InputLeftElement>
-              <Input
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                }}
-                placeholder="Search employees"
-                bg={cardBg}
-                borderColor={borderColorLight}
-                borderRadius="xl"
-              />
-            </InputGroup>
+            <Flex gap={2} direction={{ base: "column", sm: "row" }} align={{ base: "stretch", sm: "center" }}>
+              <InputGroup flex="1">
+                <InputLeftElement pointerEvents="none">
+                  <Icon as={FiSearch} color={muted} />
+                </InputLeftElement>
+                <Input
+                  value={search}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Search employees"
+                  bg={cardBg}
+                  borderColor={borderColorLight}
+                  borderRadius="xl"
+                />
+              </InputGroup>
+              {(search || locationFilter) && (
+                <Button
+                  size="md"
+                  variant="outline"
+                  borderRadius="xl"
+                  flexShrink={0}
+                  onClick={() => {
+                    setSearch("");
+                    setLocationFilter?.("");
+                    onResetFilters?.();
+                    setPage(1);
+                  }}
+                >
+                  Clear Filters
+                </Button>
+              )}
+            </Flex>
 
             {loading ? (
               <Box bg={cardBg} borderWidth="1px" borderColor={borderColorLight} borderRadius="xl" p={5}>
@@ -659,11 +713,11 @@ const UsersTable = observer(({
                       </Box>
                       <Box>
                         <Text fontSize="10px" textTransform="uppercase" color={muted}>Department</Text>
-                        <Text fontSize="xs" fontWeight="medium" noOfLines={1}>{user.department?.departmentName || (typeof user.department === "string" ? user.department : "--")}</Text>
+                        <Text fontSize="xs" fontWeight="medium" noOfLines={1}>{(typeof user.department === "string" ? user.department.trim() : user.department?.departmentName) || "--"}</Text>
                       </Box>
                       <Box>
                         <Text fontSize="10px" textTransform="uppercase" color={muted}>Team</Text>
-                        <Text fontSize="xs" fontWeight="medium" noOfLines={1}>{user.team?.name || (typeof user.team === "string" ? user.team : "--")}</Text>
+                        <Text fontSize="xs" fontWeight="medium" noOfLines={1}>{(typeof user.team === "string" ? user.team.trim() : user.team?.name) || "--"}</Text>
                       </Box>
                       <Box>
                         <Text fontSize="10px" textTransform="uppercase" color={muted}>Office Location</Text>
@@ -683,14 +737,16 @@ const UsersTable = observer(({
                       Reporting manager: {reportingManager?.name || reportingManager?.username || "Not assigned"}
                     </Text>
 
-                    <Flex gap={2} flexWrap="wrap" align="center">
-                      <Button size="sm" variant="outline" colorScheme="purple" onClick={() => onProfileDetails(user)}>Profile</Button>
-                      <Button size="sm" variant="outline" onClick={() => onView(user)}>View</Button>
-                      {canEdit ? <Button size="sm" variant="outline" colorScheme="blue" onClick={() => onEdit(user)}>Edit</Button> : null}
+                    <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={2}>
+                      <Button size="sm" w="full" variant="outline" borderRadius="lg" colorScheme="purple" onClick={() => onProfileDetails(user)}>Profile</Button>
+                      <Button size="sm" w="full" variant="outline" borderRadius="lg" onClick={() => onView(user)}>View</Button>
+                      {canEdit ? <Button size="sm" w="full" variant="outline" borderRadius="lg" colorScheme="blue" onClick={() => onEdit(user)}>Edit</Button> : null}
+                      {onChangeManager && !isPublicEnrolledUser?.(user) ? <Button size="sm" w="full" variant="outline" borderRadius="lg" colorScheme="orange" onClick={() => onChangeManager(user)}>Change Manager</Button> : null}
                       {canToggleStatus ? (
                         <Button
                           size="sm"
-                          borderRadius="full"
+                          w="full"
+                          borderRadius="lg"
                           colorScheme={statusMeta.label !== "Inactive" ? "red" : "green"}
                           variant={statusMeta.label !== "Inactive" ? "outline" : "solid"}
                           onClick={() => onToggleStatus?.(user)}
@@ -699,8 +755,8 @@ const UsersTable = observer(({
                           {statusMeta.label !== "Inactive" ? "Deactivate" : "Activate"}
                         </Button>
                       ) : null}
-                      {canDelete ? <Button size="sm" variant="ghost" colorScheme="red" onClick={() => onDelete?.(user)}>Delete</Button> : null}
-                    </Flex>
+                      {canDelete ? <Button size="sm" w="full" variant="outline" borderRadius="lg" colorScheme="red" onClick={() => onDelete?.(user)}>Delete</Button> : null}
+                    </SimpleGrid>
                   </Box>
                 );
               })

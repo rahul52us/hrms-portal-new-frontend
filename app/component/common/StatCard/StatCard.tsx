@@ -12,7 +12,7 @@ export const StatCard = ({ label, value, helper, icon, color }: any) => {
     <Box
       bg={cardBg}
       borderRadius="xl"
-      p={5}
+      p={{ base: 4, md: 5 }}
       boxShadow={shadow}
       transition="all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
       _hover={{ transform: "translateY(-3px)", boxShadow: hoverShadow }}
@@ -27,11 +27,11 @@ export const StatCard = ({ label, value, helper, icon, color }: any) => {
           <Text fontSize="xs" fontWeight="800" color={useColorModeValue(`${color}.600`, `${color}.300`)} textTransform="uppercase" letterSpacing="wider">
             {label}
           </Text>
-          <Text mt={1.5} fontSize="3xl" fontWeight="900" lineHeight="1" letterSpacing="-1px">
+          <Text mt={1.5} fontSize={{ base: "2xl", md: "3xl" }} fontWeight="900" lineHeight="1.1" letterSpacing="-1px">
             {value}
           </Text>
           {helper ? (
-            <Text mt={1.5} fontSize="xs" color={muted} noOfLines={1} fontWeight="500">
+            <Text mt={1.5} fontSize="xs" color={muted} fontWeight="500" lineHeight="1.35">
               {helper}
             </Text>
           ) : null}

@@ -334,7 +334,7 @@ export default function ManagerApprovalInbox() {
   };
 
   if (loading && !timesheetReview && !timesheetQueue) {
-    return <Skeleton h="160px" borderRadius="14px" />;
+    return null;
   }
 
   if (!items.length && !timesheetReview && !timesheetQueue) {

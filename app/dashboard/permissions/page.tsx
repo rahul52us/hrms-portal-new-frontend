@@ -949,7 +949,7 @@ const PermissionsPage = observer(() => {
               </Flex>
             </Box>
 
-            <Tabs isLazy variant="unstyled" colorScheme="teal">
+            <Tabs isLazy variant="unstyled" colorScheme="blue">
               <Box
                 bg={softCardBg}
                 borderWidth="1px"
@@ -976,7 +976,7 @@ const PermissionsPage = observer(() => {
                       transition="all 0.2s"
                       _selected={{
                         bg: cardBgColor,
-                        color: "teal.500",
+                        color: "blue.500",
                         fontWeight: "700",
                         boxShadow: "sm",
                       }}
@@ -996,7 +996,7 @@ const PermissionsPage = observer(() => {
                     transition="all 0.2s"
                     _selected={{
                       bg: cardBgColor,
-                      color: "teal.500",
+                      color: "blue.500",
                       fontWeight: "700",
                       boxShadow: "sm",
                     }}
@@ -1015,7 +1015,7 @@ const PermissionsPage = observer(() => {
                     transition="all 0.2s"
                     _selected={{
                       bg: cardBgColor,
-                      color: "teal.500",
+                      color: "blue.500",
                       fontWeight: "700",
                       boxShadow: "sm",
                     }}
@@ -1122,7 +1122,7 @@ const PermissionsPage = observer(() => {
                       </Text>
                     </Text>
                     <Button
-                      colorScheme="teal"
+                      colorScheme="blue"
                       size="md"
                       px={6}
                       fontSize="sm"
@@ -1283,7 +1283,7 @@ const PermissionsPage = observer(() => {
 
                       <Button
                         alignSelf={{ base: "stretch", md: "flex-start" }}
-                        colorScheme="teal"
+                        colorScheme="blue"
                         borderRadius="full"
                         px={6}
                         h="42px"
@@ -1390,7 +1390,7 @@ const PermissionsPage = observer(() => {
 
                     <Button
                       alignSelf={{ base: "stretch", md: "flex-start" }}
-                      colorScheme="teal"
+                      colorScheme="blue"
                       size={{ base: "md", md: "lg" }}
                       h={{ base: 10, md: 12 }}
                       px={{ base: 5, md: 8 }}

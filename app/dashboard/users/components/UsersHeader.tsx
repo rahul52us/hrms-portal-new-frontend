@@ -50,6 +50,8 @@ const UsersHeader = ({
             variant="outline"
             onClick={onOpenBulk}
             size="md"
+            w={{ base: "full", sm: "auto" }}
+            px={5}
             borderRadius="full"
             borderWidth="2px"
             borderColor="purple.400"
@@ -72,6 +74,8 @@ const UsersHeader = ({
             leftIcon={<Icon as={FiUserPlus} />}
             onClick={onOpenCreate}
             size="md"
+            w={{ base: "full", sm: "auto" }}
+            px={5}
             borderRadius="full"
             bgGradient={`linear(to-r, ${gradientFrom}, ${gradientTo})`}
             color="white"

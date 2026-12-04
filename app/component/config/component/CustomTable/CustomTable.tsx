@@ -157,8 +157,8 @@ const GenerateRows: React.FC<any> = ({ column, row, action, cells }) => {
   const textColor = useColorModeValue("gray.800", "gray.100");
 
   const baseCellProps = {
-    py: 2,
-    px: 5,
+    py: 2.5,
+    px: { base: 2.5, "2xl": 4 },
     fontSize: "sm",
     color: textColor,
     borderBottomWidth: "1px",
@@ -281,25 +281,34 @@ const CustomTable: React.FC<CustomTableProps> = ({
         borderBottom="1px solid"
         borderColor={borderColor}
       >
-        <Flex direction="column" gap={0.5} minW={0}>
-          {title && (
-            <Heading
-              size={{ base: "sm", md: "md" }}
-              color={accent}
-              fontWeight="700"
-              letterSpacing="-0.01em"
-            >
-              {title}
-            </Heading>
-          )}
-          {subTitle && (
-            <Text fontSize="sm" color="gray.500" noOfLines={1}>
-              {subTitle}
-            </Text>
-          )}
-        </Flex>
+        {(title || subTitle) ? (
+          <Flex direction="column" gap={0.5} minW={0}>
+            {title && (
+              <Heading
+                size={{ base: "sm", md: "md" }}
+                color={accent}
+                fontWeight="700"
+                letterSpacing="-0.01em"
+              >
+                {title}
+              </Heading>
+            )}
+            {subTitle && (
+              <Text fontSize="sm" color="gray.500" noOfLines={1}>
+                {subTitle}
+              </Text>
+            )}
+          </Flex>
+        ) : null}
 
-        <Flex align="center" gap={3} ml={{ base: 0, md: "auto" }} w={{ base: "full", md: "auto" }} flexWrap="wrap">
+        <Flex
+          align="center"
+          justify={(title || subTitle) ? "flex-end" : "space-between"}
+          gap={3}
+          ml={{ base: 0, md: (title || subTitle) ? "auto" : 0 }}
+          w={{ base: "full", md: (title || subTitle) ? "auto" : "full" }}
+          flexWrap="wrap"
+        >
           {actions?.search?.show && (
             <Input
               placeholder={actions?.search?.placeholder || "Search..."}
@@ -380,12 +389,14 @@ const CustomTable: React.FC<CustomTableProps> = ({
                   {actions?.resetData?.show && (
                     <Button
                       variant="outline"
+                      bg={searchBg}
                       borderRadius="full"
                       leftIcon={<FcClearFilters />}
                       size="md"
+                      flexShrink={0}
                       onClick={actions?.resetData?.function}
                     >
-                      Reset
+                      {actions?.resetData?.text || "Reset"}
                     </Button>
                   )}
                 </>
@@ -418,8 +429,8 @@ const CustomTable: React.FC<CustomTableProps> = ({
                     letterSpacing="wider"
                     color={headerTextColor}
                     fontWeight="600"
-                    py={4}
-                    px={5}
+                    py={3.5}
+                    px={{ base: 2.5, "2xl": 4 }}
                   >
                     {serial?.text || "#"}
                   </Th>
@@ -434,8 +445,9 @@ const CustomTable: React.FC<CustomTableProps> = ({
                     letterSpacing="wider"
                     color={headerTextColor}
                     fontWeight="600"
-                    py={4}
-                    px={5}
+                    py={3.5}
+                    px={{ base: 2.5, "2xl": 4 }}
+                    whiteSpace="nowrap"
                     position={col?.props?.isSticky ? "sticky" : undefined}
                     right={col?.props?.isSticky ? 0 : undefined}
                     bg={headerBg}

@@ -252,6 +252,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
   const { userStore, companyStore, auth, locationStore, departmentStore } = stores;
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 500);
+  const effectiveSearch = search === "" ? "" : debouncedSearch;
   const [page, setPage] = useState(1);
   const [listTab, setListTab] = useState("user");
   const [locationFilter, setLocationFilter] = useState("");
@@ -408,7 +409,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
         userStore.fetchUsers({
           page,
           limit: 10,
-          search: debouncedSearch,
+          search: effectiveSearch,
           ...filters
         }),
         userStore.fetchEmployeeStats({
@@ -423,7 +424,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
         duration: 3500,
       });
     }
-  }, [debouncedSearch, isSuperadmin, issueFilter, listTab, locationFilter, page, scopedCompanyId, showToast, userStore]);
+  }, [effectiveSearch, isSuperadmin, issueFilter, listTab, locationFilter, page, scopedCompanyId, showToast, userStore]);
 
   useEffect(() => {
     fetchUsers();
@@ -1443,8 +1444,8 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
       description="This account does not currently have access to the employees workspace."
       fallbackHref="/dashboard/profile"
     >
-    <Box minH={embedded ? "auto" : "100vh"}>
-      <VStack align="stretch" spacing={6}>
+    <Box minH="auto">
+      <VStack align="stretch" spacing={5}>
 
         {isManagementBlocked ? (
           <Alert status="warning" borderRadius="2xl" alignItems="start">
@@ -1517,7 +1518,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
 />
 
       {/* Modern Compact Stat Cards */}
-      <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={4} mb={6}>
+      <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={4}>
         <StatCard
           label="Total Employees"
           value={userStore.employeeStats.total}

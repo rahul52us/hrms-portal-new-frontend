@@ -65,7 +65,7 @@ const SkillsMappingForm = observer(({ data, onSave, isSaving }: Props) => {
   const [selectedSkill, setSelectedSkill] = useState("");
 
   const bg = useColorModeValue("white", "gray.800");
-  const cardBorder = useColorModeValue("gray.400", "whiteAlpha.100");
+  const cardBorder = useColorModeValue("gray.200", "whiteAlpha.100");
   const labelColor = useColorModeValue("gray.800", "gray.300");
   const headerGradient = useColorModeValue("linear(to-r, blue.600, purple.600)", "linear(to-r, blue.300, purple.300)");
   const sectionTitleColor = useColorModeValue("blue.600", "blue.300");
@@ -139,7 +139,7 @@ const SkillsMappingForm = observer(({ data, onSave, isSaving }: Props) => {
           gap={4}
         >
           <HStack spacing={4} align="center">
-            <Box display="inline-flex" p={2.5} borderRadius="lg" bg={useColorModeValue("blue.50", "blue.900/30")} color={sectionTitleColor} boxShadow="sm">
+            <Box display="inline-flex" p={2.5} borderRadius="lg" bg={useColorModeValue("blue.50", "rgba(49, 130, 206, 0.16)")} color={sectionTitleColor} boxShadow="sm">
               <Trophy size={20} />
             </Box>
             <Box>
@@ -216,7 +216,7 @@ const SkillsMappingForm = observer(({ data, onSave, isSaving }: Props) => {
                     fontWeight="500"
                     bg={inputBg}
                     _hover={{ bg: inputHoverBg }}
-                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px #3182ce" }}
+                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)" }}
                     variant="outline"
                   >
                     {masterCoreDomains

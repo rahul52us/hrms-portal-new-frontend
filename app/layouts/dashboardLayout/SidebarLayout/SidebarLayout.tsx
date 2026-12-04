@@ -43,7 +43,7 @@ import {
   hexToRgba,
   normalizeDashboardPathForModule,
   normalizeHexColor,
-  resolveSuperAdminModuleName,
+  resolveModuleColorEntry,
 } from "../../../theme/theme";
 import { FaCircle } from "react-icons/fa";
 import { FiLogOut, FiUser } from "react-icons/fi";
@@ -263,6 +263,15 @@ const SidebarPopover = observer(
       <Flex
         data-sidebar-item={item.url}
         data-module-color={moduleTokens.rawHex || undefined}
+        aria-label={item.name}
+        role={!item.children ? "button" : undefined}
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleItemClick(e as any);
+          }
+        }}
         align="center"
         width="100%"
         onMouseEnter={handleMouseEnter}
@@ -687,11 +696,9 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
         return colorsMap[matchedItem.name];
       }
 
-      if (isSuperadmin) {
-        const resolvedName = resolveSuperAdminModuleName(pathname);
-        if (resolvedName && colorsMap[resolvedName]) {
-          return colorsMap[resolvedName];
-        }
+      const fallbackEntry = resolveModuleColorEntry(pathname, colorsMap, isSuperadmin);
+      if (fallbackEntry) {
+        return fallbackEntry.color;
       }
 
       return null;
@@ -886,75 +893,75 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
           </DrawerContent>
         </Drawer>
 
-        {!isMobile && (
+        <Box
+          display={{ base: "none", xl: "flex" }}
+          flexDirection="column"
+          pos="fixed"
+          top={0}
+          bottom={0}
+          left={0}
+          width={isCollapsed ? mediumSidebarWidth : sidebarWidth}
+          h="100dvh"
+          transition="width 0.3s ease"
+          zIndex={1000}
+          bg={userThemeColor || "transparent"}
+          bgImage={sidebarGradientDark}
+          borderRight="1px solid"
+          borderRightColor={BORDER_COLOR}
+          boxShadow="4px 0 24px rgba(0,0,0,0.3)"
+          overflow="hidden"
+          style={cssVars}
+        >
           <Box
-            pos="fixed"
-            top={0}
-            bottom={0}
-            left={0}
-            width={isCollapsed ? mediumSidebarWidth : sidebarWidth}
-            minH="100vh"
-            transition="width 0.3s ease"
-            zIndex={1000}
-            bg={userThemeColor || "transparent"}
-            bgImage={sidebarGradientDark}
-            borderRight="1px solid"
-            borderRightColor={BORDER_COLOR}
-            boxShadow="4px 0 24px rgba(0,0,0,0.3)"
-            className="customScrollBar"
-            style={cssVars}
+            flexShrink={0}
+            zIndex={200}
+            bg="transparent"
+            borderBottom="1px solid"
+            borderBottomColor={BORDER_COLOR}
           >
-            <Box
-              position="sticky"
-              top={0}
-              zIndex={200}
-              bg="transparent"
-              borderBottom="1px solid"
-              borderBottomColor={BORDER_COLOR}
-            >
-              <SidebarLogo />
-            </Box>
+            <SidebarLogo />
+          </Box>
 
+          <Box
+            flex="1"
+            minH={0}
+            overflowY="auto"
+            overflowX="hidden"
+            className="customScrollBar"
+            pt={2}
+            pb={3}
+          >
+            {isCollapsed ? (
+              <VStack align="stretch" spacing={1} px={1.5}>
+                {sidebarData.map((item) => (
+                  <SidebarPopover
+                    key={item.id}
+                    item={item}
+                    depth={0}
+                    onClick={onItemClick}
+                    onLeafClick={handleLeafItemClick}
+                    isCollapsed={isCollapsed}
+                    activeItemId={effectiveActiveItemId}
+                  />
+                ))}
+              </VStack>
+            ) : (
+              <SidebarAccordion
+                items={sidebarData}
+                onClick={onItemClick}
+                onLeafClick={handleLeafItemClick}
+                activeItemId={effectiveActiveItemId}
+                expandedPath={expandedPath}
+              />
+            )}
+          </Box>
+
+          {footerItems.length > 0 && (
             <Box
-              overflowY="auto"
-              overflowX="hidden"
-              className="customScrollBar"
-              height="calc(100vh - 180px)"
+              flexShrink={0}
+              width="100%"
               pt={2}
-            >
-              {isCollapsed ? (
-                <VStack align="stretch" spacing={1} px={1.5}>
-                  {sidebarData.map((item) => (
-                    <SidebarPopover
-                      key={item.id}
-                      item={item}
-                      depth={0}
-                      onClick={onItemClick}
-                      onLeafClick={handleLeafItemClick}
-                      isCollapsed={isCollapsed}
-                      activeItemId={effectiveActiveItemId}
-                    />
-                  ))}
-                </VStack>
-              ) : (
-                <SidebarAccordion
-                  items={sidebarData}
-                  onClick={onItemClick}
-                  onLeafClick={handleLeafItemClick}
-                  activeItemId={effectiveActiveItemId}
-                  expandedPath={expandedPath}
-                />
-              )}
-            </Box>
-
-            <Box
-              position="fixed"
-              bottom={0}
-              left={0}
-              width={isCollapsed ? mediumSidebarWidth : sidebarWidth}
-              transition="width 0.3s ease"
-              pt={2.5}
-              pb={4}
+              pb={3}
               zIndex={11}
               overflowX="hidden"
               bg="transparent"
@@ -985,8 +992,8 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                 />
               )}
             </Box>
-          </Box>
-        )}
+          )}
+        </Box>
       </>
     );
   },

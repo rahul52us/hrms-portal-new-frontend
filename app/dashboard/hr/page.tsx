@@ -62,6 +62,7 @@ const formatDate = (value: any) => {
 const Section = ({ title, helper, children, action }: any) => {
   const { colorMode } = useColorMode();
   const cardBg = colorValue(colorMode, "white", "gray.800");
+  const borderColor = colorValue(colorMode, "gray.100", "gray.700");
   const shadow = colorValue(colorMode, "0 4px 24px -6px rgba(0,0,0,0.06)", "0 4px 24px -6px rgba(0,0,0,0.5)");
   const muted = colorValue(colorMode, "gray.500", "gray.400");
   const brandColor = colorValue(colorMode, "blue.500", "blue.400");
@@ -69,16 +70,18 @@ const Section = ({ title, helper, children, action }: any) => {
   return (
     <Box
       bg={cardBg}
+      borderWidth="1px"
+      borderColor={borderColor}
       borderRadius="2xl"
-      p={{ base: 5, md: 7 }}
+      p={{ base: 4, md: 6 }}
       boxShadow={shadow}
       transition="all 0.3s ease"
     >
-      <Flex align="flex-start" justify="space-between" gap={4} mb={6}>
+      <Flex align="flex-start" justify="space-between" gap={4} mb={{ base: 4, md: 5 }}>
         <Box minW={0}>
-          <HStack spacing={3} align="center" mb={1.5}>
-            <Box w="5px" h="20px" bg={brandColor} borderRadius="full" />
-            <Text fontSize="xl" fontWeight="900" letterSpacing="-0.5px">
+          <HStack spacing={3} align="center" mb={1}>
+            <Box w="5px" h="20px" bg={brandColor} borderRadius="full" flexShrink={0} />
+            <Text fontSize={{ base: "lg", md: "xl" }} fontWeight="900" letterSpacing="-0.5px">
               <Box as="span" color={colorValue(colorMode, "gray.900", "white")}>
                 {title.split(" ")[0]}{" "}
               </Box>
@@ -167,10 +170,10 @@ const PersonList = ({ items = [], emptyText }: any) => {
       <Center
         py={8}
         px={4}
-        bg={colorValue(colorMode, "purple.50", "purple.900/20")}
+        bg={colorValue(colorMode, "purple.50", "rgba(128, 90, 213, 0.14)")}
         borderRadius="2xl"
         borderWidth="1px"
-        borderColor={colorValue(colorMode, "purple.100", "purple.800/50")}
+        borderColor={colorValue(colorMode, "purple.100", "rgba(159, 122, 234, 0.35)")}
       >
         <VStack spacing={3}>
           <Center
@@ -295,7 +298,7 @@ const HrDashboardPage = observer(() => {
         <Stack spacing={6} mx="auto">
           <PageBanner
             titlePrefix="HR"
-            titleHighlight="DASHBOARD"
+            titleHighlight="Dashboard"
             subtitle={`${scope.companyName || "Selected company"} employee health, setup gaps, organization coverage, and recent HR activity.`}
             icon={FiUsers}
             showBackButton={false}
@@ -365,7 +368,7 @@ const HrDashboardPage = observer(() => {
                 <GridItem>
                   <Stack spacing={5}>
                     <Section title="Pending HR Work" helper="Operational gaps to clean up before employee records are reliable.">
-                      <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
+                      <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3} alignItems="stretch">
                         {(summary.pendingWork || []).map((item: any, index: number) => {
                           const hasWork = !!numberValue(item.count);
                           const pastelSchemes = ["red", "green", "blue", "cyan", "orange"];
@@ -375,7 +378,8 @@ const HrDashboardPage = observer(() => {
                           <Button
                             key={item.key}
                             variant="unstyled"
-                            height="auto"
+                            height="100%"
+                            minH={{ base: "76px", md: "84px" }}
                             p={4}
                             borderWidth="1px"
                             borderColor={colorValue(colorMode, 
@@ -388,7 +392,8 @@ const HrDashboardPage = observer(() => {
                             )}
                             borderRadius="xl"
                             whiteSpace="normal"
-                            display="block"
+                            display="flex"
+                            alignItems="center"
                             w="100%"
                             isDisabled={!hasWork}
                             onClick={() => router.push(item.href)}
@@ -407,8 +412,8 @@ const HrDashboardPage = observer(() => {
                               gap={3}
                               width="full"
                             >
-                              <Box minW={0} textAlign="left">
-                                <Text fontSize="sm" fontWeight="800" color={colorValue(colorMode, `${scheme}.800`, `${scheme}.100`)} noOfLines={1}>
+                              <Box minW={0} textAlign="left" flex="1">
+                                <Text fontSize="sm" fontWeight="800" color={colorValue(colorMode, `${scheme}.800`, `${scheme}.100`)} noOfLines={2} lineHeight="1.35">
                                   {item.label}
                                 </Text>
                                 <Text fontSize="xs" color={colorValue(colorMode, `${scheme}.700`, `${scheme}.300`)} mt={1}>
@@ -423,6 +428,7 @@ const HrDashboardPage = observer(() => {
                                 px={3}
                                 py={1}
                                 fontSize="xs"
+                                flexShrink={0}
                                 variant={hasWork ? "solid" : "subtle"}
                               >
                                 {numberValue(item.count)}
@@ -439,7 +445,7 @@ const HrDashboardPage = observer(() => {
                         <BreakdownList items={summary.breakdowns?.departments || []} total={totalEmployees} colorScheme="purple" icon={FiBriefcase} />
                       </Section>
                       <Section title="By Location" helper="Employee distribution across office locations.">
-                        <BreakdownList items={summary.breakdowns?.locations || []} total={totalEmployees} colorScheme="teal" icon={FiMapPin} />
+                        <BreakdownList items={summary.breakdowns?.locations || []} total={totalEmployees} colorScheme="blue" icon={FiMapPin} />
                       </Section>
                       <Section title="By Team" helper="Optional team coverage inside departments.">
                         <BreakdownList items={summary.breakdowns?.teams || []} total={totalEmployees} colorScheme="pink" icon={FiUsers} />
@@ -503,18 +509,18 @@ const HrDashboardPage = observer(() => {
 
                     <Section title="Scope" helper={scope.mode === "scoped" ? "This HR user is limited to the scope below." : "This account can work across the company."}>
                       <Stack spacing={4}>
-                        <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={3}>
-                          <Box bg={colorValue(colorMode, "purple.50", "color-mix(in srgb, var(--chakra-colors-purple-400) 15%, transparent)")} p={3} borderRadius="xl" borderWidth="1px" borderColor={colorValue(colorMode, "purple.200", "color-mix(in srgb, var(--chakra-colors-purple-400) 30%, transparent)")}>
-                            <Text fontSize="xs" fontWeight="800" color={colorValue(colorMode, "purple.600", "purple.300")} textTransform="uppercase">Depts</Text>
-                            <Text fontSize="xl" fontWeight="900" mt={1} color={colorValue(colorMode, "purple.900", "purple.100")}>{numberValue(stats.departments)}</Text>
+                        <SimpleGrid columns={3} spacing={{ base: 2, sm: 3, xl: 2, "2xl": 3 }}>
+                          <Box bg={colorValue(colorMode, "purple.50", "color-mix(in srgb, var(--chakra-colors-purple-400) 15%, transparent)")} p={{ base: 2, sm: 3, xl: 2, "2xl": 3 }} borderRadius="xl" borderWidth="1px" borderColor={colorValue(colorMode, "purple.200", "color-mix(in srgb, var(--chakra-colors-purple-400) 30%, transparent)")} minW={0}>
+                            <Text fontSize={{ base: "10px", sm: "xs", xl: "10px", "2xl": "xs" }} fontWeight="800" color={colorValue(colorMode, "purple.600", "purple.300")} textTransform="uppercase" letterSpacing={{ base: "normal", sm: "wider", xl: "normal", "2xl": "wider" }} whiteSpace="nowrap">Depts</Text>
+                            <Text fontSize={{ base: "lg", sm: "xl" }} fontWeight="900" mt={1} color={colorValue(colorMode, "purple.900", "purple.100")}>{numberValue(stats.departments)}</Text>
                           </Box>
-                          <Box bg={colorValue(colorMode, "teal.50", "color-mix(in srgb, var(--chakra-colors-teal-400) 15%, transparent)")} p={3} borderRadius="xl" borderWidth="1px" borderColor={colorValue(colorMode, "teal.200", "color-mix(in srgb, var(--chakra-colors-teal-400) 30%, transparent)")}>
-                            <Text fontSize="xs" fontWeight="800" color={colorValue(colorMode, "teal.600", "teal.300")} textTransform="uppercase">Teams</Text>
-                            <Text fontSize="xl" fontWeight="900" mt={1} color={colorValue(colorMode, "teal.900", "teal.100")}>{numberValue(stats.teams)}</Text>
+                          <Box bg={colorValue(colorMode, "indigo.50", "color-mix(in srgb, var(--chakra-colors-indigo-400) 15%, transparent)")} p={{ base: 2, sm: 3, xl: 2, "2xl": 3 }} borderRadius="xl" borderWidth="1px" borderColor={colorValue(colorMode, "indigo.200", "color-mix(in srgb, var(--chakra-colors-indigo-400) 30%, transparent)")} minW={0}>
+                            <Text fontSize={{ base: "10px", sm: "xs", xl: "10px", "2xl": "xs" }} fontWeight="800" color={colorValue(colorMode, "indigo.600", "indigo.300")} textTransform="uppercase" letterSpacing={{ base: "normal", sm: "wider", xl: "normal", "2xl": "wider" }} whiteSpace="nowrap">Teams</Text>
+                            <Text fontSize={{ base: "lg", sm: "xl" }} fontWeight="900" mt={1} color={colorValue(colorMode, "indigo.900", "indigo.100")}>{numberValue(stats.teams)}</Text>
                           </Box>
-                          <Box bg={colorValue(colorMode, "blue.50", "color-mix(in srgb, var(--chakra-colors-blue-400) 15%, transparent)")} p={3} borderRadius="xl" borderWidth="1px" borderColor={colorValue(colorMode, "blue.200", "color-mix(in srgb, var(--chakra-colors-blue-400) 30%, transparent)")}>
-                            <Text fontSize="xs" fontWeight="800" color={colorValue(colorMode, "blue.600", "blue.300")} textTransform="uppercase">Locations</Text>
-                            <Text fontSize="xl" fontWeight="900" mt={1} color={colorValue(colorMode, "blue.900", "blue.100")}>{numberValue(stats.locations)}</Text>
+                          <Box bg={colorValue(colorMode, "blue.50", "color-mix(in srgb, var(--chakra-colors-blue-400) 15%, transparent)")} p={{ base: 2, sm: 3, xl: 2, "2xl": 3 }} borderRadius="xl" borderWidth="1px" borderColor={colorValue(colorMode, "blue.200", "color-mix(in srgb, var(--chakra-colors-blue-400) 30%, transparent)")} minW={0}>
+                            <Text fontSize={{ base: "10px", sm: "xs", xl: "10px", "2xl": "xs" }} fontWeight="800" color={colorValue(colorMode, "blue.600", "blue.300")} textTransform="uppercase" letterSpacing={{ base: "normal", sm: "wider", xl: "normal", "2xl": "wider" }} whiteSpace="nowrap">Locations</Text>
+                            <Text fontSize={{ base: "lg", sm: "xl" }} fontWeight="900" mt={1} color={colorValue(colorMode, "blue.900", "blue.100")}>{numberValue(stats.locations)}</Text>
                           </Box>
                         </SimpleGrid>
                         {scope.mode === "scoped" ? (

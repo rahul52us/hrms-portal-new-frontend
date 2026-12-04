@@ -68,8 +68,8 @@ export const PageBanner = ({
       shadow="sm"
       w="full"
     >
-      <Flex direction={{ base: "column", md: "row" }} justify="space-between" align={{ base: "flex-start", md: "center" }} gap={4}>
-        <HStack spacing={{ base: 3, md: 4 }} align="center" minW={0}>
+      <Flex direction={{ base: "column", lg: "row" }} justify="space-between" align={{ base: "flex-start", lg: "center" }} gap={4}>
+        <HStack spacing={{ base: 3, md: 4 }} align="center" minW={0} flex="1">
           {showBackButton && (
             <IconButton
               aria-label="Go back"
@@ -136,8 +136,8 @@ export const PageBanner = ({
         {(statLabel || children) && (
           <Flex
             gap={3}
-            w={{ base: "100%", md: "auto" }}
-            justify={{ base: "flex-start", md: "flex-end" }}
+            w={{ base: "100%", lg: "auto" }}
+            justify={{ base: "flex-start", lg: "flex-end" }}
             align="center"
             wrap="wrap"
             flexShrink={0}

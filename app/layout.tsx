@@ -1,7 +1,7 @@
 "use client";
 
 import { observer } from "mobx-react-lite";
-import { ChakraProvider, ColorModeScript, ThemeProvider, useColorMode } from "@chakra-ui/react";
+import { ChakraProvider, ColorModeScript, CSSVars, ThemeProvider, useColorMode } from "@chakra-ui/react";
 import {
   buildAppTheme,
   lato,
@@ -87,8 +87,8 @@ const RootLayout = observer(({ children }: { children: React.ReactNode }) => {
   const activeLearnerPrimaryColor = isCreatedByAdmin ? user?.companyDetails?.primaryThemeColor : undefined;
   const moduleEntry = useMemo(
     () =>
-      isDashboardPath && isSuperadmin
-        ? resolveModuleColorEntry(pathname, themeConfig?.sidebarColors)
+      isDashboardPath
+        ? resolveModuleColorEntry(pathname, themeConfig?.sidebarColors, isSuperadmin)
         : null,
     [isDashboardPath, isSuperadmin, pathname, themeConfig?.sidebarColors]
   );
@@ -132,7 +132,6 @@ const RootLayout = observer(({ children }: { children: React.ReactNode }) => {
         <ChakraProvider theme={activeTheme}>
           <ModuleThemeBridge
             isDashboardPath={Boolean(isDashboardPath)}
-            isSuperadmin={isSuperadmin}
             moduleEntry={moduleEntry}
             themeConfigSnapshot={themeConfigSnapshot}
           >
@@ -150,13 +149,11 @@ const RootLayout = observer(({ children }: { children: React.ReactNode }) => {
 
 const ModuleThemeBridge = ({
   isDashboardPath,
-  isSuperadmin,
   moduleEntry,
   themeConfigSnapshot,
   children,
 }: {
   isDashboardPath: boolean;
-  isSuperadmin: boolean;
   moduleEntry: { name: string; color: { light: string; dark: string } } | null;
   themeConfigSnapshot: string;
   children: React.ReactNode;
@@ -169,19 +166,24 @@ const ModuleThemeBridge = ({
     : undefined;
 
   const moduleTheme = useMemo(() => {
-    if (!isDashboardPath || !isSuperadmin || !activeHex) return null;
+    if (!isDashboardPath || !activeHex) return null;
     return buildAppTheme({
       enableModuleBranding: true,
       modulePrimaryColor: activeHex,
       themeConfig: JSON.parse(themeConfigSnapshot || "{}"),
     });
-  }, [activeHex, isDashboardPath, isSuperadmin, themeConfigSnapshot]);
+  }, [activeHex, isDashboardPath, themeConfigSnapshot]);
 
   if (!moduleTheme) {
     return <>{children}</>;
   }
 
-  return <ThemeProvider theme={moduleTheme}>{children}</ThemeProvider>;
+  return (
+    <ThemeProvider theme={moduleTheme}>
+      <CSSVars />
+      {children}
+    </ThemeProvider>
+  );
 };
 
 export default RootLayout;

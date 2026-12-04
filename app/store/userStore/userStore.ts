@@ -47,6 +47,8 @@ class UserStore {
   isLoading: boolean = false;
   error: string | null = null;
 
+  private usersRequestSeq = 0;
+
   constructor() {
     makeAutoObservable(this);
   }
@@ -248,9 +250,13 @@ class UserStore {
   };
 
   fetchUsers = async (params: any = {}) => {
+    const reqId = ++this.usersRequestSeq;
     this.loading = true;
     try {
       const response: any = await axios.get("/admin/users", { params });
+      if (reqId !== this.usersRequestSeq) {
+        return response?.data;
+      }
       runInAction(() => {
         this.users = response?.data?.data?.users || [];
         this.availableRoles = response?.data?.data?.availableRoles || [];
@@ -264,9 +270,11 @@ class UserStore {
     } catch (err: any) {
       return Promise.reject(err?.response?.data || err.message);
     } finally {
-      runInAction(() => {
-        this.loading = false;
-      });
+      if (reqId === this.usersRequestSeq) {
+        runInAction(() => {
+          this.loading = false;
+        });
+      }
     }
   };
 

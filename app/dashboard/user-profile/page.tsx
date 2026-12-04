@@ -172,8 +172,8 @@ const ProfilePage: React.FC = observer(() => {
   const tabSelectedBg = useColorModeValue("blue.500", "blue.500");
   const tabHoverBg = useColorModeValue("gray.100", "whiteAlpha.200");
   const tabSelectedHoverBg = useColorModeValue("blue.600", "blue.600");
-  const tabOrientation = useBreakpointValue<"horizontal" | "vertical">({ base: "horizontal", md: "vertical" }) ?? "vertical";
-  const tabInactiveBg = useBreakpointValue({ base: tabBaseBg, md: "transparent" }) ?? "transparent";
+  const tabOrientation = useBreakpointValue<"horizontal" | "vertical">({ base: "horizontal", lg: "vertical" }) ?? "vertical";
+  const tabInactiveBg = useBreakpointValue({ base: tabBaseBg, lg: "transparent" }) ?? "transparent";
 
   const avatarUrl = user?.pic?.url || "";
   const fullName = user?.name || "User";
@@ -235,20 +235,20 @@ const ProfilePage: React.FC = observer(() => {
                 color={muted}
                 fontSize="sm"
               >
-                {user?.username && <HStack><Icon as={FiMail} /> <Text>{user.username}</Text></HStack>}
-                {user?.city && <HStack><Icon as={FiMapPin} /> <Text>{user.city}</Text></HStack>}
+                {user?.username && <HStack minW={0}><Icon as={FiMail} flexShrink={0} /> <Text isTruncated>{user.username}</Text></HStack>}
+                {user?.city && <HStack minW={0}><Icon as={FiMapPin} flexShrink={0} /> <Text textTransform="capitalize">{user.city}</Text></HStack>}
               </Flex>
             </VStack>
           </Flex>
         </Flex>
 
         {loading ? (
-          <Flex direction={{ base: "column", md: "row" }} w="full" gap={6} align="stretch">
+          <Flex direction={{ base: "column", lg: "row" }} w="full" gap={6} align="stretch">
             {/* Sidebar Skeleton */}
             <Box
-              w={{ base: "full", md: "260px" }}
-              bg={cardBg} borderRadius="lg" borderWidth="1px" borderColor={cardBorder}
-              p={{ base: 2, md: 4 }} flexShrink={0}
+              w={{ base: "full", lg: "260px" }}
+              bg={cardBg} borderRadius="2xl" borderWidth="1px" borderColor={cardBorder}
+              p={{ base: 2.5, lg: 4 }} flexShrink={0}
             >
               <Skeleton height="12px" width="100px" mb={6} ml={2} />
               <VStack spacing={2} align="stretch">
@@ -280,30 +280,30 @@ const ProfilePage: React.FC = observer(() => {
           </Flex>
         ) : (
           <Tabs orientation={tabOrientation} variant="unstyled" isLazy w="full">
-            <Flex direction={{ base: "column", md: "row" }} w="full" gap={6} align="flex-start">
+            <Flex direction={{ base: "column", lg: "row" }} w="full" gap={6} align="flex-start">
 
-              {/* Left Sidebar / Top Pill Nav - Sticky on Desktop, Wrapped Pills on Mobile */}
+              {/* Left Sidebar / Top Pill Nav - Sticky on Desktop, Wrapped Pills on Tablet/Mobile */}
               <Box
-                w={{ base: "full", md: "260px" }}
+                w={{ base: "full", lg: "260px" }}
                 bg={cardBg}
                 borderRadius="2xl"
                 borderWidth="1px"
                 borderColor={cardBorder}
                 boxShadow="sm"
-                p={{ base: 2.5, md: 4 }}
+                p={{ base: 2.5, lg: 4 }}
                 flexShrink={0}
-                alignSelf={{ base: "stretch", md: "flex-start" }}
-                position={{ md: "sticky" }}
-                top={{ md: "78px" }}
+                alignSelf={{ base: "stretch", lg: "flex-start" }}
+                position={{ lg: "sticky" }}
+                top={{ lg: "84px" }}
               >
-                <Text display={{ base: "none", md: "block" }} fontSize="xs" fontWeight="bold" color={muted} textTransform="uppercase" letterSpacing="wider" mb={4} px={2}>
+                <Text display={{ base: "none", lg: "block" }} fontSize="xs" fontWeight="bold" color={muted} textTransform="uppercase" letterSpacing="wider" mb={4} px={2}>
                   Profile Settings
                 </Text>
 
                 <TabList
                   display="flex"
-                  flexDirection={{ base: "row", md: "column" }}
-                  flexWrap={{ base: "wrap", md: "nowrap" }}
+                  flexDirection={{ base: "row", lg: "column" }}
+                  flexWrap={{ base: "wrap", lg: "nowrap" }}
                   gap={2}
                 >
                   {[
@@ -316,12 +316,12 @@ const ProfilePage: React.FC = observer(() => {
                   ].map((tab) => (
                     <Tab
                       key={tab.name}
-                      justifyContent={{ base: "center", md: "flex-start" }}
-                      px={{ base: 3, md: 4 }}
-                      py={{ base: 2, md: 2.5 }}
+                      justifyContent={{ base: "center", lg: "flex-start" }}
+                      px={{ base: 3, lg: 4 }}
+                      py={{ base: 2, lg: 2.5 }}
                       borderRadius="xl"
                       whiteSpace="nowrap"
-                      flex={{ base: "1 1 auto", sm: "0 0 auto", md: "none" }}
+                      flex={{ base: "1 1 auto", sm: "0 0 auto", lg: "none" }}
                       bg={tabInactiveBg}
                       color={muted}
                       fontSize={{ base: "xs", md: "sm" }}

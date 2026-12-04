@@ -1,13 +1,12 @@
 "use client";
 
-import { Flex, IconButton, useBreakpointValue, useColorModeValue } from "@chakra-ui/react";
+import { Flex, IconButton, useColorModeValue } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import { BiLeftArrowAlt, BiRightArrowAlt } from "react-icons/bi";
 import stores from "../../../../../store/stores";
 import SearchBar from "../HeaderNavbar/SearchBar/SearchBar";
 
 const HeaderLogo = observer(() => {
-  const isLargerThanXl = useBreakpointValue({ xl: true }) ?? false;
   const toggleBg = useColorModeValue("gray.100", "whiteAlpha.100");
   const toggleColor = useColorModeValue("gray.700", "gray.100");
   const toggleBorder = useColorModeValue("gray.200", "whiteAlpha.200");
@@ -20,8 +19,7 @@ const HeaderLogo = observer(() => {
 
   return (
     <Flex width="100%" minW={0} alignItems="center" gap={{ base: 2, md: 3 }}>
-      {isLargerThanXl && (
-        <Flex alignItems="center" flexShrink={0}>
+      <Flex display={{ base: "none", xl: "flex" }} alignItems="center" flexShrink={0}>
           {/* Sidebar collapse/expand toggle */}
           <IconButton
             aria-label="Toggle sidebar"
@@ -73,7 +71,6 @@ const HeaderLogo = observer(() => {
             display="none"
           />
         </Flex>
-      )}
       <SearchBar />
     </Flex>
   );

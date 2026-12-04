@@ -1,16 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { observer } from 'mobx-react-lite';
-import { Box, Spinner, useBreakpointValue, useTheme, useColorModeValue } from '@chakra-ui/react';
+import { Box, Spinner, useTheme, useColorModeValue } from '@chakra-ui/react';
 import styled from 'styled-components';
 import stores from '../../store/stores';
 // import { authenticastion } from '../../config/utils/routes';
 import SidebarLayout from './SidebarLayout/SidebarLayout';
 import HeaderLayout from './HeaderLayout/HeaderLayout';
 // import PermissionDeniedPage from '../../component/common/Loader/PermissionDeniedPage';
-import { contentLargeBodyPadding, headerHeight, mediumSidebarWidth, sidebarWidth } from '../../component/config/utils/variable';
+import { headerHeight, mediumSidebarWidth, sidebarWidth } from '../../component/config/utils/variable';
 import ThemeChangeContainer from '../../component/common/ThemeChangeContainer/ThemeChangeContainer';
 import PageLoader from '../../component/common/Loader/PageLoader';
 
@@ -19,14 +19,14 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
   const {
     auth: { user, company, sessionReady },
     dashboardStore : {getMasterData},
-    layout: { fullScreenMode, mediumScreenMode, isCallapse, openDashSidebarFun, openMobileSideDrawer, setOpenMobileSideDrawer },
+    layout: { fullScreenMode, mediumScreenMode, isCallapse, openMobileSideDrawer, setOpenMobileSideDrawer },
     themeStore: { themeConfig },
   } = stores;
   const [hasMounted, setHasMounted] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
   const theme = useTheme();
-  const isMobile = useBreakpointValue({ base: true, xl: false }) ?? false;
-  const sidebarOffset = isMobile ? '0px' : isCallapse ? mediumSidebarWidth : sidebarWidth;
+  const sidebarOffset = isCallapse ? mediumSidebarWidth : sidebarWidth;
   const sidebarRef = useRef<HTMLDivElement | null>(null);
   const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
 
@@ -57,17 +57,10 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
   }, [hasMounted, router, sessionReady, user]);
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (sidebarRef.current && !sidebarRef.current.contains(event.target as Node)) {
-        openDashSidebarFun(true);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [isCallapse, openDashSidebarFun]);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0 });
+    }
+  }, [pathname]);
 
   useEffect(() => {
     if (user && company && user.role !== 'superadmin') {
@@ -85,7 +78,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
 
   return user ? (
     <Box bg={pageBgColor} minH="100dvh">
-      <MainContainer $isMobile={isMobile}>
+      <MainContainer>
         <Box ref={sidebarRef}>
           <SidebarLayout
             onItemClick={handleSidebarItemClick}
@@ -95,7 +88,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
             setOpenMobileSideDrawer={closeDrawerModel}
           />
         </Box>
-        <Container $isMobile={isMobile} $sidebarOffset={sidebarOffset}>
+        <Container $sidebarOffset={sidebarOffset}>
           <HeaderContainer
             $sidebarOffset={sidebarOffset}
             $backgroundColor={brandScale[500] || themeConfig.colors.custom.light.primary}
@@ -104,7 +97,6 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
             <HeaderLayout />
           </HeaderContainer>
           <ContentContainer
-            $isMobile={isMobile}
             className={
               fullScreenMode ? 'fullscreen' : mediumScreenMode ? 'mediumScreen' : ''
             }
@@ -124,7 +116,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
 
 export default DashboardLayout;
 
-const MainContainer = styled.div<{ $isMobile: boolean }>`
+const MainContainer = styled.div`
   display: flex;
   width: 100%;
   min-height: 100dvh;
@@ -133,18 +125,20 @@ const MainContainer = styled.div<{ $isMobile: boolean }>`
 `;
 
 const Container = styled.div<{
-  $isMobile: boolean;
   $sidebarOffset: string;
 }>`
   display: flex;
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  width: ${({ $isMobile, $sidebarOffset }) =>
-    $isMobile ? '100%' : `calc(100% - ${$sidebarOffset})`};
-  margin-left: ${({ $isMobile, $sidebarOffset }) =>
-    $isMobile ? '0px' : $sidebarOffset};
-  transition: all 0.3s ease-in-out;
+  width: 100%;
+  margin-left: 0px;
+  transition: margin-left 0.3s ease-in-out, width 0.3s ease-in-out;
+
+  @media (min-width: 1280px) {
+    width: ${({ $sidebarOffset }) => `calc(100% - ${$sidebarOffset})`};
+    margin-left: ${({ $sidebarOffset }) => $sidebarOffset};
+  }
 `;
 
 /* ── Only this component changed ── */
@@ -159,9 +153,13 @@ const HeaderContainer = styled.div<{
   position: fixed;
   top: 0;
   right: 0;
-  left: ${({ $sidebarOffset }) => $sidebarOffset};
-  transition: all 0.3s ease-in-out;
+  left: 0px;
+  transition: left 0.3s ease-in-out;
   background: ${({ $headerBg }) => $headerBg};
+
+  @media (min-width: 1280px) {
+    left: ${({ $sidebarOffset }) => $sidebarOffset};
+  }
 
   animation: navbarSlideIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 
@@ -177,10 +175,9 @@ const HeaderContainer = styled.div<{
   }
 `;
 
-const ContentContainer = styled.div<{ $isMobile: boolean }>`
-  padding: ${({ $isMobile }) => ($isMobile ? '14px' : '20px 24px')};
-  padding-bottom: ${({ $isMobile }) =>
-    $isMobile ? 'max(env(safe-area-inset-bottom, 0px), 28px)' : '28px'};
+const ContentContainer = styled.div`
+  padding: 14px;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 28px);
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -189,4 +186,9 @@ const ContentContainer = styled.div<{ $isMobile: boolean }>`
   transition: all 0.3s ease-in-out;
   margin-top: calc(${headerHeight} + var(--safe-area-top, env(safe-area-inset-top, 0px)));
   box-sizing: border-box;
+
+  @media (min-width: 1280px) {
+    padding: 20px 24px;
+    padding-bottom: 28px;
+  }
 `;

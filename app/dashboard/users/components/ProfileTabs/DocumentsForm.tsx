@@ -49,12 +49,12 @@ const DocumentsForm = observer(({ userId }: Props) => {
   const [selectedType, setSelectedType] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
-  const cardBorder = useColorModeValue("gray.400", "whiteAlpha.100");
+  const cardBorder = useColorModeValue("gray.200", "whiteAlpha.100");
   const headerGradient = useColorModeValue("linear(to-r, blue.600, purple.600)", "linear(to-r, blue.300, purple.300)");
   const sectionTitleColor = useColorModeValue("blue.600", "blue.300");
   const tableBg = useColorModeValue("white", "whiteAlpha.50");
   const labelColor = useColorModeValue("gray.800", "gray.300");
-  const blueSurface = useColorModeValue("blue.50", "blue.900/30");
+  const blueSurface = useColorModeValue("blue.50", "rgba(49, 130, 206, 0.16)");
   const muted = useColorModeValue("gray.500", "gray.400");
   const panelShadow = useColorModeValue("0 4px 20px rgba(0,0,0,0.03)", "0 4px 20px rgba(0,0,0,0.2)");
   const uploadSurface = useColorModeValue("gray.50", "whiteAlpha.100");
@@ -226,7 +226,7 @@ const DocumentsForm = observer(({ userId }: Props) => {
                       >
                         <HStack spacing={3}>
                           <Box p={2} bg="white" borderRadius="md" boxShadow="sm">
-                            <FileText size={20} color="#3182ce" />
+                            <FileText size={20} color="var(--chakra-colors-brand-500)" />
                           </Box>
                           <VStack align="start" spacing={0}>
                             <Text fontSize="sm" fontWeight="700" color={selectedName} isTruncated maxW="200px">

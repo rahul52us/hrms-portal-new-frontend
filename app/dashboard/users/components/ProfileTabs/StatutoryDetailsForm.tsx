@@ -32,7 +32,7 @@ const StatutoryDetailsForm = ({ data, onSave, isSaving }: Props) => {
   });
 
   // Premium color tokens
-  const cardBorder = useColorModeValue("gray.400", "whiteAlpha.100");
+  const cardBorder = useColorModeValue("gray.200", "whiteAlpha.100");
   const labelColor = useColorModeValue("gray.800", "gray.300");
   const headerGradient = useColorModeValue("linear(to-r, blue.600, purple.600)", "linear(to-r, blue.300, purple.300)");
   const sectionTitleColor = useColorModeValue("blue.600", "blue.300");
@@ -74,7 +74,7 @@ const StatutoryDetailsForm = ({ data, onSave, isSaving }: Props) => {
       <VStack spacing={8} align="stretch">
         {/* Header */}
         <HStack spacing={4} align="center">
-          <Box display="inline-flex" p={2.5} borderRadius="lg" bg={useColorModeValue("blue.50", "blue.900/30")} color={sectionTitleColor} boxShadow="sm">
+          <Box display="inline-flex" p={2.5} borderRadius="lg" bg={useColorModeValue("blue.50", "rgba(49, 130, 206, 0.16)")} color={sectionTitleColor} boxShadow="sm">
             <ShieldCheck size={20} />
           </Box>
           <Box>
@@ -112,7 +112,7 @@ const StatutoryDetailsForm = ({ data, onSave, isSaving }: Props) => {
                     placeholder="12-digit Aadhar number"
                     maxLength={12}
                     variant="outline"
-                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px #3182ce" }}
+                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)" }}
                     borderRadius="xl"
                     size="lg"
                     fontSize="sm"
@@ -128,7 +128,7 @@ const StatutoryDetailsForm = ({ data, onSave, isSaving }: Props) => {
                     onChange={handleChange}
                     placeholder="Exact name on Aadhar"
                     variant="outline"
-                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px #3182ce" }}
+                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)" }}
                     borderRadius="xl"
                     size="lg"
                     fontSize="sm"
@@ -156,7 +156,7 @@ const StatutoryDetailsForm = ({ data, onSave, isSaving }: Props) => {
                     maxLength={10}
                     textTransform="uppercase"
                     variant="outline"
-                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px #3182ce" }}
+                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)" }}
                     borderRadius="xl"
                     size="lg"
                     fontSize="sm"
@@ -172,7 +172,7 @@ const StatutoryDetailsForm = ({ data, onSave, isSaving }: Props) => {
                     onChange={handleChange}
                     placeholder="Exact name on PAN"
                     variant="outline"
-                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px #3182ce" }}
+                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)" }}
                     borderRadius="xl"
                     size="lg"
                     fontSize="sm"
@@ -197,7 +197,7 @@ const StatutoryDetailsForm = ({ data, onSave, isSaving }: Props) => {
                     value={formData.nationality} 
                     onChange={handleChange}
                     variant="outline"
-                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px #3182ce" }}
+                    _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)" }}
                     borderRadius="xl"
                     size="lg"
                     fontSize="sm"

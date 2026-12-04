@@ -36,6 +36,16 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
   const labelColor = useColorModeValue("gray.800", "gray.300");
   const headerGradient = useColorModeValue("linear(to-r, blue.600, purple.600)", "linear(to-r, blue.300, purple.300)");
   const sectionTitleColor = useColorModeValue("blue.600", "blue.300");
+  const mutedTextColor = useColorModeValue("gray.500", "gray.400");
+  const emptyIconBg = useColorModeValue("blue.50", "rgba(49, 130, 206, 0.16)");
+  const emptyTitleColor = useColorModeValue("gray.800", "white");
+  const contactCardShadow = useColorModeValue("0 4px 20px rgba(0,0,0,0.03)", "0 4px 20px rgba(0,0,0,0.2)");
+  const contactIconBg = useColorModeValue("blue.50", "rgba(49, 130, 206, 0.16)");
+  const contactLabelColor = useColorModeValue("blue.600", "blue.300");
+  const contactTitleColor = useColorModeValue("gray.800", "white");
+  const removeHoverBg = useColorModeValue("red.50", "rgba(229, 62, 62, 0.18)");
+  const declarationsBg = useColorModeValue("white", "blackAlpha.300");
+  const switchTileBg = useColorModeValue("gray.50", "whiteAlpha.50");
 
   useEffect(() => {
     if (data?.familyContacts && Array.isArray(data.familyContacts)) {
@@ -104,14 +114,14 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
           gap={4}
         >
           <HStack spacing={4} align="center">
-            <Box display="inline-flex" p={2.5} borderRadius="lg" bg={useColorModeValue("blue.50", "blue.900/30")} color={sectionTitleColor} boxShadow="sm">
+            <Box display="inline-flex" p={2.5} borderRadius="lg" bg={emptyIconBg} color={sectionTitleColor} boxShadow="sm">
               <Users size={20} />
             </Box>
             <Box>
               <Text fontSize="lg" fontWeight="800" bgGradient={headerGradient} bgClip="text" letterSpacing="tight">
                 Family & Emergency Contacts
               </Text>
-              <Text fontSize="xs" color={useColorModeValue("gray.500", "gray.400")} fontWeight="600" mt={0.5}>
+              <Text fontSize="xs" color={mutedTextColor} fontWeight="600" mt={0.5}>
                 Manage family details, emergency numbers, and nominations.
               </Text>
             </Box>
@@ -136,10 +146,10 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
 
         {contacts.length === 0 ? (
           <Box py={16} textAlign="center" bg={cardBg} borderRadius="3xl" borderWidth="1px" borderColor={cardBorder} borderStyle="dashed">
-            <Box display="inline-flex" p={4} borderRadius="full" bg={useColorModeValue("blue.50", "blue.900/30")} color="blue.500" mb={4}>
+            <Box display="inline-flex" p={4} borderRadius="full" bg={emptyIconBg} color="blue.500" mb={4}>
               <Heart size={32} />
             </Box>
-            <Text color={useColorModeValue("gray.800", "white")} fontSize="lg" fontWeight="bold">
+            <Text color={emptyTitleColor} fontSize="lg" fontWeight="bold">
               No family contacts yet
             </Text>
             <Text fontSize="sm" color={labelColor} mt={2} mb={6} maxW="sm" mx="auto">
@@ -159,21 +169,21 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
                 borderColor={cardBorder} 
                 borderRadius="3xl" 
                 bg={cardBg} 
-                boxShadow={useColorModeValue("0 4px 20px rgba(0,0,0,0.03)", "0 4px 20px rgba(0,0,0,0.2)")}
+                boxShadow={contactCardShadow}
                 position="relative"
                 overflow="hidden"
               >
                 
                 <Flex justify="space-between" align="center" mb={6}>
                   <HStack spacing={3}>
-                    <Flex align="center" justify="center" w={10} h={10} borderRadius="xl" bg={useColorModeValue("blue.50", "blue.900/40")} color="blue.500">
+                    <Flex align="center" justify="center" w={10} h={10} borderRadius="xl" bg={contactIconBg} color="blue.500">
                       <User size={20} />
                     </Flex>
                     <Box>
-                      <Text fontSize="xs" fontWeight="800" color={useColorModeValue("blue.600", "blue.300")} textTransform="uppercase" letterSpacing="widest">
+                      <Text fontSize="xs" fontWeight="800" color={contactLabelColor} textTransform="uppercase" letterSpacing="widest">
                         Contact {index + 1}
                       </Text>
-                      <Text fontSize="md" fontWeight="bold" color={useColorModeValue("gray.800", "white")}>
+                      <Text fontSize="md" fontWeight="bold" color={contactTitleColor}>
                         {contact.name || "New Contact"}
                       </Text>
                     </Box>
@@ -186,7 +196,7 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
                     variant="ghost"
                     borderRadius="full"
                     onClick={() => handleRemoveContact(index)}
-                    _hover={{ bg: useColorModeValue("red.50", "red.900/30"), color: "red.500" }}
+                    _hover={{ bg: removeHoverBg, color: "red.500" }}
                   />
                 </Flex>
                 
@@ -200,7 +210,7 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
                         onChange={(e) => handleChange(index, e)}
                         placeholder="E.g. Jane Doe"
                         variant="outline"
-                        _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px #3182ce" }}
+                        _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)" }}
                         borderRadius="xl"
                         size="lg"
                         fontSize="sm"
@@ -213,7 +223,7 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
                         value={contact.relationship}
                         onChange={(e) => handleChange(index, e)}
                         variant="outline"
-                        _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px #3182ce" }}
+                        _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)" }}
                         borderRadius="xl"
                         size="lg"
                         fontSize="sm"
@@ -243,7 +253,7 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
                         onChange={(e) => handleChange(index, e)}
                         placeholder="+1 234 567 8900"
                         variant="outline"
-                        _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px #3182ce" }}
+                        _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)" }}
                         borderRadius="xl"
                         size="lg"
                         fontSize="sm"
@@ -259,7 +269,7 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
                         onChange={(e) => handleChange(index, e)}
                         placeholder="Landline (optional)"
                         variant="outline"
-                        _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px #3182ce" }}
+                        _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)" }}
                         borderRadius="xl"
                         size="lg"
                         fontSize="sm"
@@ -275,7 +285,7 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
                         value={contact.dateOfBirth}
                         onChange={(e) => handleChange(index, e)}
                         variant="outline"
-                        _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px #3182ce" }}
+                        _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)" }}
                         borderRadius="xl"
                         size="lg"
                         fontSize="sm"
@@ -293,19 +303,19 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
                       onChange={(e) => handleChange(index, e)}
                       placeholder="Street, City, Zip Code"
                       variant="outline"
-                      _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px #3182ce" }}
+                      _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)" }}
                       borderRadius="xl"
                       size="lg"
                       fontSize="sm"
                     />
                   </FormControl>
 
-                  <Box p={5} bg={useColorModeValue("white", "blackAlpha.300")} borderRadius="2xl" borderWidth="1px" borderColor={cardBorder}>
+                  <Box p={5} bg={declarationsBg} borderRadius="2xl" borderWidth="1px" borderColor={cardBorder}>
                     <Text fontSize="xs" fontWeight="800" color={labelColor} mb={4} textTransform="uppercase" letterSpacing="widest">
                       Declarations & Coverage
                     </Text>
                     <SimpleGrid columns={{ base: 1, md: 3 }} spacing={6}>
-                      <Flex align="center" justify="space-between" bg={useColorModeValue("gray.50", "whiteAlpha.50")} p={3} borderRadius="xl" borderWidth="1px" borderColor={cardBorder}>
+                      <Flex align="center" justify="space-between" bg={switchTileBg} p={3} borderRadius="xl" borderWidth="1px" borderColor={cardBorder}>
                         <HStack>
                           <Flex align="center" justify="center" w={8} h={8} borderRadius="lg" bg="blue.500" color="white">
                             <User size={14} />
@@ -320,7 +330,7 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
                           size="md"
                         />
                       </Flex>
-                      <Flex align="center" justify="space-between" bg={useColorModeValue("gray.50", "whiteAlpha.50")} p={3} borderRadius="xl" borderWidth="1px" borderColor={cardBorder}>
+                      <Flex align="center" justify="space-between" bg={switchTileBg} p={3} borderRadius="xl" borderWidth="1px" borderColor={cardBorder}>
                         <HStack>
                           <Flex align="center" justify="center" w={8} h={8} borderRadius="lg" bg="purple.500" color="white">
                             <Briefcase size={14} />
@@ -335,7 +345,7 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
                           size="md"
                         />
                       </Flex>
-                      <Flex align="center" justify="space-between" bg={useColorModeValue("gray.50", "whiteAlpha.50")} p={3} borderRadius="xl" borderWidth="1px" borderColor={cardBorder}>
+                      <Flex align="center" justify="space-between" bg={switchTileBg} p={3} borderRadius="xl" borderWidth="1px" borderColor={cardBorder}>
                         <HStack>
                           <Flex align="center" justify="center" w={8} h={8} borderRadius="lg" bg="green.500" color="white">
                             <Shield size={14} />
@@ -363,7 +373,7 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
                       onChange={(e) => handleChange(index, e)}
                       placeholder="Any medical conditions, allergies, or other notes"
                       variant="outline"
-                      _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px #3182ce" }}
+                      _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)" }}
                       borderRadius="xl"
                       size="lg"
                       fontSize="sm"

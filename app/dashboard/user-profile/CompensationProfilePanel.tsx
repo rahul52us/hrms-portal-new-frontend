@@ -11,6 +11,7 @@ import {
   AlertIcon,
   Badge,
   Box,
+  Flex,
   HStack,
   SimpleGrid,
   Stack,
@@ -79,30 +80,71 @@ function formatDate(value: string | null) {
 
 function ComponentsTable({ assignment }: { assignment: CompensationAssignment }) {
   const headingBg = useColorModeValue("gray.50", "whiteAlpha.50");
+  const borderColor = useColorModeValue("gray.200", "gray.700");
+  const cardBg = useColorModeValue("gray.50", "whiteAlpha.50");
+  const muted = useColorModeValue("gray.600", "gray.400");
+
   return (
-    <TableContainer>
-      <Table size="sm">
-        <Thead bg={headingBg}>
-          <Tr><Th>Component</Th><Th>Category</Th><Th isNumeric>Monthly</Th><Th isNumeric>Annual</Th></Tr>
-        </Thead>
-        <Tbody>
-          {assignment.components.map((component) => (
-            <Tr key={`${assignment.effectiveFrom}-${component.code}`}>
-              <Td>
-                <Text fontWeight="700">{component.name}</Text>
-                <HStack spacing={2} mt={1}>
-                  <Text fontSize="xs" color="gray.500">{component.code}</Text>
-                  {component.overridden ? <Badge colorScheme="blue">Employee value</Badge> : null}
-                </HStack>
-              </Td>
-              <Td textTransform="capitalize">{component.category.replace(/_/g, " ")}</Td>
-              <Td isNumeric>{formatMoney(component.monthlyAmountMinor, assignment)}</Td>
-              <Td isNumeric>{formatMoney(component.annualAmountMinor, assignment)}</Td>
-            </Tr>
-          ))}
-        </Tbody>
-      </Table>
-    </TableContainer>
+    <>
+      <Box display={{ base: "none", sm: "block" }}>
+        <TableContainer>
+          <Table size="sm">
+            <Thead bg={headingBg}>
+              <Tr><Th>Component</Th><Th>Category</Th><Th isNumeric>Monthly</Th><Th isNumeric>Annual</Th></Tr>
+            </Thead>
+            <Tbody>
+              {assignment.components.map((component) => (
+                <Tr key={`${assignment.effectiveFrom}-${component.code}`}>
+                  <Td>
+                    <Text fontWeight="700" textTransform="capitalize">{component.name}</Text>
+                    <HStack spacing={2} mt={1}>
+                      <Text fontSize="xs" color="gray.500">{component.code}</Text>
+                      {component.overridden ? <Badge colorScheme="blue">Employee value</Badge> : null}
+                    </HStack>
+                  </Td>
+                  <Td textTransform="capitalize">{component.category.replace(/_/g, " ")}</Td>
+                  <Td isNumeric>{formatMoney(component.monthlyAmountMinor, assignment)}</Td>
+                  <Td isNumeric>{formatMoney(component.annualAmountMinor, assignment)}</Td>
+                </Tr>
+              ))}
+            </Tbody>
+          </Table>
+        </TableContainer>
+      </Box>
+
+      <Stack spacing={2.5} display={{ base: "flex", sm: "none" }}>
+        {assignment.components.map((component) => (
+          <Box
+            key={`${assignment.effectiveFrom}-${component.code}-card`}
+            bg={cardBg}
+            borderWidth="1px"
+            borderColor={borderColor}
+            borderRadius="xl"
+            p={3}
+          >
+            <Flex justify="space-between" align="flex-start" gap={2} mb={2}>
+              <Box minW={0}>
+                <Text fontWeight="700" fontSize="sm" textTransform="capitalize">{component.name}</Text>
+                <Text fontSize="xs" color={muted} textTransform="capitalize">
+                  {component.code} • {component.category.replace(/_/g, " ")}
+                </Text>
+              </Box>
+              {component.overridden ? <Badge colorScheme="blue" flexShrink={0}>Employee value</Badge> : null}
+            </Flex>
+            <SimpleGrid columns={2} spacing={2}>
+              <Box>
+                <Text fontSize="10px" textTransform="uppercase" color={muted}>Monthly</Text>
+                <Text fontSize="sm" fontWeight="700">{formatMoney(component.monthlyAmountMinor, assignment)}</Text>
+              </Box>
+              <Box>
+                <Text fontSize="10px" textTransform="uppercase" color={muted}>Annual</Text>
+                <Text fontSize="sm" fontWeight="700">{formatMoney(component.annualAmountMinor, assignment)}</Text>
+              </Box>
+            </SimpleGrid>
+          </Box>
+        ))}
+      </Stack>
+    </>
   );
 }
 
@@ -149,7 +191,7 @@ export default function CompensationProfilePanel({ data, loading = false, error 
 
   return (
     <Stack spacing={5}>
-      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={{ base: 4, md: 6 }}>
+      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="2xl" p={{ base: 4, md: 6 }}>
         <Stack spacing={5}>
           <Box>
             <Text fontSize="lg" fontWeight="800">Current compensation</Text>
@@ -168,7 +210,7 @@ export default function CompensationProfilePanel({ data, loading = false, error 
       </Box>
 
       {data.visibility === "history" ? (
-        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={{ base: 4, md: 6 }}>
+        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="2xl" p={{ base: 4, md: 6 }}>
           <Text fontSize="lg" fontWeight="800">Compensation history</Text>
           <Text mt={1} mb={4} fontSize="sm" color={muted}>Previous effective packages only. Future and cancelled assignments are excluded.</Text>
           {data.history.length ? (

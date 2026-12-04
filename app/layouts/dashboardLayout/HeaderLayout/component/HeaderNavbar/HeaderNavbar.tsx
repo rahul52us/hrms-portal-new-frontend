@@ -1,6 +1,6 @@
 "use client"; // Add this for client-side component in Next.js
 
-import { Flex, IconButton, Tooltip, useColorMode, useColorModeValue, useMediaQuery, useTheme } from "@chakra-ui/react";
+import { Box, Flex, IconButton, Tooltip, useColorMode, useColorModeValue, useTheme } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import { usePathname, useRouter } from "next/navigation";
 import { FaBars, FaPalette } from "react-icons/fa";
@@ -23,7 +23,6 @@ const HeaderNavbar = observer(() => {
   const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
   const brandColor = brandScale[500] || "#6366f1";
   const isThemePage = pathname === "/dashboard/profile";
-  const [isLargerThan1020] = useMediaQuery("(min-width: 1280px)");
   const menuBtnBg = useColorModeValue("gray.100", "whiteAlpha.100");
   const menuBtnColor = useColorModeValue("gray.700", "gray.100");
   const menuBtnBorder = useColorModeValue("gray.200", "whiteAlpha.200");
@@ -80,37 +79,30 @@ const HeaderNavbar = observer(() => {
       gap={{ base: 1.5, sm: 2, md: 3 }}
       flexShrink={0}
     >
-      {isLargerThan1020 ? (
-        <>
-          {themeCustomizerButton}
-          <HeaderThemeSwitch />
-          <HeaderNotification />
-          <HeaderProfile />
-        </>
-      ) : (
-        <>
-          {themeCustomizerButton}
-          <HeaderThemeSwitch />
-          <HeaderNotification />
-          <IconButton
-            aria-label="Open navigation"
-            fontSize={{ base: "md", sm: "lg" }}
-            size="sm"
-            w={{ base: "34px", sm: "38px" }}
-            h={{ base: "34px", sm: "38px" }}
-            minW={{ base: "34px", sm: "38px" }}
-            bg={menuBtnBg}
-            color={menuBtnColor}
-            border="1px solid"
-            borderColor={menuBtnBorder}
-            _hover={{ color: menuBtnHoverColor, bg: menuBtnHoverBg }}
-            _active={{ bg: menuBtnActiveBg }}
-            onClick={() => setOpenMobileSideDrawer(true)}
-            borderRadius="full"
-            icon={<FaBars />}
-          />
-        </>
-      )}
+      {themeCustomizerButton}
+      <HeaderThemeSwitch />
+      <HeaderNotification />
+      <Box display={{ base: "none", xl: "flex" }} alignItems="center">
+        <HeaderProfile />
+      </Box>
+      <IconButton
+        display={{ base: "inline-flex", xl: "none" }}
+        aria-label="Open navigation"
+        fontSize={{ base: "md", sm: "lg" }}
+        size="sm"
+        w={{ base: "34px", sm: "38px" }}
+        h={{ base: "34px", sm: "38px" }}
+        minW={{ base: "34px", sm: "38px" }}
+        bg={menuBtnBg}
+        color={menuBtnColor}
+        border="1px solid"
+        borderColor={menuBtnBorder}
+        _hover={{ color: menuBtnHoverColor, bg: menuBtnHoverBg }}
+        _active={{ bg: menuBtnActiveBg }}
+        onClick={() => setOpenMobileSideDrawer(true)}
+        borderRadius="full"
+        icon={<FaBars />}
+      />
     </Flex>
   );
 });

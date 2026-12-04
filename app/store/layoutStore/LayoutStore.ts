@@ -64,7 +64,7 @@ class LayoutStore {
   };
 
   openDashSidebarFun = (status?: boolean) => {
-    this.isCallapse = status;
+    this.isCallapse = typeof status === "boolean" ? status : !this.isCallapse;
   };
 
   setOpenMobileSideDrawer = (status?: boolean) => {
