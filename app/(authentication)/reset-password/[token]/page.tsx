@@ -1,6 +1,16 @@
 "use client";
 
-import { AlertCircle, CheckCircle2, Loader2, Lock } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  ShieldCheck,
+} from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -16,6 +26,8 @@ export default function ResetPasswordPage() {
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorText, setErrorText] = useState("");
   const [successText, setSuccessText] = useState("");
@@ -54,76 +66,140 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <AuthLayout title="Reset Password" hideBrand>
-      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">
-          Password Reset
-        </p>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
-          Create a new password
-        </h1>
-        <p className="mt-3 text-sm leading-6 text-slate-600">
-          Choose a secure password for your HRMS account.
-        </p>
-
+    <AuthLayout
+      title="Create a new password"
+      subtitle="Choose a secure password for your HRMS account to restore access."
+      showShowcase
+    >
+      <div className="w-full">
         {errorText && (
-          <div className="mt-5 flex gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-700">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{errorText}</span>
+          <div
+            role="alert"
+            className="mb-5 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50/95 px-4 py-3 text-sm font-medium text-red-700 shadow-sm"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+            <span className="leading-snug">{errorText}</span>
           </div>
         )}
 
         {successText && (
-          <div className="mt-5 flex gap-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-700">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{successText}</span>
+          <div
+            role="status"
+            className="mb-5 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/95 px-4 py-3 text-sm font-medium text-emerald-700 shadow-sm"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+            <span className="leading-snug">{successText}</span>
           </div>
         )}
 
-        <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
-          <label className="block">
-            <span className="text-sm font-semibold text-slate-700">New Password</span>
-            <div className="mt-2 flex items-center rounded-md border border-slate-200 bg-white px-3 focus-within:border-slate-400">
-              <Lock className="h-4 w-4 text-slate-400" />
+        <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+          <div>
+            <label
+              htmlFor="reset-password"
+              className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600"
+            >
+              New Password
+            </label>
+            <div className="relative flex h-12 items-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/80 transition-all hover:border-slate-300 focus-within:border-indigo-600 focus-within:bg-white focus-within:ring-4 focus-within:ring-indigo-500/12">
+              <div className="flex h-full w-11 shrink-0 items-center justify-center text-slate-400">
+                <Lock className="h-[18px] w-[18px]" />
+              </div>
               <input
+                id="reset-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="w-full border-0 bg-transparent px-3 py-3 text-sm text-slate-950 outline-none placeholder:text-slate-400"
+                className="h-full w-full min-w-0 border-0 bg-transparent pr-12 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400"
                 placeholder="Enter new password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
               />
+              <button
+                type="button"
+                aria-label={showPassword ? "Hide new password" : "Show new password"}
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl border-0 bg-transparent text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
+                tabIndex={-1}
+              >
+                {showPassword ? (
+                  <EyeOff className="h-[18px] w-[18px]" />
+                ) : (
+                  <Eye className="h-[18px] w-[18px]" />
+                )}
+              </button>
             </div>
-          </label>
+          </div>
 
-          <label className="block">
-            <span className="text-sm font-semibold text-slate-700">Confirm Password</span>
-            <div className="mt-2 flex items-center rounded-md border border-slate-200 bg-white px-3 focus-within:border-slate-400">
-              <Lock className="h-4 w-4 text-slate-400" />
+          <div>
+            <label
+              htmlFor="reset-confirm-password"
+              className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600"
+            >
+              Confirm Password
+            </label>
+            <div className="relative flex h-12 items-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/80 transition-all hover:border-slate-300 focus-within:border-indigo-600 focus-within:bg-white focus-within:ring-4 focus-within:ring-indigo-500/12">
+              <div className="flex h-full w-11 shrink-0 items-center justify-center text-slate-400">
+                <Lock className="h-[18px] w-[18px]" />
+              </div>
               <input
+                id="reset-confirm-password"
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
-                className="w-full border-0 bg-transparent px-3 py-3 text-sm text-slate-950 outline-none placeholder:text-slate-400"
+                className="h-full w-full min-w-0 border-0 bg-transparent pr-12 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400"
                 placeholder="Confirm new password"
-                type="password"
+                type={showConfirmPassword ? "text" : "password"}
                 autoComplete="new-password"
               />
+              <button
+                type="button"
+                aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+                className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl border-0 bg-transparent text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
+                tabIndex={-1}
+              >
+                {showConfirmPassword ? (
+                  <EyeOff className="h-[18px] w-[18px]" />
+                ) : (
+                  <Eye className="h-[18px] w-[18px]" />
+                )}
+              </button>
             </div>
-          </label>
+          </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-md bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="group mt-2 flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl border-0 bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-5 text-sm font-bold text-white shadow-[0_12px_28px_-8px_rgba(79,70,229,0.55)] transition-all hover:from-blue-700 hover:via-indigo-700 hover:to-violet-700 hover:shadow-[0_16px_32px_-8px_rgba(79,70,229,0.65)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
           >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Reset Password
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                <span>Resetting password...</span>
+              </>
+            ) : (
+              <>
+                <span>Reset Password</span>
+                <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+              </>
+            )}
           </button>
         </form>
 
-        <Link href="/login" className="mt-6 block text-center text-sm font-semibold text-slate-600 hover:text-slate-950">
-          Back to login
-        </Link>
+        <div className="mt-7 space-y-3 border-t border-slate-100 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span>Remembered your password?</span>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1 font-semibold text-indigo-600 transition hover:text-indigo-700 hover:underline"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to login</span>
+            </Link>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
+            <span>Protected by role-based workspace authentication</span>
+          </div>
+        </div>
       </div>
     </AuthLayout>
   );

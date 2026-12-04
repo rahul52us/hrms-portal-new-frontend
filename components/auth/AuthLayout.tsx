@@ -7,7 +7,7 @@ export function AuthLayout({
   eyebrow = "HRMS Portal",
   title = "Welcome Back",
   subtitle = "Sign in to manage companies, employees, attendance, leave, and payroll operations.",
-  showShowcase = false,
+  showShowcase = true,
 }: {
   children: React.ReactNode;
   eyebrow?: string;
