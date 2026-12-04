@@ -49,10 +49,10 @@ const HeaderNavbar = observer(() => {
         icon={<FaPalette />}
         onClick={() => router.push("/dashboard/profile")}
         aria-label="Open theme customization"
-        fontSize="md"
-        w="38px"
-        h="38px"
-        minW="38px"
+        fontSize={{ base: "sm", sm: "md" }}
+        w={{ base: "34px", sm: "38px" }}
+        h={{ base: "34px", sm: "38px" }}
+        minW={{ base: "34px", sm: "38px" }}
         borderRadius="full"
         bg={themeBtnBg}
         color={isThemePage ? brandColor : isDark ? "gray.100" : brandColor}
@@ -77,7 +77,7 @@ const HeaderNavbar = observer(() => {
       justifyContent="flex-end"
       alignItems="center"
       width="auto"
-      gap={{ base: 2, md: 3 }}
+      gap={{ base: 1.5, sm: 2, md: 3 }}
       flexShrink={0}
     >
       {isLargerThan1020 ? (
@@ -94,10 +94,11 @@ const HeaderNavbar = observer(() => {
           <HeaderNotification />
           <IconButton
             aria-label="Open navigation"
-            fontSize="lg"
+            fontSize={{ base: "md", sm: "lg" }}
             size="sm"
-            w="38px"
-            h="38px"
+            w={{ base: "34px", sm: "38px" }}
+            h={{ base: "34px", sm: "38px" }}
+            minW={{ base: "34px", sm: "38px" }}
             bg={menuBtnBg}
             color={menuBtnColor}
             border="1px solid"

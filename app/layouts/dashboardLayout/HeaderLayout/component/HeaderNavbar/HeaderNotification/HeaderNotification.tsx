@@ -141,10 +141,10 @@ const NotificationComponent = observer(() => {
           color={bellColor}
           border="1px solid"
           borderColor={bellBorder}
-          fontSize="xl"
-          w="38px"
-          h="38px"
-          minW="38px"
+          fontSize={{ base: "lg", sm: "xl" }}
+          w={{ base: "34px", sm: "38px" }}
+          h={{ base: "34px", sm: "38px" }}
+          minW={{ base: "34px", sm: "38px" }}
           _hover={{ bg: bellHoverBg, color: bellHoverColor, transform: "scale(1.04)" }}
           _active={{ transform: "scale(0.97)" }}
           transition="all 0.2s ease"

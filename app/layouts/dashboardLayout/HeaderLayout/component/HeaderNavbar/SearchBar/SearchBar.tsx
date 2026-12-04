@@ -34,6 +34,8 @@ const flattenSidebarItems = (items: any[]): any[] =>
 
 const SearchBar = observer(() => {
   const isCompact = useBreakpointValue({ base: true, md: false }) ?? false;
+  const searchPlaceholder =
+    useBreakpointValue({ base: "Search...", sm: "Search pages..." }) ?? "Search pages...";
   const [searchQuery, setSearchQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
@@ -122,11 +124,11 @@ const SearchBar = observer(() => {
       ref={dropdownRef}
     >
       <InputGroup size="md">
-        <InputLeftElement h={{ base: "38px", md: "40px" }} pointerEvents="none">
+        <InputLeftElement h={{ base: "36px", sm: "38px", md: "40px" }} w={{ base: 8, md: 10 }} pointerEvents="none">
           <Icon as={FiSearch} color={iconColor} boxSize={isCompact ? 3.5 : 4} />
         </InputLeftElement>
         <Input
-          placeholder={isCompact ? "Search pages..." : "Search pages..."}
+          placeholder={searchPlaceholder}
           bg={inputBg}
           border="1px solid"
           borderColor={inputBorder}
@@ -137,10 +139,10 @@ const SearchBar = observer(() => {
             boxShadow: `0 0 0 3px ${focusGlowColor}`,
           }}
           borderRadius="full"
-          h={{ base: "38px", md: "40px" }}
-          pl={{ base: 9, md: 10 }}
-          pr={trimmedQuery ? 9 : 4}
-          fontSize="sm"
+          h={{ base: "36px", sm: "38px", md: "40px" }}
+          pl={{ base: 8, md: 10 }}
+          pr={trimmedQuery ? 8 : 3}
+          fontSize={{ base: "xs", sm: "sm" }}
           fontWeight="500"
           transition="all 0.2s ease"
           value={searchQuery}
@@ -154,7 +156,7 @@ const SearchBar = observer(() => {
           }}
         />
         {trimmedQuery ? (
-          <InputRightElement h={{ base: "38px", md: "40px" }}>
+          <InputRightElement h={{ base: "36px", sm: "38px", md: "40px" }}>
             <IconButton
               aria-label="Clear search"
               icon={<FiX size={14} />}

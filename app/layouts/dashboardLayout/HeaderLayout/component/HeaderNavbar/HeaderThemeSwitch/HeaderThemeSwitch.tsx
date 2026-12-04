@@ -39,15 +39,15 @@ const HeaderThemeSwitch = () => {
         icon={<BiMoon />}
         onClick={toggleMode}
         aria-label="Toggle theme"
-        fontSize="xl"
+        fontSize={{ base: "lg", sm: "xl" }}
         color={btnColor}
         bg={btnBg}
         border="1px solid"
         borderColor={btnBorder}
         borderRadius="full"
-        w="38px"
-        h="38px"
-        minW="38px"
+        w={{ base: "34px", sm: "38px" }}
+        h={{ base: "34px", sm: "38px" }}
+        minW={{ base: "34px", sm: "38px" }}
         _hover={{ 
           bg: btnHoverBg, 
           transform: "scale(1.04)" 
@@ -66,15 +66,15 @@ const HeaderThemeSwitch = () => {
       icon={isDarkMode ? <BiSun /> : <BiMoon />}
       onClick={toggleMode}
       aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
-      fontSize="xl"
+      fontSize={{ base: "lg", sm: "xl" }}
       color={btnColor}
       bg={btnBg}
       border="1px solid"
       borderColor={btnBorder}
       borderRadius="full"
-      w="38px"
-      h="38px"
-      minW="38px"
+      w={{ base: "34px", sm: "38px" }}
+      h={{ base: "34px", sm: "38px" }}
+      minW={{ base: "34px", sm: "38px" }}
       _hover={{ 
         bg: btnHoverBg, 
         transform: "scale(1.04)" 
