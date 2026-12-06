@@ -239,3 +239,44 @@
     linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
   background-size: 40px 40px;
 }
+
+@media (min-width: 1024px) and (max-height: 760px) {
+  .auth-stage-panel {
+    padding-top: 1.15rem !important;
+    padding-bottom: 1.15rem !important;
+    gap: 0.75rem !important;
+  }
+
+  .auth-hero-title {
+    font-size: 1.65rem !important;
+    line-height: 1.12 !important;
+  }
+
+  .auth-hero-subtitle {
+    margin-top: 0.45rem !important;
+    font-size: 0.8125rem !important;
+    line-height: 1.45 !important;
+  }
+
+  .auth-hero-showcase {
+    margin-top: 0.85rem !important;
+  }
+
+  .auth-hero-card {
+    padding: 0.875rem 1.125rem !important;
+  }
+
+  .auth-hero-pipeline {
+    margin-top: 0.5rem !important;
+    padding-top: 0.45rem !important;
+    padding-bottom: 0.45rem !important;
+  }
+
+  .auth-hero-svg {
+    height: 76px !important;
+  }
+
+  .auth-hero-pillars {
+    margin-top: 0.5rem !important;
+  }
+}

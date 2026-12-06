@@ -8,10 +8,11 @@ import theme from "../../../theme/theme";
 
 const ColorPickerComponent = observer(() => {
   const {
-    themeStore: { setThemeConfig },
+    themeStore: { themeConfig, setThemeConfig },
   } = stores;
   const { isOpen, onOpen, onClose } = useDisclosure();
-  const [color, setColor] = useState("#000000");
+  const currentPrimary = themeConfig?.colors?.custom?.light?.primary || "#1E90FF";
+  const [color, setColor] = useState(currentPrimary);
 
   const handleColorChange = (newColor: ColorResult) => {
     setColor(newColor.hex);
@@ -35,9 +36,10 @@ const ColorPickerComponent = observer(() => {
     <>
       <Button
         onClick={isOpen ? onClose : onOpen}
-        colorScheme="teal"
+        colorScheme="brand"
         size="sm"
-        fontWeight="normal"
+        borderRadius="xl"
+        fontWeight="600"
       >
         Custom Color
       </Button>

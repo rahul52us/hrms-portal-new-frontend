@@ -21,7 +21,7 @@ export function AuthLayout({
     <main className="min-h-[100dvh] w-full overflow-x-hidden bg-slate-50 text-slate-900 lg:h-[100dvh] lg:overflow-hidden">
       <div className="grid min-h-[100dvh] w-full grid-cols-1 lg:h-full lg:grid-cols-12">
         {/* Left Architectural Command Stage (Desktop & Laptop) */}
-        <section className="relative hidden overflow-hidden bg-[#060A1B] px-10 py-8 text-white lg:col-span-6 lg:flex lg:flex-col lg:justify-between xl:col-span-7 xl:px-14 xl:py-10">
+        <section className="auth-stage-panel relative hidden overflow-hidden bg-[#060A1B] px-10 py-5 text-white lg:col-span-6 lg:flex lg:h-full lg:flex-col lg:justify-between lg:gap-4 xl:col-span-7 xl:px-16 xl:py-8 xl:gap-6">
           {/* Deep cosmic aurora & subtle architectural grid */}
           <div
             className="pointer-events-none absolute inset-0"
@@ -74,7 +74,7 @@ export function AuthLayout({
           </svg>
 
           {/* Top Brand Header */}
-          <div className="relative z-10 flex items-center justify-between gap-4 pr-12">
+          <div className="relative z-10 flex w-full max-w-[540px] items-center justify-between gap-4 pr-4">
             <div className="flex items-center gap-3.5">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/95 p-1.5 shadow-[0_0_28px_rgba(99,102,241,0.45)]">
                 <img
@@ -99,21 +99,21 @@ export function AuthLayout({
             </div>
           </div>
 
-          {/* Center Hero + Creative Glassmorphic Workspace Preview */}
-          <div className="relative z-10 my-auto max-w-2xl pr-12 xl:pr-16">
-            <p className="auth-fade-up mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-cyan-200">
+          {/* Center Hero + Clean Left-Aligned Showcase */}
+          <div className="relative z-10 my-auto w-full max-w-[540px] pr-4 text-left">
+            <p className="auth-fade-up mb-2.5 inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-cyan-200 xl:mb-3">
               <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
               <span>Workforce &amp; Tenant Operations</span>
             </p>
 
-            <h1 className="auth-fade-up auth-delay-1 text-3xl font-black leading-[1.12] tracking-tight text-white xl:text-[2.45rem]">
+            <h1 className="auth-fade-up auth-delay-1 auth-hero-title text-[1.68rem] font-black leading-[1.14] tracking-tight text-white xl:text-[2.15rem]">
               Orchestrate HR, companies &amp; governance{" "}
               <span className="bg-gradient-to-r from-cyan-300 via-blue-300 to-violet-300 bg-clip-text text-transparent">
                 with total clarity.
               </span>
             </h1>
 
-            <p className="auth-fade-up auth-delay-1 mt-3.5 max-w-xl text-sm leading-relaxed text-slate-300/90 xl:mt-4 xl:text-[15px]">
+            <p className="auth-fade-up auth-delay-1 auth-hero-subtitle mt-2 max-w-[510px] text-[13px] leading-relaxed text-slate-300/90 xl:mt-3 xl:text-[15px]">
               One intelligent portal for multi-company workspaces, granular role permissions, employee directories, and targeted communications.
             </p>
 
@@ -161,24 +161,24 @@ export function AuthLayout({
           </div>
 
           {/* Bottom Strip */}
-          <div className="relative z-10 flex flex-wrap items-center gap-5 pr-12 text-xs font-medium text-slate-300/75">
-            <span>Role-based access control</span>
-            <span className="h-1 w-1 rounded-full bg-slate-400/50" />
-            <span>Multi-company isolation</span>
-            <span className="h-1 w-1 rounded-full bg-slate-400/50" />
-            <span>Encrypted workspace sessions</span>
+          <div className="relative z-10 flex w-full max-w-[620px] flex-wrap items-center gap-3 pr-4 text-[11px] font-medium text-slate-300/75 lg:flex-nowrap">
+            <span className="whitespace-nowrap">Role-based access control</span>
+            <span className="h-1 w-1 shrink-0 rounded-full bg-slate-400/50" />
+            <span className="whitespace-nowrap">Multi-company isolation</span>
+            <span className="h-1 w-1 shrink-0 rounded-full bg-slate-400/50" />
+            <span className="whitespace-nowrap">Encrypted workspace sessions</span>
           </div>
         </section>
 
         {/* Right Form Canvas */}
-        <section className="relative flex min-h-[100dvh] flex-col bg-white lg:col-span-6 lg:min-h-0 lg:overflow-y-auto xl:col-span-5">
+        <section className="relative flex min-h-[100dvh] flex-col bg-white lg:col-span-6 lg:h-full lg:min-h-0 lg:overflow-y-auto xl:col-span-5">
           {/* Subtle light ambient mesh */}
           <div className="pointer-events-none absolute right-0 top-0 hidden h-80 w-80 rounded-full bg-indigo-100/55 blur-[100px] lg:block" />
           <div className="pointer-events-none absolute bottom-0 left-6 hidden h-64 w-64 rounded-full bg-sky-100/50 blur-[90px] lg:block" />
 
           {/* Mobile & Tablet Seamless Wave Header Banner */}
           <div
-            className="relative overflow-hidden px-5 pb-10 pt-6 text-white lg:hidden"
+            className="relative overflow-hidden px-5 pb-8 pt-5 text-white lg:hidden"
             style={{
               background:
                 "linear-gradient(135deg, #060918 0%, #11183C 58%, #2A216D 100%)",
@@ -221,9 +221,9 @@ export function AuthLayout({
           </div>
 
           {/* Centered Form Container */}
-          <div className="relative z-10 flex flex-1 flex-col justify-start px-5 py-6 sm:justify-center sm:px-10 sm:py-8 lg:px-12 xl:px-14">
+          <div className="relative z-10 flex flex-1 flex-col justify-start px-5 py-5 sm:justify-center sm:px-10 sm:py-6 lg:px-12 xl:px-14">
             <div className="mx-auto w-full max-w-[420px]">
-              <div className="mb-7">
+              <div className="mb-5 xl:mb-6">
                 <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-indigo-50/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-700">
                   <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
                   <span>Workspace Access</span>

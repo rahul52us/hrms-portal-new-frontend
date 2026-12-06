@@ -1,11 +1,10 @@
 "use client";
 
 import { observer } from "mobx-react-lite";
-import { ChakraProvider, ColorModeScript, CSSVars, ThemeProvider, useColorMode } from "@chakra-ui/react";
+import { ChakraProvider, ColorModeScript } from "@chakra-ui/react";
 import {
   buildAppTheme,
   lato,
-  resolveModuleColorEntry,
   shouldUseCompanyDashboardBranding,
 } from "./theme/theme";
 import "./globals.css";
@@ -78,36 +77,32 @@ const RootLayout = observer(({ children }: { children: React.ReactNode }) => {
   const isDashboardPath = pathname?.startsWith("/dashboard") || pathname?.startsWith("/employee");
   const isLearnerThemeEnabled = !isDashboardPath;
   const isDashboardThemeEnabled = isDashboardPath && shouldUseCompanyDashboardBranding(user);
-  const isSuperadmin = String(user?.role || "").trim().toLowerCase() === "superadmin";
   const themeConfigSnapshot = isLearnerThemeEnabled
     ? "{}"
     : JSON.stringify(themeConfig || {});
-
   const isCreatedByAdmin = Boolean(user?.createdBy);
   const activeLearnerPrimaryColor = isCreatedByAdmin ? user?.companyDetails?.primaryThemeColor : undefined;
-  const moduleEntry = useMemo(
-    () =>
-      isDashboardPath
-        ? resolveModuleColorEntry(pathname, themeConfig?.sidebarColors, isSuperadmin)
-        : null,
-    [isDashboardPath, isSuperadmin, pathname, themeConfig?.sidebarColors]
-  );
+  const customPrimaryColor = String(themeConfig?.colors?.custom?.light?.primary || "").trim();
+  const hasExplicitCustomColor = Boolean(customPrimaryColor) && customPrimaryColor.toUpperCase() !== "#1E90FF";
+  const applyCustomGlobalTheme =
+    isDashboardPath && Boolean(customPrimaryColor) && (!isDashboardThemeEnabled || hasExplicitCustomColor);
 
   const activeTheme = useMemo(
     () =>
       buildAppTheme({
         enableLearnerBranding: isLearnerThemeEnabled,
         enableDashboardBranding: isDashboardThemeEnabled,
-        enableModuleBranding: Boolean(moduleEntry?.color),
+        enableCustomThemeBranding: applyCustomGlobalTheme,
         learnerPrimaryColor: activeLearnerPrimaryColor,
         dashboardPrimaryColor: user?.companyDetails?.primaryThemeColor,
-        modulePrimaryColor: moduleEntry?.color?.light,
+        customPrimaryColor,
         themeConfig: isLearnerThemeEnabled ? {} : JSON.parse(themeConfigSnapshot),
       }),
     [
       isLearnerThemeEnabled,
       isDashboardThemeEnabled,
-      moduleEntry,
+      applyCustomGlobalTheme,
+      customPrimaryColor,
       themeConfigSnapshot,
       activeLearnerPrimaryColor,
       user?.companyDetails?.primaryThemeColor,
@@ -130,60 +125,15 @@ const RootLayout = observer(({ children }: { children: React.ReactNode }) => {
       <body className={`${lato.className} ${montserrat.className}`}>
         <EmotionRegistry>
         <ChakraProvider theme={activeTheme}>
-          <ModuleThemeBridge
-            isDashboardPath={Boolean(isDashboardPath)}
-            moduleEntry={moduleEntry}
-            themeConfigSnapshot={themeConfigSnapshot}
-          >
-            <Notification />
-            <Suspense fallback={null}>
-              <LayoutComponent>{children}</LayoutComponent>
-            </Suspense>
-          </ModuleThemeBridge>
+          <Notification />
+          <Suspense fallback={null}>
+            <LayoutComponent>{children}</LayoutComponent>
+          </Suspense>
         </ChakraProvider>
         </EmotionRegistry>
       </body>
     </html>
   );
 });
-
-const ModuleThemeBridge = ({
-  isDashboardPath,
-  moduleEntry,
-  themeConfigSnapshot,
-  children,
-}: {
-  isDashboardPath: boolean;
-  moduleEntry: { name: string; color: { light: string; dark: string } } | null;
-  themeConfigSnapshot: string;
-  children: React.ReactNode;
-}) => {
-  const { colorMode } = useColorMode();
-  const activeHex = moduleEntry
-    ? colorMode === "dark"
-      ? moduleEntry.color.dark || moduleEntry.color.light
-      : moduleEntry.color.light || moduleEntry.color.dark
-    : undefined;
-
-  const moduleTheme = useMemo(() => {
-    if (!isDashboardPath || !activeHex) return null;
-    return buildAppTheme({
-      enableModuleBranding: true,
-      modulePrimaryColor: activeHex,
-      themeConfig: JSON.parse(themeConfigSnapshot || "{}"),
-    });
-  }, [activeHex, isDashboardPath, themeConfigSnapshot]);
-
-  if (!moduleTheme) {
-    return <>{children}</>;
-  }
-
-  return (
-    <ThemeProvider theme={moduleTheme}>
-      <CSSVars />
-      {children}
-    </ThemeProvider>
-  );
-};
 
 export default RootLayout;

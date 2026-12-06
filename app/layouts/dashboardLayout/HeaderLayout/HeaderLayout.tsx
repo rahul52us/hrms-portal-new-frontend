@@ -29,7 +29,7 @@ const HeaderLayout = observer(() => {
       py={{ base: 2, md: 3 }}
       gap={{ base: 3, md: 4 }}
       bg={isDark
-        ? "#111827"
+        ? "#0F1722"
         : "#ffffff"
       }
       borderBottom={isDark ? "1px solid rgba(255, 255, 255, 0.08)" : "1px solid rgba(226, 232, 240, 0.8)"}

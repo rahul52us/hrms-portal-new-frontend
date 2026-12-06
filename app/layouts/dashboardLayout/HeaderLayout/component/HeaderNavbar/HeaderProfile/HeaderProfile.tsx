@@ -1,146 +1,396 @@
 "use client";
 
 import {
+  Box,
   Button,
+  Divider,
+  Flex,
+  Icon,
+  IconButton,
   Menu,
   MenuButton,
-  MenuList,
   MenuItem,
-  IconButton,
-  Divider,
-  Box,
+  MenuList,
+  Portal,
+  SimpleGrid,
   Text,
   VStack,
-  Icon,
-  Portal,
-  useDisclosure,
-  useColorModeValue,
   useColorMode,
-  Flex,
+  useColorModeValue,
+  useDisclosure,
 } from "@chakra-ui/react";
 import { PrivateAvatar as Avatar } from "@/app/component/common/PrivateImage";
 import { observer } from "mobx-react-lite";
 import {
-  FaCog,
+  FaCheck,
+  FaHome,
+  FaKey,
   FaPalette,
   FaSignOutAlt,
   FaUser,
-  FaKey,
-  FaHome,
 } from "react-icons/fa";
+import { FiGrid, FiLock, FiMoon, FiSun } from "react-icons/fi";
 import stores from "../../../../../../store/stores";
 import { authentication } from "../../../../../../config/utils/routes";
 import { formatRoleLabel, getDefaultAuthenticatedRoute } from "../../../../../../config/utils/roleAccess";
-import { useRouter, usePathname } from "next/navigation";
+import { THEME_COLOR_SWATCHES } from "../../../../../../theme/theme";
+import { useRouter } from "next/navigation";
 import ProfileDetailsModal from "../../../../../../component/ProfileSettings/component/ProfileDetailsModal/ProfileDetailsModal";
 
 const HeaderProfile = observer(() => {
   const { auth: { doLogout } } = stores;
-  const pathname = usePathname();
   const router = useRouter();
   const {
     auth: { user },
-    themeStore: { setOpenThemeDrawer },
+    themeStore: { themeConfig, setThemeConfig, setOpenThemeDrawer },
   } = stores;
-  const { isOpen:profileIsOpen, onOpen:profileOnOpen, onClose:profileOnClose } = useDisclosure();
-  const { colorMode } = useColorMode();
+  const {
+    isOpen: isMenuOpen,
+    onOpen: onMenuOpen,
+    onClose: onMenuClose,
+  } = useDisclosure();
+  const { isOpen: profileIsOpen, onClose: profileOnClose } = useDisclosure();
+  const { colorMode, toggleColorMode } = useColorMode();
+  const isDark = colorMode === "dark";
   const homeRoute = getDefaultAuthenticatedRoute(user);
+  const isSuperadmin = String(user?.role || "").trim().toLowerCase() === "superadmin";
+
+  const activeThemeHex = String(
+    themeConfig?.colors?.custom?.light?.primary || "#1E90FF"
+  ).toUpperCase();
+
+  const menuBg = useColorModeValue("white", "#161B26");
+  const menuBorder = useColorModeValue("gray.200", "whiteAlpha.150");
+  const headerSurface = useColorModeValue("gray.50", "whiteAlpha.50");
+  const headingColor = useColorModeValue("gray.900", "white");
+  const mutedColor = useColorModeValue("gray.500", "gray.400");
+  const tileBg = useColorModeValue("gray.50", "whiteAlpha.100");
+  const tileHoverBg = useColorModeValue("gray.100", "whiteAlpha.200");
+  const tileBorder = useColorModeValue("gray.200", "whiteAlpha.150");
+  const roleBadgeBg = useColorModeValue("brand.50", "whiteAlpha.150");
+  const roleBadgeColor = useColorModeValue("brand.700", "gray.200");
+  const hoverMenuBg = useColorModeValue("gray.100", "whiteAlpha.100");
 
   return user ? (
     <>
-      <Menu closeOnSelect={true} placement="bottom-end">
+      <Menu isOpen={isMenuOpen} onOpen={onMenuOpen} onClose={onMenuClose} closeOnSelect={true} placement="bottom-end">
         <MenuButton
           as={Button}
           aria-label="User Menu"
           variant="ghost"
           h="auto"
           minW={0}
-          px={2}
-          py={1.5}
-          borderRadius="md"
-          bg={useColorModeValue("blackAlpha.50", "whiteAlpha.100")}
-          _hover={{
-            bg: useColorModeValue("blackAlpha.100", "whiteAlpha.200"),
-          }}
-          _active={{
-            bg: useColorModeValue("blackAlpha.200", "whiteAlpha.300"),
-          }}
-          transition="background 0.2s ease"
+          p={0.5}
+          borderRadius="full"
+          bg="transparent"
+          _hover={{ transform: "scale(1.04)", boxShadow: "0 0 0 2px var(--chakra-colors-brand-400)" }}
+          _active={{ transform: "scale(0.98)" }}
+          transition="all 0.2s ease"
         >
-          <Flex align="center" gap={2.5} minW={0}>
-            <Avatar
-              src={user?.pic?.url || undefined}
-              size="sm"
-              w="32px"
-              h="32px"
-              borderRadius="full"
-              name={user?.name}
-              bg="brand.500"
-              color="white"
-              fontWeight="bold"
-            />
-            <Box textAlign="left" minW={0} maxW="160px">
-              <Text fontSize="sm" fontWeight="700" lineHeight="short" noOfLines={1}>
-                {user?.name || user?.username}
-              </Text>
-              <Text
-                mt={0.5}
-                fontSize="xs"
-                fontWeight="500"
-                lineHeight="short"
-                color={colorMode === "light" ? "gray.500" : "gray.400"}
-                noOfLines={1}
-              >
-                {formatRoleLabel(user?.role)}
-              </Text>
-            </Box>
-          </Flex>
+          <Avatar
+            src={user?.pic?.url || undefined}
+            size="sm"
+            w={{ base: "34px", sm: "38px" }}
+            h={{ base: "34px", sm: "38px" }}
+            borderRadius="full"
+            name={user?.name || user?.username}
+            bg="brand.500"
+            color="white"
+            fontWeight="bold"
+          />
         </MenuButton>
         <Portal>
-          <MenuList borderRadius="2xl" p={0} overflow="hidden" border="1px solid" borderColor={colorMode === 'light' ? 'gray.100' : 'whiteAlpha.100'} boxShadow={colorMode === 'light' ? '0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.01)' : '0 10px 25px -5px rgba(0,0,0,0.5)'} bg={colorMode === 'light' ? 'white' : 'gray.900'} minWidth="240px" zIndex={9999}>
-            <Box px={4} py={3.5} borderBottom="1px solid" borderColor={colorMode === 'light' ? 'gray.100' : 'whiteAlpha.100'} bg={colorMode === 'light' ? 'gray.50' : 'whiteAlpha.50'}>
-              <Text fontWeight="800" fontSize="15px" color={colorMode === 'light' ? 'gray.900' : 'white'} noOfLines={1}>{user?.name}</Text>
-              <Text fontSize="13px" fontWeight="500" color={colorMode === 'light' ? 'gray.500' : 'gray.400'} noOfLines={1}>{formatRoleLabel(user?.role)}</Text>
+          <MenuList
+            w="296px"
+            borderRadius="2xl"
+            p={4}
+            border="1px solid"
+            borderColor={menuBorder}
+            boxShadow={
+              isDark
+                ? "0 20px 50px rgba(0,0,0,0.65)"
+                : "0 16px 40px -8px rgba(15,23,42,0.16)"
+            }
+            bg={menuBg}
+            zIndex={1300}
+          >
+            {/* User Identity Header */}
+            <Flex align="center" gap={3} pb={3.5} borderBottomWidth="1px" borderColor={menuBorder}>
+              <Avatar
+                src={user?.pic?.url || undefined}
+                size="md"
+                w="42px"
+                h="42px"
+                borderRadius="full"
+                name={user?.name || user?.username}
+                bg="brand.500"
+                color="white"
+                fontWeight="bold"
+                flexShrink={0}
+              />
+              <Box minW={0} flex={1}>
+                <Text fontWeight="700" fontSize="sm" color={headingColor} noOfLines={1}>
+                  {user?.name || user?.username}
+                </Text>
+                <Box
+                  display="inline-block"
+                  mt={1}
+                  px={2}
+                  py={0.5}
+                  borderRadius="md"
+                  bg={roleBadgeBg}
+                  color={roleBadgeColor}
+                  fontSize="10px"
+                  fontWeight="700"
+                  letterSpacing="0.06em"
+                  textTransform="uppercase"
+                >
+                  {formatRoleLabel(user?.role)}
+                </Box>
+              </Box>
+            </Flex>
+
+            {/* 3 Quick Navigation Tiles */}
+            <SimpleGrid columns={3} spacing={2} mt={3.5}>
+              <MenuItem
+                as="button"
+                type="button"
+                display="flex"
+                flexDirection="column"
+                alignItems="center"
+                justifyContent="center"
+                gap={1.5}
+                py={2.5}
+                px={2}
+                borderRadius="xl"
+                bg={tileBg}
+                borderWidth="1px"
+                borderColor={tileBorder}
+                _hover={{ bg: tileHoverBg }}
+                _focus={{ bg: tileHoverBg }}
+                onClick={() => router.push(homeRoute)}
+              >
+                <Flex
+                  w="28px"
+                  h="28px"
+                  borderRadius="lg"
+                  bg="rgba(59, 130, 246, 0.16)"
+                  color="blue.400"
+                  align="center"
+                  justify="center"
+                >
+                  <Icon as={FaHome} boxSize={3.5} />
+                </Flex>
+                <Text fontSize="11px" fontWeight="600" color={headingColor}>
+                  Home
+                </Text>
+              </MenuItem>
+
+              <MenuItem
+                as="button"
+                type="button"
+                display="flex"
+                flexDirection="column"
+                alignItems="center"
+                justifyContent="center"
+                gap={1.5}
+                py={2.5}
+                px={2}
+                borderRadius="xl"
+                bg={tileBg}
+                borderWidth="1px"
+                borderColor={tileBorder}
+                _hover={{ bg: tileHoverBg }}
+                _focus={{ bg: tileHoverBg }}
+                onClick={() => router.push(isSuperadmin ? "/dashboard/companies" : homeRoute)}
+              >
+                <Flex
+                  w="28px"
+                  h="28px"
+                  borderRadius="lg"
+                  bg="rgba(139, 92, 246, 0.16)"
+                  color="purple.400"
+                  align="center"
+                  justify="center"
+                >
+                  <Icon as={FiGrid} boxSize={3.5} />
+                </Flex>
+                <Text fontSize="11px" fontWeight="600" color={headingColor}>
+                  Dashboard
+                </Text>
+              </MenuItem>
+
+              <MenuItem
+                as="button"
+                type="button"
+                display="flex"
+                flexDirection="column"
+                alignItems="center"
+                justifyContent="center"
+                gap={1.5}
+                py={2.5}
+                px={2}
+                borderRadius="xl"
+                bg={tileBg}
+                borderWidth="1px"
+                borderColor={tileBorder}
+                _hover={{ bg: tileHoverBg }}
+                _focus={{ bg: tileHoverBg }}
+                onClick={() => router.push("/dashboard/user-profile")}
+              >
+                <Flex
+                  w="28px"
+                  h="28px"
+                  borderRadius="lg"
+                  bg="rgba(245, 158, 11, 0.16)"
+                  color="orange.400"
+                  align="center"
+                  justify="center"
+                >
+                  <Icon as={FiLock} boxSize={3.5} />
+                </Flex>
+                <Text fontSize="11px" fontWeight="600" color={headingColor}>
+                  Password
+                </Text>
+              </MenuItem>
+            </SimpleGrid>
+
+            <Divider my={3.5} borderColor={menuBorder} />
+
+            {/* THEME MODE Section */}
+            <Box>
+              <Text
+                fontSize="10px"
+                fontWeight="700"
+                letterSpacing="0.06em"
+                textTransform="uppercase"
+                color={mutedColor}
+                mb={2}
+              >
+                Theme Mode
+              </Text>
+              <Box
+                as="button"
+                type="button"
+                aria-label="Toggle theme mode"
+                onClick={toggleColorMode}
+                w="40px"
+                h="34px"
+                borderRadius="xl"
+                bg={headerSurface}
+                borderWidth="1px"
+                borderColor={tileBorder}
+                display="flex"
+                alignItems="center"
+                justifyContent="center"
+                color={isDark ? "gray.200" : "gray.700"}
+                _hover={{ bg: tileHoverBg }}
+                transition="all 0.15s ease"
+              >
+                <Icon as={isDark ? FiMoon : FiSun} boxSize={4} />
+              </Box>
             </Box>
-            <Box p={2}>
-              {user && pathname !== homeRoute && (
-                <MenuItem bg="transparent" _focus={{ bg: colorMode === 'light' ? 'gray.100' : 'whiteAlpha.100' }} borderRadius="xl" px={3} py={2} mb={1} onClick={() => router.push(homeRoute)} _hover={{ bg: colorMode === 'light' ? 'gray.100' : 'whiteAlpha.100' }} transition="all 0.2s">
-                  <Flex align="center" gap={3}>
-                    <Flex align="center" justify="center" w={8} h={8} borderRadius="md" bg={colorMode === 'light' ? 'blue.50' : 'rgba(59, 130, 246, 0.15)'} color={colorMode === 'light' ? 'blue.500' : 'blue.300'}>
-                      <Icon as={FaHome} boxSize={4} />
-                    </Flex>
-                    <Text fontWeight="600" fontSize="14px">Home</Text>
-                  </Flex>
-                </MenuItem>
-              )}
 
-              <MenuItem bg="transparent" _focus={{ bg: colorMode === 'light' ? 'gray.100' : 'whiteAlpha.100' }} borderRadius="xl" px={3} py={2} mb={1} onClick={() => router.push('/dashboard/user-profile')} _hover={{ bg: colorMode === 'light' ? 'gray.100' : 'whiteAlpha.100' }} transition="all 0.2s">
-                <Flex align="center" gap={3}>
-                  <Flex align="center" justify="center" w={8} h={8} borderRadius="md" bg={colorMode === 'light' ? 'blue.50' : 'rgba(59, 130, 246, 0.15)'} color={colorMode === 'light' ? 'blue.500' : 'blue.300'}>
-                    <Icon as={FaCog} boxSize={4} />
-                  </Flex>
-                  <Text fontWeight="600" fontSize="14px">Profile Settings</Text>
-                </Flex>
-              </MenuItem>
+            {/* THEME COLOR 2x4 Swatch Grid */}
+            <Box mt={3.5}>
+              <Flex justify="space-between" align="center" mb={2}>
+                <Text
+                  fontSize="10px"
+                  fontWeight="700"
+                  letterSpacing="0.06em"
+                  textTransform="uppercase"
+                  color={mutedColor}
+                >
+                  Theme Color
+                </Text>
+                <Box
+                  as="button"
+                  type="button"
+                  fontSize="xs"
+                  fontWeight="600"
+                  color="brand.400"
+                  _hover={{ textDecoration: "underline" }}
+                  onClick={() => {
+                    onMenuClose();
+                    setOpenThemeDrawer();
+                  }}
+                >
+                  More
+                </Box>
+              </Flex>
 
-              <MenuItem bg="transparent" _focus={{ bg: colorMode === 'light' ? 'gray.100' : 'whiteAlpha.100' }} borderRadius="xl" px={3} py={2} mb={1} onClick={() => router.push('/dashboard/profile')} _hover={{ bg: colorMode === 'light' ? 'gray.100' : 'whiteAlpha.100' }} transition="all 0.2s">
-                <Flex align="center" gap={3}>
-                  <Flex align="center" justify="center" w={8} h={8} borderRadius="md" bg={colorMode === 'light' ? 'purple.50' : 'rgba(139, 92, 246, 0.15)'} color={colorMode === 'light' ? 'purple.500' : 'purple.300'}>
-                    <Icon as={FaPalette} boxSize={4} />
-                  </Flex>
-                  <Text fontWeight="600" fontSize="14px">Theme Settings</Text>
-                </Flex>
-              </MenuItem>
-
-              <MenuItem bg="transparent" _focus={{ bg: colorMode === 'light' ? 'red.50' : 'rgba(239, 68, 68, 0.15)' }} borderRadius="xl" px={3} py={2} onClick={() => { doLogout(); router.push(authentication.login); }} _hover={{ bg: colorMode === 'light' ? 'red.50' : 'rgba(239, 68, 68, 0.15)' }} transition="all 0.2s">
-                <Flex align="center" gap={3}>
-                  <Flex align="center" justify="center" w={8} h={8} borderRadius="md" bg={colorMode === 'light' ? 'red.50' : 'transparent'} color={colorMode === 'light' ? 'red.500' : 'red.400'}>
-                    <Icon as={FaSignOutAlt} boxSize={4} />
-                  </Flex>
-                  <Text fontWeight="600" fontSize="14px" color={colorMode === 'light' ? 'red.600' : 'red.400'}>Logout</Text>
-                </Flex>
-              </MenuItem>
+              <SimpleGrid columns={4} spacing={2}>
+                {THEME_COLOR_SWATCHES.map((swatch) => {
+                  const selected = activeThemeHex === swatch.code;
+                  return (
+                    <Box
+                      key={swatch.code}
+                      as="button"
+                      type="button"
+                      aria-label={`Select ${swatch.name} theme`}
+                      h="28px"
+                      borderRadius="lg"
+                      bg={swatch.code}
+                      display="flex"
+                      alignItems="center"
+                      justifyContent="center"
+                      border={selected ? "2px solid white" : "1px solid transparent"}
+                      boxShadow={selected ? `0 0 0 1px ${swatch.code}` : "none"}
+                      _hover={{ transform: "scale(1.05)" }}
+                      transition="all 0.15s ease"
+                      onClick={() => setThemeConfig("colors.custom.light.primary", swatch.code)}
+                    >
+                      {selected && <FaCheck color="white" size={11} />}
+                    </Box>
+                  );
+                })}
+              </SimpleGrid>
             </Box>
+
+            <Divider my={3.5} borderColor={menuBorder} />
+
+            {/* Customize Theme */}
+            <MenuItem
+              bg="transparent"
+              borderRadius="xl"
+              px={2.5}
+              py={2}
+              mb={1}
+              _hover={{ bg: hoverMenuBg }}
+              _focus={{ bg: hoverMenuBg }}
+              onClick={() => {
+                onMenuClose();
+                setOpenThemeDrawer();
+              }}
+            >
+              <Flex align="center" gap={2.5}>
+                <Icon as={FaPalette} boxSize={4} color="brand.400" />
+                <Text fontWeight="600" fontSize="sm" color={headingColor}>
+                  Customize Theme
+                </Text>
+              </Flex>
+            </MenuItem>
+
+            {/* Logout */}
+            <MenuItem
+              bg="transparent"
+              borderRadius="xl"
+              px={2.5}
+              py={2}
+              _hover={{ bg: isDark ? "rgba(239, 68, 68, 0.14)" : "red.50" }}
+              _focus={{ bg: isDark ? "rgba(239, 68, 68, 0.14)" : "red.50" }}
+              onClick={() => {
+                doLogout();
+                router.push(authentication.login);
+              }}
+            >
+              <Flex align="center" gap={2.5}>
+                <Icon as={FaSignOutAlt} boxSize={4} color="red.400" />
+                <Text fontWeight="600" fontSize="sm" color="red.400">
+                  Logout
+                </Text>
+              </Flex>
+            </MenuItem>
           </MenuList>
         </Portal>
       </Menu>

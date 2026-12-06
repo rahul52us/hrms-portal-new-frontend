@@ -97,7 +97,7 @@ const LoginFormContent = observer(() => {
           </div>
         )}
 
-        <form className="space-y-5" onSubmit={handleLogin} noValidate>
+        <form className="space-y-4" onSubmit={handleLogin} noValidate>
           {/* Email Field */}
           <div>
             <label
@@ -195,7 +195,7 @@ const LoginFormContent = observer(() => {
           </button>
         </form>
 
-        <div className="mt-7 space-y-3 border-t border-slate-100 pt-5">
+        <div className="mt-5 space-y-2.5 border-t border-slate-100 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <span>New to your organization&apos;s HRMS?</span>
             <Link

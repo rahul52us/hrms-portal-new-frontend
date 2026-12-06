@@ -70,9 +70,9 @@ const DirectoryPage = observer(() => {
   const selectedCompanyId = searchParams.get("company") || "";
 
   // Modern Color Palette Definitions
-  const pageBg = useColorModeValue("gray.50", "gray.900");
-  const surfaceBg = useColorModeValue("white", "gray.800");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
+  const pageBg = useColorModeValue("gray.50", "#0B111C");
+  const surfaceBg = useColorModeValue("white", "#131A26");
+  const borderColor = useColorModeValue("gray.200", "whiteAlpha.150");
   const mutedText = useColorModeValue("gray.500", "gray.400");
   const headingText = useColorModeValue("gray.800", "white");
   const showToast = useCallback(

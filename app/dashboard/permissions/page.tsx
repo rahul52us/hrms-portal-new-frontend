@@ -114,10 +114,10 @@ const PermissionsPage = observer(() => {
   const [roleDraft, setRoleDraft] = useState<Record<string, boolean>>({});
   const [userDraft, setUserDraft] = useState<Record<string, boolean | undefined>>({});
 
-  const cardBgColor = useColorModeValue("white", "gray.800");
+  const cardBgColor = useColorModeValue("white", "#131A26");
   const softCardBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
-  const subtleBorderColor = useColorModeValue("gray.100", "gray.700");
+  const borderColor = useColorModeValue("gray.200", "whiteAlpha.150");
+  const subtleBorderColor = useColorModeValue("gray.100", "whiteAlpha.100");
 
   const headerBgGradient = useColorModeValue(
     "linear(to-r, blue.50, purple.50)",
@@ -129,9 +129,9 @@ const PermissionsPage = observer(() => {
   const textSecondaryColor = useColorModeValue("gray.600", "gray.300");
   const textMutedColor = useColorModeValue("gray.500", "gray.400");
 
-  const tableHeaderBg = useColorModeValue("gray.50", "gray.900");
+  const tableHeaderBg = useColorModeValue("gray.50", "#0E1522");
   const tableRowHoverBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const categoryHeaderBg = useColorModeValue("gray.50", "gray.900");
+  const categoryHeaderBg = useColorModeValue("gray.50", "#0E1522");
 
   const infoBoxBgGradient = useColorModeValue(
     "linear(to-r, orange.50, yellow.50)",
@@ -140,8 +140,8 @@ const PermissionsPage = observer(() => {
   const infoBoxBorderColor = useColorModeValue("orange.200", "orange.700");
   const infoBoxTextColor = useColorModeValue("orange.800", "orange.200");
 
-  const badgeBgColor = useColorModeValue("teal.100", "teal.900");
-  const badgeTextColor = useColorModeValue("teal.700", "teal.300");
+  const badgeBgColor = useColorModeValue("blue.100", "whiteAlpha.150");
+  const badgeTextColor = useColorModeValue("blue.700", "blue.300");
   const userBadgeBgColor = useColorModeValue("orange.100", "orange.900");
   const userBadgeTextColor = useColorModeValue("orange.700", "orange.300");
 
@@ -895,7 +895,7 @@ const PermissionsPage = observer(() => {
                     flexShrink={0}
                     w={{ base: "42px", md: "48px" }}
                     h={{ base: "42px", md: "48px" }}
-                    bgGradient="linear(to-br, teal.400, blue.500)"
+                    bgGradient="linear(to-br, blue.500, purple.600)"
                     borderRadius="2xl"
                     align="center"
                     justify="center"

@@ -34,11 +34,12 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
     setOpenMobileSideDrawer(false);
   };
 
+  const customDarkBg = themeConfig.colors?.custom?.dark?.primary;
   const pageBgColor = useColorModeValue(
     "#F8FAFC",
-    themeConfig.colors.custom.dark.primary || "gray.900"
+    customDarkBg && customDarkBg !== "#1A202C" ? customDarkBg : "#0B111C"
   );
-  const headerSurfaceBg = useColorModeValue("#ffffff", "#111827");
+  const headerSurfaceBg = useColorModeValue("#ffffff", "#0F1722");
 
   const handleSidebarItemClick = (item: any) => {
     if (!item.children || item.url) {

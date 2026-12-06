@@ -42,8 +42,6 @@ import {
   getReadableSidebarAccent,
   hexToRgba,
   normalizeDashboardPathForModule,
-  normalizeHexColor,
-  resolveModuleColorEntry,
 } from "../../../theme/theme";
 import { FaCircle } from "react-icons/fa";
 import { FiLogOut, FiUser } from "react-icons/fi";
@@ -78,40 +76,6 @@ const ACTIVE_TEXT = "var(--sidebar-active-text, rgba(255,255,255,0.95))";
 const INACTIVE_TEXT = "var(--sidebar-inactive-text, rgba(255,255,255,0.65))"; 
 const BORDER_COLOR = "var(--sidebar-border, rgba(255,255,255,0.07))";
 const ICON_INACTIVE = "var(--sidebar-inactive-text, rgba(255,255,255,0.4))";
-
-const getModuleVisualTokens = (
-  itemName: string,
-  sidebarColors: Record<string, { light: string; dark: string }> | undefined,
-  isDark: boolean,
-  fallbackAccent: string,
-) => {
-  const entry = sidebarColors?.[itemName];
-  if (!entry?.light && !entry?.dark) {
-    return {
-      hasCustomColor: false,
-      rawHex: null as string | null,
-      accentHex: fallbackAccent,
-      activeBg: ACTIVE_BG,
-      hoverBg: HOVER_BG,
-      activeShadow: "0 4px 12px rgba(0,0,0,0.22)",
-      iconFilter: "drop-shadow(0 0 6px rgba(255,255,255,0.55))",
-    };
-  }
-
-  const rawHex = normalizeHexColor(
-    isDark ? entry.dark || entry.light : entry.light || entry.dark,
-  );
-  const accentHex = getReadableSidebarAccent(rawHex);
-  return {
-    hasCustomColor: true,
-    rawHex,
-    accentHex,
-    activeBg: `linear-gradient(90deg, ${hexToRgba(accentHex, 0.30)} 0%, ${hexToRgba(accentHex, 0.14)} 100%)`,
-    hoverBg: hexToRgba(accentHex, 0.16),
-    activeShadow: `0 4px 14px ${hexToRgba(accentHex, 0.28)}`,
-    iconFilter: `drop-shadow(0 0 8px ${hexToRgba(accentHex, 0.7)})`,
-  };
-};
 
 const renderIcon = (
   depth: number,
@@ -232,20 +196,15 @@ const SidebarPopover = observer(
     const {
       themeStore: { themeConfig },
     } = stores;
-    const { colorMode } = useColorMode();
-    const isDark = colorMode === "dark";
     const [isPopoverOpen, setIsPopoverOpen] = useState(false);
     const theme = useTheme();
     const primaryColor = ((theme.colors?.brand || {}) as Record<number, string>)[500]
       || themeConfig.colors.custom.light.primary;
+    const accentColor = getReadableSidebarAccent(primaryColor);
     const itemIsActive = checkIsActive(item, activeItemId);
     const isLeaf = !item.children || item.children.length === 0;
-    const moduleTokens = getModuleVisualTokens(
-      item.name,
-      themeConfig.sidebarColors as Record<string, { light: string; dark: string }>,
-      isDark,
-      primaryColor,
-    );
+    const activeShadow = `0 4px 14px ${hexToRgba(accentColor, 0.25)}`;
+    const iconFilter = itemIsActive ? `drop-shadow(0 0 6px rgba(255,255,255,0.55))` : "none";
 
     const handleMouseEnter = () => {
       if (item.children && item.children.length > 0 && isCollapsed)
@@ -262,7 +221,6 @@ const SidebarPopover = observer(
     const ItemContent = (
       <Flex
         data-sidebar-item={item.url}
-        data-module-color={moduleTokens.rawHex || undefined}
         aria-label={item.name}
         role={!item.children ? "button" : undefined}
         tabIndex={0}
@@ -286,19 +244,19 @@ const SidebarPopover = observer(
           py={depth === 0 ? 2.5 : 2}
           px={depth === 0 && isCollapsed ? 0 : 3}
           mx={1}
-          bg={itemIsActive ? (moduleTokens.hasCustomColor ? moduleTokens.activeBg : "rgba(255,255,255,0.18)") : "transparent"}
-          boxShadow={itemIsActive ? moduleTokens.activeShadow : "none"}
+          bg={itemIsActive ? "rgba(255,255,255,0.22)" : "transparent"}
+          boxShadow={itemIsActive ? activeShadow : "none"}
           color={itemIsActive ? ACTIVE_TEXT : INACTIVE_TEXT}
           fontWeight={itemIsActive ? "600" : "400"}
           fontSize="sm"
           transition="all 0.15s ease"
           borderRadius="12px"
           borderLeft={itemIsActive ? "3px solid" : "3px solid transparent"}
-          borderColor={itemIsActive ? moduleTokens.accentHex : "transparent"}
+          borderColor={itemIsActive ? accentColor : "transparent"}
           position="relative"
           _hover={{
-            bg: moduleTokens.hasCustomColor ? moduleTokens.hoverBg : "rgba(255,255,255,0.12)",
-            borderColor: moduleTokens.hasCustomColor ? moduleTokens.accentHex : "transparent",
+            bg: "rgba(255,255,255,0.12)",
+            borderColor: itemIsActive ? accentColor : "transparent",
             transform: depth === 0 && isCollapsed ? "scale(1.04)" : "translateX(4px)",
           }}
         >
@@ -312,22 +270,10 @@ const SidebarPopover = observer(
               depth,
               item.icon,
               itemIsActive,
-              moduleTokens.hasCustomColor ? moduleTokens.accentHex : null,
-              moduleTokens.iconFilter,
+              null,
+              iconFilter,
             )}
           </Box>
-          {depth === 0 && isCollapsed && moduleTokens.hasCustomColor && (
-            <Box
-              position="absolute"
-              top="6px"
-              right="8px"
-              w="6px"
-              h="6px"
-              borderRadius="full"
-              bg={moduleTokens.rawHex || moduleTokens.accentHex}
-              border="1px solid rgba(255,255,255,0.8)"
-            />
-          )}
           {!(depth === 0 && isCollapsed) && (
             <Flex flex={1} align="center" justify="space-between" gap={2}>
               <Text
@@ -340,18 +286,7 @@ const SidebarPopover = observer(
               >
                 {item.name}
               </Text>
-              <HStack spacing={1.5}>
-                {moduleTokens.hasCustomColor && (
-                  <Box
-                    w="7px"
-                    h="7px"
-                    borderRadius="full"
-                    bg={moduleTokens.rawHex || moduleTokens.accentHex}
-                    border="1px solid rgba(255,255,255,0.75)"
-                  />
-                )}
-                {item.children && <ChevronRightIcon color={ICON_INACTIVE} />}
-              </HStack>
+              {item.children && <ChevronRightIcon color={ICON_INACTIVE} />}
             </Flex>
           )}
         </Flex>
@@ -461,11 +396,10 @@ const SidebarAccordion = observer(
     const {
       themeStore: { themeConfig },
     } = stores;
-    const { colorMode } = useColorMode();
-    const isDark = colorMode === "dark";
     const theme = useTheme();
     const primaryColor = ((theme.colors?.brand || {}) as Record<number, string>)[500]
       || themeConfig.colors.custom.light.primary;
+    const accentColor = getReadableSidebarAccent(primaryColor);
     const expandedIndex =
       expandedPath.length > depth ? expandedPath[depth] : null;
 
@@ -478,12 +412,6 @@ const SidebarAccordion = observer(
       >
         {items.map((item) => {
           const itemIsActive = checkIsActive(item, activeItemId);
-          const moduleTokens = getModuleVisualTokens(
-            item.name,
-            themeConfig.sidebarColors as Record<string, { light: string; dark: string }>,
-            isDark,
-            primaryColor,
-          );
 
           return (
             <AccordionItem key={item.id} border="none" width="100%">
@@ -491,27 +419,26 @@ const SidebarAccordion = observer(
                 <>
                   <AccordionButton
                     data-sidebar-item={item.url}
-                    data-module-color={moduleTokens.rawHex || undefined}
                     my={0.5}
                     px={3}
                     py={2.5}
                     borderRadius="8px"
-                    bg={itemIsActive ? moduleTokens.activeBg : "transparent"}
-                    boxShadow={itemIsActive && moduleTokens.hasCustomColor ? moduleTokens.activeShadow : "none"}
+                    bg={itemIsActive ? "rgba(255,255,255,0.2)" : "transparent"}
+                    boxShadow={itemIsActive ? `0 4px 14px ${hexToRgba(accentColor, 0.25)}` : "none"}
                     color={itemIsActive ? ACTIVE_TEXT : INACTIVE_TEXT}
                     fontWeight={itemIsActive ? "600" : "400"}
                     fontSize="sm"
                     transition="all 0.15s ease"
                     _focus={{ boxShadow: "none" }}
                     _hover={{
-                      bg: itemIsActive && moduleTokens.hasCustomColor ? moduleTokens.activeBg : moduleTokens.hoverBg,
+                      bg: itemIsActive ? "rgba(255,255,255,0.24)" : "rgba(255,255,255,0.12)",
                       color: ACTIVE_TEXT,
-                      borderColor: moduleTokens.hasCustomColor ? moduleTokens.accentHex : itemIsActive ? primaryColor : "transparent",
+                      borderColor: itemIsActive ? accentColor : "transparent",
                     }}
                     borderLeft={
                       itemIsActive ? "3px solid" : "3px solid transparent"
                     }
-                    borderColor={itemIsActive ? moduleTokens.accentHex : "transparent"}
+                    borderColor={itemIsActive ? accentColor : "transparent"}
                     borderRightRadius="8px"
                     borderLeftRadius={itemIsActive ? "0" : "8px"}
                     onClick={(e) => {
@@ -533,8 +460,8 @@ const SidebarAccordion = observer(
                             depth,
                             item.icon,
                             itemIsActive,
-                            moduleTokens.hasCustomColor ? moduleTokens.accentHex : null,
-                            moduleTokens.iconFilter,
+                            null,
+                            itemIsActive ? "drop-shadow(0 0 6px rgba(255,255,255,0.55))" : "none",
                           )}
                         </Box>
                         <Text
@@ -546,21 +473,9 @@ const SidebarAccordion = observer(
                           {item.name}
                         </Text>
                       </Flex>
-                      <HStack spacing={2} flexShrink={0}>
-                        {moduleTokens.hasCustomColor && (
-                          <Box
-                            w="8px"
-                            h="8px"
-                            borderRadius="full"
-                            bg={moduleTokens.rawHex || moduleTokens.accentHex}
-                            border="1.5px solid rgba(255,255,255,0.75)"
-                            boxShadow={`0 0 8px ${hexToRgba(moduleTokens.accentHex, 0.7)}`}
-                          />
-                        )}
-                        {item.children && (
-                          <AccordionIcon color={ICON_INACTIVE} fontSize="14px" />
-                        )}
-                      </HStack>
+                      {item.children && (
+                        <AccordionIcon color={ICON_INACTIVE} fontSize="14px" />
+                      )}
                     </Flex>
                   </AccordionButton>
                   {item.children && (
@@ -609,7 +524,6 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
     const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
     const accentScale = (theme.colors?.purple || {}) as Record<number, string>;
     const userThemeColor = user?.companyOrg?.primaryThemeColor || user?.companyDetails?.primaryThemeColor;
-    const syncedCompanyUserRef = useRef<string | null>(null);
 
     const [sidebarData, setSidebarData] = useState<SidebarItem[]>([]);
     const [footerItems, setFooterItems] = useState<SidebarItem[]>([]);
@@ -634,23 +548,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
         setSidebarData(getSidebarDataByRole(roles, user));
         setFooterItems(getSidebarFooterDataByRole(roles, user));
       }
-
-      const userKey = String(user?._id || user?.id || user?.username || "");
-      const companyColors = user?.companyDetails?.sidebarColors;
-      if (
-        !isSuperadmin &&
-        userKey &&
-        syncedCompanyUserRef.current !== userKey &&
-        companyColors &&
-        Object.keys(companyColors).length > 0
-      ) {
-        syncedCompanyUserRef.current = userKey;
-        const currentStoreColors = themeConfig.sidebarColors || {};
-        if (Object.keys(currentStoreColors).length === 0) {
-          stores.themeStore.setSidebarColors(companyColors);
-        }
-      }
-    }, [isSuperadmin, themeConfig.sidebarColors, user]);
+    }, [user]);
 
     const effectiveActiveItemId = useMemo(() => {
       const allItems = [...sidebarData, ...footerItems];
@@ -675,52 +573,15 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
       }
     }, [effectiveActiveItemId]);
 
-    const activeModuleColor = useMemo(() => {
-      const colorsMap = themeConfig.sidebarColors as Record<string, { light: string; dark: string }> | undefined;
-      if (!colorsMap) return null;
+    const activeThemeHex =
+      brandScale[500] ||
+      themeConfig.colors?.custom?.light?.primary ||
+      userThemeColor ||
+      "#1E90FF";
 
-      const allItems = [...sidebarData, ...footerItems];
-      const findActiveItem = (items: SidebarItem[]): SidebarItem | null => {
-        for (const item of items) {
-          if (item.id === effectiveActiveItemId) return item;
-          if (item.children) {
-            const foundChild = findActiveItem(item.children);
-            if (foundChild) return foundChild;
-          }
-        }
-        return null;
-      };
+    const sidebarGradient = createTintedDarkGradient(activeThemeHex, isDark);
 
-      const matchedItem = findActiveItem(allItems);
-      if (matchedItem && colorsMap[matchedItem.name]) {
-        return colorsMap[matchedItem.name];
-      }
-
-      const fallbackEntry = resolveModuleColorEntry(pathname, colorsMap, isSuperadmin);
-      if (fallbackEntry) {
-        return fallbackEntry.color;
-      }
-
-      return null;
-    }, [effectiveActiveItemId, footerItems, isSuperadmin, pathname, sidebarData, themeConfig.sidebarColors]);
-
-    const activeModuleHex = activeModuleColor
-      ? isDark
-        ? activeModuleColor.dark || activeModuleColor.light
-        : activeModuleColor.light || activeModuleColor.dark
-      : null;
-
-    const sidebarGradient = userThemeColor
-      ? `linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.4) 100%)`
-      : activeModuleHex
-        ? createTintedDarkGradient(activeModuleHex, isDark)
-        : `linear-gradient(180deg, ${brandScale[900] || "#1a0533"} 0%, ${accentScale[800] || brandScale[700] || "#2d1b69"} 45%, ${brandScale[600] || "#4a1d96"} 100%)`;
-
-    const sidebarGradientDark = userThemeColor
-      ? `linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.6) 100%)`
-      : activeModuleHex
-        ? createTintedDarkGradient(activeModuleHex, isDark)
-        : `linear-gradient(180deg, #12021f 0%, ${brandScale[900] || "#1e0a4a"} 52%, ${accentScale[800] || brandScale[800] || "#3b0764"} 100%)`;
+    const sidebarGradientDark = createTintedDarkGradient(activeThemeHex, isDark);
 
     const textMode = (() => {
       if (!userThemeColor) return "light";

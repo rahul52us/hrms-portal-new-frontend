@@ -1,10 +1,7 @@
-import React, { useMemo } from "react";
+"use client";
+
+import React from "react";
 import {
-  Accordion,
-  AccordionButton,
-  AccordionIcon,
-  AccordionItem,
-  AccordionPanel,
   Badge,
   Box,
   Button,
@@ -12,185 +9,31 @@ import {
   Heading,
   HStack,
   Icon,
+  SimpleGrid,
   Text,
   VStack,
   useColorMode,
   useColorModeValue,
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
-import { FiSliders } from "react-icons/fi";
+import { FaCheck, FaMoon, FaPalette, FaSun } from "react-icons/fa";
+import { FiRotateCcw, FiSliders } from "react-icons/fi";
 import stores from "../../store/stores";
-import {
-  getSidebarDataByRole,
-  getSidebarFooterDataByRole,
-} from "../../layouts/dashboardLayout/SidebarLayout/utils/SidebarItems";
-import ColorPickerComponent from "../common/ColorPicker/ColorPickerComponent";
-import { DeleteIcon } from "@chakra-ui/icons";
+import { THEME_COLOR_SWATCHES } from "../../theme/theme";
+import ColorPickerComponent from "../common/ColorPicker/ColorPicker";
 
 const ProfileSettings = observer(() => {
   const {
-    auth: { user },
-    themeStore: { themeConfig, setSidebarColor, setSidebarColors },
+    themeStore: { themeConfig, setThemeConfig, resetTheme, setOpenThemeDrawer },
   } = stores;
-  const { colorMode } = useColorMode();
+  const { colorMode, toggleColorMode } = useColorMode();
 
-  const surfaceBg = useColorModeValue("white", "gray.800");
+  const surfaceBg = useColorModeValue("white", "#131A26");
   const softBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const itemHoverBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
-  const subtleBorder = useColorModeValue("gray.100", "whiteAlpha.100");
+  const borderColor = useColorModeValue("gray.200", "whiteAlpha.150");
   const headingColor = useColorModeValue("gray.900", "white");
   const mutedColor = useColorModeValue("gray.500", "gray.400");
-  const childLineColor = useColorModeValue("blue.200", "gray.600");
-  const iconBadgeBg = useColorModeValue("purple.50", "whiteAlpha.100");
-  const iconBadgeColor = useColorModeValue("purple.600", "purple.300");
-
-  const visibleSidebarItems = useMemo(() => {
-    const roles = user?.role
-      ? Array.from(new Set([user.role, String(user.role).toLowerCase()]))
-      : ["admin"];
-    return [
-      ...getSidebarDataByRole(roles, user),
-      ...getSidebarFooterDataByRole(roles, user),
-    ];
-  }, [user]);
-
-  const handleColorChange = (name: string, newColor: { light: string; dark: string }) => {
-    setSidebarColor(name, newColor);
-  };
-
-  const handleResetColor = (name: string) => {
-    const currentColors = { ...(themeConfig.sidebarColors || {}) };
-    delete currentColors[name];
-    setSidebarColors(currentColors);
-  };
-
-  const renderSidebarRow = (item: any) => {
-    const currentColor = themeConfig.sidebarColors?.[item.name];
-    const activePreviewColor = currentColor
-      ? colorMode === "dark"
-        ? currentColor.dark || currentColor.light
-        : currentColor.light || currentColor.dark
-      : null;
-
-    return (
-      <Box
-        key={item.id}
-        py={4}
-        px={{ base: 3, md: 5 }}
-        borderBottomWidth="1px"
-        borderColor={subtleBorder}
-        _hover={{ bg: itemHoverBg }}
-        transition="background 0.2s"
-      >
-        <Flex
-          direction={{ base: "column", lg: "row" }}
-          align={{ base: "stretch", lg: "center" }}
-          justify="space-between"
-          width="100%"
-          gap={5}
-        >
-          <VStack flex={1} minW={0} align="stretch" spacing={3}>
-            <HStack spacing={3} align="center">
-              <Flex
-                w="36px"
-                h="36px"
-                borderRadius="xl"
-                bg={iconBadgeBg}
-                color={iconBadgeColor}
-                align="center"
-                justify="center"
-                flexShrink={0}
-                fontSize="16px"
-              >
-                {item.icon}
-              </Flex>
-              <Box minW={0} flex="1">
-                <HStack spacing={2} flexWrap="wrap">
-                  <Text fontWeight="700" fontSize="md" color={headingColor} noOfLines={1}>
-                    {item.name}
-                  </Text>
-                  {currentColor && (
-                    <Badge colorScheme="blue" variant="subtle" borderRadius="full" fontSize="10px">
-                      Customized
-                    </Badge>
-                  )}
-                </HStack>
-                <Text fontSize="xs" color={mutedColor} mt={0.5} noOfLines={1}>
-                  {item.url}
-                </Text>
-              </Box>
-            </HStack>
-
-            <Box
-              p={3}
-              borderRadius="xl"
-              bg={softBg}
-              borderWidth="1px"
-              borderColor={subtleBorder}
-            >
-              <Flex align="center" justify="space-between" gap={3} flexWrap="wrap">
-                <HStack spacing={2.5}>
-                  <Box
-                    w="16px"
-                    h="16px"
-                    borderRadius="full"
-                    bg={activePreviewColor || "brand.500"}
-                    borderWidth="2px"
-                    borderColor="white"
-                    boxShadow="sm"
-                    flexShrink={0}
-                  />
-                  <Text fontSize="xs" fontWeight="600" color={mutedColor}>
-                    {currentColor
-                      ? `Light ${currentColor.light} · Dark ${currentColor.dark} (${colorMode === "dark" ? "Dark active" : "Light active"})`
-                      : "Using platform default theme"}
-                  </Text>
-                </HStack>
-
-                {currentColor && (
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    colorScheme="red"
-                    borderRadius="full"
-                    leftIcon={<DeleteIcon />}
-                    onClick={() => handleResetColor(item.name)}
-                    fontWeight="600"
-                    whiteSpace="nowrap"
-                  >
-                    Reset to Default
-                  </Button>
-                )}
-              </Flex>
-            </Box>
-          </VStack>
-
-          <Box w={{ base: "full", lg: "380px" }} flexShrink={0}>
-            <ColorPickerComponent
-              label={item.name}
-              color={
-                currentColor || {
-                  light: "#ffffff",
-                  dark: "#1a202c",
-                }
-              }
-              onChangeComplete={(color: { light: string; dark: string }) =>
-                handleColorChange(item.name, color)
-              }
-            />
-          </Box>
-        </Flex>
-        {item.children && item.children.length > 0 && (
-          <Box pl={{ base: 3, md: 6 }} mt={4} borderLeftWidth="2px" borderColor={childLineColor}>
-            <VStack align="stretch" spacing={0} width="100%">
-              {item.children.map((child: any) => renderSidebarRow(child))}
-            </VStack>
-          </Box>
-        )}
-      </Box>
-    );
-  };
+  const activeHex = String(themeConfig?.colors?.custom?.light?.primary || "#1E90FF").toUpperCase();
 
   return (
     <Box w="full" maxW="1500px" mx="auto" minW={0}>
@@ -215,30 +58,30 @@ const ProfileSettings = observer(() => {
                 flexShrink={0}
                 w={{ base: "42px", md: "48px" }}
                 h={{ base: "42px", md: "48px" }}
-                bgGradient="linear(to-br, purple.500, blue.500)"
+                bgGradient="linear(to-br, brand.500, purple.600)"
                 borderRadius="2xl"
                 align="center"
                 justify="center"
                 color="white"
-                boxShadow="0 8px 20px rgba(124, 58, 237, 0.25)"
+                boxShadow="md"
               >
                 <Icon as={FiSliders} boxSize={{ base: 5, md: 6 }} />
               </Flex>
               <Box minW={0}>
                 <Heading size={{ base: "md", md: "lg" }} fontWeight="800" color={headingColor} letterSpacing="tight">
-                  Sidebar{" "}
-                  <Box as="span" bgGradient="linear(to-r, purple.500, blue.500)" bgClip="text">
+                  Theme{" "}
+                  <Box as="span" bgGradient="linear(to-r, brand.400, purple.500)" bgClip="text">
                     Customization
                   </Box>
                 </Heading>
                 <Text fontSize={{ base: "xs", md: "sm" }} color={mutedColor} mt={1} fontWeight="500">
-                  Personalize highlight themes for your navigation modules.
+                  Choose a global appearance mode and accent palette across the portal.
                 </Text>
               </Box>
             </HStack>
 
             <Badge
-              colorScheme="purple"
+              colorScheme="blue"
               variant="subtle"
               borderRadius="full"
               px={3.5}
@@ -248,72 +91,126 @@ const ProfileSettings = observer(() => {
               whiteSpace="nowrap"
               flexShrink={0}
             >
-              {visibleSidebarItems.length} modules
+              {activeHex}
             </Badge>
           </Flex>
         </Box>
 
         <Box
           w="100%"
-          p={{ base: 3, md: 5 }}
+          p={{ base: 4, md: 6 }}
           bg={surfaceBg}
           borderRadius="2xl"
           borderWidth="1px"
           borderColor={borderColor}
           shadow="sm"
         >
-          <Accordion allowMultiple defaultIndex={[0]}>
-            {visibleSidebarItems.map((item) => (
-              <AccordionItem key={item.id} border="none" mb={2.5}>
-                <AccordionButton
-                  borderRadius="xl"
-                  px={4}
-                  py={3}
-                  bg={itemHoverBg}
-                  _hover={{ bg: itemHoverBg }}
+          <VStack align="stretch" spacing={6}>
+            <Flex
+              justify="space-between"
+              align={{ base: "flex-start", sm: "center" }}
+              direction={{ base: "column", sm: "row" }}
+              gap={3}
+              p={4}
+              bg={softBg}
+              borderRadius="xl"
+              borderWidth="1px"
+              borderColor={borderColor}
+            >
+              <Box>
+                <Text fontSize="sm" fontWeight="700" color={headingColor}>
+                  Theme Mode
+                </Text>
+                <Text fontSize="xs" color={mutedColor} mt={0.5}>
+                  Switch between dark and light portal surfaces.
+                </Text>
+              </Box>
+              <Button
+                size="sm"
+                variant="outline"
+                borderRadius="xl"
+                leftIcon={colorMode === "dark" ? <FaSun /> : <FaMoon />}
+                onClick={toggleColorMode}
+              >
+                {colorMode === "dark" ? "Light Mode" : "Dark Mode"}
+              </Button>
+            </Flex>
+
+            <Box>
+              <Flex justify="space-between" align="center" mb={3} gap={2} flexWrap="wrap">
+                <Box>
+                  <Text fontSize="sm" fontWeight="700" color={headingColor}>
+                    Theme Color
+                  </Text>
+                  <Text fontSize="xs" color={mutedColor}>
+                    Select a primary accent color applied globally across the sidebar, header, and panels.
+                  </Text>
+                </Box>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  colorScheme="blue"
+                  leftIcon={<FaPalette />}
+                  onClick={() => setOpenThemeDrawer()}
                 >
-                  <Flex flex="1" align="center" justify="space-between" textAlign="left" mr={2} gap={3}>
-                    <HStack spacing={3}>
-                      <Box color={iconBadgeColor} fontSize="15px">
-                        {item.icon}
-                      </Box>
-                      <Text fontWeight="700" fontSize="sm" color={headingColor}>
-                        {item.name}
-                      </Text>
-                      {themeConfig.sidebarColors?.[item.name] && (
-                        <Box
-                          w="12px"
-                          h="12px"
-                          borderRadius="full"
-                          bg={
-                            colorMode === "dark"
-                              ? themeConfig.sidebarColors[item.name].dark || themeConfig.sidebarColors[item.name].light
-                              : themeConfig.sidebarColors[item.name].light || themeConfig.sidebarColors[item.name].dark
-                          }
-                          borderWidth="1px"
-                          borderColor={borderColor}
-                        />
-                      )}
-                    </HStack>
-                    <Badge
-                      variant="subtle"
-                      colorScheme={themeConfig.sidebarColors?.[item.name] ? "blue" : "gray"}
-                      borderRadius="full"
-                      fontSize="10px"
-                      px={2.5}
-                      py={0.5}
+                  Open Custom Drawer
+                </Button>
+              </Flex>
+
+              <SimpleGrid columns={{ base: 2, sm: 4 }} spacing={3}>
+                {THEME_COLOR_SWATCHES.map((swatch) => {
+                  const selected = activeHex === swatch.code;
+                  return (
+                    <Box
+                      key={swatch.code}
+                      as="button"
+                      type="button"
+                      p={3}
+                      borderRadius="xl"
+                      bg={softBg}
+                      borderWidth="1px"
+                      borderColor={selected ? swatch.code : borderColor}
+                      onClick={() => setThemeConfig("colors.custom.light.primary", swatch.code)}
+                      transition="all 0.15s ease"
+                      _hover={{ borderColor: swatch.code }}
                     >
-                      {themeConfig.sidebarColors?.[item.name] ? "Custom" : "Default"}
-                    </Badge>
-                  </Flex>
-                  <AccordionIcon />
-                </AccordionButton>
-                <AccordionPanel px={0} pt={2} pb={1}>
-                  {renderSidebarRow(item)}
-                </AccordionPanel>
-              </AccordionItem>
-            ))}
-          </Accordion>
+                      <Flex align="center" gap={3}>
+                        <Flex
+                          w="32px"
+                          h="24px"
+                          borderRadius="md"
+                          bg={swatch.code}
+                          align="center"
+                          justify="center"
+                          border={selected ? "2px solid white" : "none"}
+                          flexShrink={0}
+                        >
+                          {selected && <FaCheck color="white" size={11} />}
+                        </Flex>
+                        <Text fontSize="xs" fontWeight="700" color={headingColor} noOfLines={1}>
+                          {swatch.name}
+                        </Text>
+                      </Flex>
+                    </Box>
+                  );
+                })}
+              </SimpleGrid>
+            </Box>
+
+            <Flex justify="space-between" align="center" gap={3} flexWrap="wrap" pt={2} borderTopWidth="1px" borderColor={borderColor}>
+              <ColorPickerComponent />
+              <Button
+                size="sm"
+                variant="outline"
+                colorScheme="red"
+                leftIcon={<FiRotateCcw />}
+                borderRadius="xl"
+                onClick={resetTheme}
+              >
+                Reset to Default
+              </Button>
+            </Flex>
+          </VStack>
         </Box>
       </VStack>
     </Box>

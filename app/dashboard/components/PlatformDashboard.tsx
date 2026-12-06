@@ -29,6 +29,7 @@ import {
   Tr,
   VStack,
   useColorModeValue,
+  useTheme,
 } from "@chakra-ui/react";
 import { ArcElement, Chart as ChartJS, Legend, Tooltip } from "chart.js";
 import { observer } from "mobx-react-lite";
@@ -59,17 +60,22 @@ export default observer(function PlatformDashboard() {
     fetchScopedSummary,
   } = stores.dashboardStore;
 
-  const border = useColorModeValue("gray.200", "gray.700");
+  const theme = useTheme();
+  const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
+  const primaryThemeHex = brandScale[500] || "#10B981";
+  const heroGlow = `${primaryThemeHex}47`;
+
+  const border = useColorModeValue("gray.200", "whiteAlpha.150");
   const subtleBorder = useColorModeValue("gray.100", "whiteAlpha.100");
-  const surface = useColorModeValue("white", "gray.800");
+  const surface = useColorModeValue("white", "#131A26");
   const subtleSurface = useColorModeValue("gray.50", "whiteAlpha.50");
   const headingColor = useColorModeValue("gray.900", "white");
   const mutedColor = useColorModeValue("gray.600", "gray.400");
   const linkColor = useColorModeValue("blue.600", "blue.300");
-  const tableHeadBg = useColorModeValue("gray.50", "gray.900");
+  const tableHeadBg = useColorModeValue("gray.50", "#0E1522");
   const rowHoverBg = useColorModeValue("blue.50", "whiteAlpha.50");
   const chartTextColor = useColorModeValue("#334155", "#CBD5E1");
-  const scopeBadgeBg = useColorModeValue("blue.50", "rgba(59, 130, 246, 0.16)");
+  const scopeBadgeBg = useColorModeValue("blue.50", "whiteAlpha.150");
   const scopeBadgeColor = useColorModeValue("blue.700", "blue.300");
 
   useEffect(() => {
@@ -176,13 +182,13 @@ export default observer(function PlatformDashboard() {
       datasets: [
         {
           data: [activeEmployeesCount, pendingEmployeesCount, inactiveEmployeesCount],
-          backgroundColor: ["#2563EB", "#F59E0B", "#94A3B8"],
+          backgroundColor: [primaryThemeHex, "#F59E0B", "#94A3B8"],
           borderWidth: 0,
           hoverOffset: 4,
         },
       ],
     }),
-    [activeEmployeesCount, inactiveEmployeesCount, pendingEmployeesCount]
+    [activeEmployeesCount, inactiveEmployeesCount, pendingEmployeesCount, primaryThemeHex]
   );
 
   const quickActions = [
@@ -245,7 +251,7 @@ export default observer(function PlatformDashboard() {
                 align="center"
                 justify="center"
                 color="white"
-                boxShadow="0 8px 20px rgba(37, 99, 235, 0.28)"
+                boxShadow={`0 8px 20px ${heroGlow}`}
               >
                 <Icon as={FiShield} boxSize={{ base: 5, md: 6 }} />
               </Flex>

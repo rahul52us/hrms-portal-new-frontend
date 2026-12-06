@@ -4,6 +4,17 @@ import { Lato } from "next/font/google";
 export const DEFAULT_LEARNER_PRIMARY_COLOR = "#2563EB";
 export const DASHBOARD_DEFAULT_PRIMARY_COLOR = DEFAULT_LEARNER_PRIMARY_COLOR;
 
+export const THEME_COLOR_SWATCHES = [
+  { name: "Teal", code: "#0F766E" },
+  { name: "Steel Blue", code: "#2563EB" },
+  { name: "Ocean Blue", code: "#1E90FF" },
+  { name: "Emerald", code: "#10B981" },
+  { name: "Amber", code: "#D97706" },
+  { name: "Orange", code: "#EA580C" },
+  { name: "Rose", code: "#E11D48" },
+  { name: "Violet", code: "#7C3AED" },
+] as const;
+
 const lato = Lato({
   variable: "--font-lato",
   weight: ["400", "700"],
@@ -95,7 +106,7 @@ const components = {
 const styles = {
   global: (props: StyleFunctionProps) => ({
     body: {
-      bg: props.colorMode === "dark" ? "gray.900" : "#FFFFFA",
+      bg: props.colorMode === "dark" ? "#0B111C" : "#FFFFFA",
       fontFamily: "var(--font-lato), sans-serif",
       color: props.colorMode === "dark" ? "white" : "brand.900",
     },
@@ -206,10 +217,10 @@ type BrandShadeKey = (typeof BRAND_SHADE_KEYS)[number];
 type ThemeBuildOptions = {
   enableLearnerBranding?: boolean;
   enableDashboardBranding?: boolean;
-  enableModuleBranding?: boolean;
+  enableCustomThemeBranding?: boolean;
   learnerPrimaryColor?: string;
   dashboardPrimaryColor?: string;
-  modulePrimaryColor?: string;
+  customPrimaryColor?: string;
   themeConfig?: Record<string, any>;
 };
 
@@ -318,103 +329,6 @@ export function normalizeDashboardPathForModule(pathname?: string | null, isSupe
   return pathname;
 }
 
-const SUPERADMIN_ROUTE_MODULE_MAP: Array<{ prefix: string; name: string }> = [
-  { prefix: "/dashboard/companies", name: "Companies" },
-  { prefix: "/dashboard/admins", name: "Companies" },
-  { prefix: "/dashboard/users", name: "Companies" },
-  { prefix: "/dashboard/permissions", name: "Permissions" },
-  { prefix: "/dashboard/notifications", name: "Notifications" },
-  { prefix: "/dashboard/profile", name: "Settings" },
-  { prefix: "/dashboard/user-profile", name: "Settings" },
-  { prefix: "/dashboard", name: "Dashboard" },
-];
-
-const DASHBOARD_ROUTE_MODULE_MAP: Array<{ prefix: string; names: string[] }> = [
-  { prefix: "/dashboard/timesheets", names: ["Timesheets"] },
-  { prefix: "/dashboard/hr", names: ["HR Dashboard"] },
-  { prefix: "/dashboard/user-profile", names: ["Me"] },
-  { prefix: "/dashboard/users", names: ["Employees"] },
-  { prefix: "/dashboard/organization", names: ["Organization"] },
-  { prefix: "/dashboard/onboarding", names: ["Onboarding"] },
-  { prefix: "/dashboard/assets", names: ["Assets"] },
-  { prefix: "/dashboard/departments", names: ["Departments"] },
-  { prefix: "/dashboard/locations", names: ["Locations"] },
-  { prefix: "/dashboard/shifts", names: ["Shifts"] },
-  { prefix: "/dashboard/workforce-policies", names: ["Workforce Policies"] },
-  { prefix: "/dashboard/requests", names: ["Requests"] },
-  { prefix: "/dashboard/request", names: ["Requests"] },
-  { prefix: "/dashboard/remote-work", names: ["Requests"] },
-  { prefix: "/dashboard/my-attendance", names: ["My Attendance"] },
-  { prefix: "/dashboard/my-payslips", names: ["My Payslips"] },
-  { prefix: "/dashboard/my-leave", names: ["Leave Management"] },
-  { prefix: "/dashboard/attendance", names: ["Attendance"] },
-  { prefix: "/dashboard/leave-management", names: ["Leave Management"] },
-  { prefix: "/dashboard/payroll", names: ["Payroll"] },
-  { prefix: "/dashboard/calendar", names: ["Planner"] },
-  { prefix: "/dashboard/projects", names: ["Projects"] },
-  { prefix: "/dashboard/master-settings", names: ["Master Settings"] },
-  { prefix: "/dashboard/permissions", names: ["Permissions"] },
-  { prefix: "/dashboard/company-settings", names: ["Company Settings", "Corp. Info."] },
-  { prefix: "/dashboard/profile/company", names: ["Company", "My Profile", "Settings"] },
-  { prefix: "/dashboard/profile/family", names: ["Family", "My Profile", "Settings"] },
-  { prefix: "/dashboard/profile/work-experience", names: ["Work Experience", "My Profile", "Settings"] },
-  { prefix: "/dashboard/profile/skills", names: ["Skill & Additional Info.", "My Profile", "Settings"] },
-  { prefix: "/dashboard/profile/qualification", names: ["Qualification", "My Profile", "Settings"] },
-  { prefix: "/dashboard/profile/photo", names: ["Photo", "My Profile", "Settings"] },
-  { prefix: "/dashboard/profile/documents", names: ["Documents", "My Profile", "Settings"] },
-  { prefix: "/dashboard/profile/bank-account", names: ["Bank Account Details", "My Profile", "Settings"] },
-  { prefix: "/dashboard/profile", names: ["Settings", "Personal", "My Profile"] },
-  { prefix: "/employee/todo", names: ["My To Do", "My Links", "Dashboard"] },
-  { prefix: "/employee/activity-update", names: ["My Activity Update", "My Links", "Dashboard"] },
-  { prefix: "/employee/process-activities", names: ["View My Process Activities", "My Links", "Dashboard"] },
-  { prefix: "/employee/remarks", names: ["Remarks", "My Links", "Dashboard"] },
-  { prefix: "/employee/appreciation", names: ["My Appreciation", "My Links", "Dashboard"] },
-  { prefix: "/employee/claims", names: ["My Claims", "Dashboard"] },
-  { prefix: "/employee/value-add", names: ["Value Add", "Dashboard"] },
-  { prefix: "/employee/benefits", names: ["Employee Benefit", "Dashboard"] },
-  { prefix: "/employee", names: ["Dashboard", "My HRMS"] },
-  { prefix: "/dashboard", names: ["HR Dashboard", "Dashboard"] },
-];
-
-export function resolveSuperAdminModuleName(pathname?: string | null): string | null {
-  if (!pathname) return null;
-  if (pathname === "/dashboard") return "Dashboard";
-  const matched = SUPERADMIN_ROUTE_MODULE_MAP.find(
-    (entry) => entry.prefix !== "/dashboard" && (pathname === entry.prefix || pathname.startsWith(`${entry.prefix}/`))
-  );
-  if (matched) return matched.name;
-  return pathname === "/dashboard" || pathname.startsWith("/dashboard/") ? "Dashboard" : null;
-}
-
-export function resolveModuleColorEntry(
-  pathname?: string | null,
-  sidebarColors?: Record<string, { light: string; dark: string }> | null,
-  isSuperadmin = false
-): { name: string; color: { light: string; dark: string } } | null {
-  if (!pathname || !sidebarColors) return null;
-  if (isSuperadmin) {
-    const moduleName = resolveSuperAdminModuleName(pathname);
-    if (!moduleName) return null;
-    const entry = sidebarColors[moduleName];
-    if (!entry?.light && !entry?.dark) return null;
-    return { name: moduleName, color: entry };
-  }
-
-  const normalized = pathname === "/" ? pathname : pathname.replace(/\/+$/, "");
-  const matched = DASHBOARD_ROUTE_MODULE_MAP.find(
-    (entry) => normalized === entry.prefix || normalized.startsWith(`${entry.prefix}/`)
-  );
-  if (!matched) return null;
-
-  for (const name of matched.names) {
-    const entry = sidebarColors[name];
-    if (entry?.light || entry?.dark) {
-      return { name, color: entry };
-    }
-  }
-  return null;
-}
-
 export function shouldUseCompanyDashboardBranding(user?: Record<string, any> | null) {
   const role = String(user?.role || "").trim().toLowerCase();
   return ["admin", "departmenthead", "department head", "department_head", "hradmin", "hr"].includes(role);
@@ -429,23 +343,25 @@ export function buildAppTheme(options: ThemeBuildOptions = {}) {
   const {
     enableLearnerBranding = false,
     enableDashboardBranding = false,
-    enableModuleBranding = false,
+    enableCustomThemeBranding = false,
     learnerPrimaryColor,
     dashboardPrimaryColor,
-    modulePrimaryColor,
+    customPrimaryColor,
     themeConfig = {},
   } = options;
   const resolvedPrimaryColor =
-    enableModuleBranding && modulePrimaryColor
-      ? modulePrimaryColor
-      : enableDashboardBranding
+    enableCustomThemeBranding && customPrimaryColor
+      ? customPrimaryColor
+      : enableDashboardBranding && dashboardPrimaryColor
         ? dashboardPrimaryColor
         : learnerPrimaryColor;
   const learnerBrandScale = createLearnerBrandScale(resolvedPrimaryColor);
   const accentBrandScale = createAccentBrandScale(resolvedPrimaryColor);
   const { colors: themeConfigColors, ...restThemeConfig } = themeConfig;
   const shouldApplyBranding =
-    enableLearnerBranding || enableDashboardBranding || (enableModuleBranding && Boolean(modulePrimaryColor));
+    enableLearnerBranding ||
+    (enableDashboardBranding && Boolean(dashboardPrimaryColor)) ||
+    (enableCustomThemeBranding && Boolean(customPrimaryColor));
 
   const safeThemeColors = themeConfigColors ? { ...themeConfigColors } : {};
   if (safeThemeColors.brand?.[500] === "#718096") {
@@ -468,7 +384,7 @@ export function buildAppTheme(options: ThemeBuildOptions = {}) {
               secondary: "#ffffff",
             },
             dark: {
-              primary: learnerBrandScale[400],
+              primary: themeConfigColors?.custom?.dark?.primary || "#1A202C",
               secondary: "#000000",
             },
           },

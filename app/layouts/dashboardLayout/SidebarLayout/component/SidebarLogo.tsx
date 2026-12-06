@@ -35,20 +35,22 @@ const SidebarLogo: React.FC<SidebarLogoProps> = observer(({ showBrand = false })
   const logoUrl = user?.companyDetails?.logo?.url;
   const userThemeColor = user?.companyOrg?.primaryThemeColor || user?.companyDetails?.primaryThemeColor;
 
-  const ringBackground = userThemeColor
-    ? `linear-gradient(135deg, ${userThemeColor} 0%, rgba(255,255,255,0.2) 100%)`
+  const activePrimaryColor = brandScale[500] || userThemeColor;
+
+  const ringBackground = activePrimaryColor
+    ? `linear-gradient(135deg, ${activePrimaryColor} 0%, ${brandScale[600] || activePrimaryColor} 100%)`
     : `linear-gradient(135deg, ${brandScale[600] || "#7c3aed"} 0%, ${accentScale[500] || brandScale[500] || "#a855f7"} 50%, ${brandScale[400] || "#6366f1"} 100%)`;
     
-  const ringShadow = userThemeColor
-    ? `0 0 0 2px ${userThemeColor}40, 0 4px 12px ${userThemeColor}4D`
+  const ringShadow = activePrimaryColor
+    ? `0 0 0 2px ${activePrimaryColor}40, 0 4px 12px ${activePrimaryColor}4D`
     : `0 0 0 2px ${(brandScale[500] || "#7c3aed")}40, 0 4px 12px ${(accentScale[500] || brandScale[500] || "#a855f7")}4D`;
     
-  const ringHoverShadow = userThemeColor
-    ? `0 0 0 3px ${userThemeColor}66, 0 10px 24px ${userThemeColor}80`
+  const ringHoverShadow = activePrimaryColor
+    ? `0 0 0 3px ${activePrimaryColor}66, 0 10px 24px ${activePrimaryColor}80`
     : `0 0 0 3px ${(accentScale[500] || brandScale[500] || "#a855f7")}66, 0 10px 24px ${(accentScale[500] || brandScale[500] || "#a855f7")}80`;
     
-  const accentLineBackground = userThemeColor
-    ? `linear-gradient(90deg, transparent, ${userThemeColor}99 30%, ${userThemeColor}99 70%, transparent)`
+  const accentLineBackground = activePrimaryColor
+    ? `linear-gradient(90deg, transparent, ${activePrimaryColor}99 30%, ${activePrimaryColor}99 70%, transparent)`
     : `linear-gradient(90deg, transparent, ${(accentScale[500] || brandScale[500] || "#a855f7")}99 30%, ${(brandScale[400] || "#6366f1")}99 70%, transparent)`;
 
   const initials = companyName

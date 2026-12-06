@@ -44,14 +44,14 @@ const SearchBar = observer(() => {
   const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
   const focusGlowColor = brandScale[500] ? `${brandScale[500]}24` : "rgba(59, 130, 246, 0.14)";
 
-  const iconColor = useColorModeValue("gray.400", "gray.500");
-  const inputBg = useColorModeValue("gray.100", "whiteAlpha.100");
-  const inputHoverBg = useColorModeValue("gray.200", "whiteAlpha.150");
-  const inputFocusBg = useColorModeValue("white", "gray.800");
+  const iconColor = useColorModeValue("gray.400", "gray.400");
+  const inputBg = useColorModeValue("gray.100", "#161E2E");
+  const inputHoverBg = useColorModeValue("gray.200", "#1C263A");
+  const inputFocusBg = useColorModeValue("white", "#161E2E");
   const inputBorder = useColorModeValue("gray.200", "whiteAlpha.150");
-  const focusBorder = useColorModeValue("blue.400", "blue.400");
-  const dropdownBg = useColorModeValue("white", "gray.900");
-  const dropdownBorder = useColorModeValue("gray.200", "whiteAlpha.200");
+  const focusBorder = useColorModeValue("brand.400", "brand.400");
+  const dropdownBg = useColorModeValue("white", "#161B26");
+  const dropdownBorder = useColorModeValue("gray.200", "whiteAlpha.150");
   const itemHoverBg = useColorModeValue("blue.50", "whiteAlpha.100");
   const itemBorderColor = useColorModeValue("gray.100", "whiteAlpha.100");
   const itemTextColor = useColorModeValue("gray.800", "white");

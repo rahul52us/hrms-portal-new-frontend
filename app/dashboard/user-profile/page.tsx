@@ -165,8 +165,8 @@ const ProfilePage: React.FC = observer(() => {
     }
   };
 
-  const cardBg = useColorModeValue("white", "gray.800");
-  const cardBorder = useColorModeValue("gray.200", "gray.700");
+  const cardBg = useColorModeValue("white", "#131A26");
+  const cardBorder = useColorModeValue("gray.200", "whiteAlpha.150");
   const muted = useColorModeValue("gray.500", "gray.400");
   const tabBaseBg = useColorModeValue("blackAlpha.50", "whiteAlpha.100");
   const tabSelectedBg = useColorModeValue("blue.500", "blue.500");

@@ -49,7 +49,7 @@ const CustomDrawer: React.FC<CustomDrawerProps> = ({
 
   const headerBgColor = useColorModeValue(
     "brand.500",
-    "darkBrand.200"
+    "brand.600"
   );
 
   const headerTextColor = "white";
@@ -74,7 +74,7 @@ const CustomDrawer: React.FC<CustomDrawerProps> = ({
         maxW={width && isDesktop ? width : undefined}
         display="flex"
         flexDirection="column"
-        bg={useColorModeValue("white", "darkBrand.50")}
+        bg={useColorModeValue("white", "#131A26")}
       >
         {/* 🔹 HEADER */}
         {title && (
