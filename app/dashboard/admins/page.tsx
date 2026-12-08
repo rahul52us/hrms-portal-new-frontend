@@ -2,19 +2,11 @@
 import { PrivateAvatar } from "@/app/component/common/PrivateImage";
 
 import {
-  Avatar,
   Badge,
   Box,
   Button,
   Divider,
-  Drawer,
-  DrawerBody,
-  DrawerCloseButton,
-  DrawerContent,
-  DrawerHeader,
-  DrawerOverlay,
   Flex,
-  Grid,
   HStack,
   Icon,
   Input,
@@ -23,8 +15,15 @@ import {
   SimpleGrid,
   Spinner,
   Stack,
+  Table,
+  TableContainer,
+  Tbody,
+  Td,
   Text,
+  Th,
+  Thead,
   Tooltip,
+  Tr,
   VStack,
   useColorModeValue,
   useToast,
@@ -37,10 +36,12 @@ import {
   FiBriefcase,
   FiGlobe,
   FiLayers,
+  FiList,
   FiMail,
   FiPlus,
   FiSearch,
   FiShield,
+  FiTable,
   FiUsers,
 } from "react-icons/fi";
 import { readFileAsBase64 } from "../../config/utils/utils";
@@ -50,17 +51,11 @@ import stores from "../../store/stores";
 import CompanyAdminWorkspace from "./component/CompanyAdminWorkspace";
 import CompanyForm from "./component/CompanyForm";
 import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
-import { PageBanner } from "@/app/component/common/PageBanner/PageBanner";
-
-const getMonogram = (name?: string) => {
-  if (!name?.trim()) return "CO";
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-};
+import {
+  V2PageHeader,
+  V2StatCard,
+  useSuperadminV2Tokens,
+} from "@/app/component/superadmin/SuperadminV2Primitives";
 
 const DirectoryPage = observer(() => {
   const router = useRouter();
@@ -69,12 +64,10 @@ const DirectoryPage = observer(() => {
   const role = String(stores.auth.role || stores.auth.user?.role || "").toLowerCase();
   const selectedCompanyId = searchParams.get("company") || "";
 
-  // Modern Color Palette Definitions
-  const pageBg = useColorModeValue("gray.50", "#0B111C");
-  const surfaceBg = useColorModeValue("white", "#131A26");
-  const borderColor = useColorModeValue("gray.200", "whiteAlpha.150");
-  const mutedText = useColorModeValue("gray.500", "gray.400");
-  const headingText = useColorModeValue("gray.800", "white");
+  const t = useSuperadminV2Tokens();
+  const tableRowHoverBg = useColorModeValue("blue.50", "whiteAlpha.50");
+  const codePillBg = useColorModeValue("gray.100", "whiteAlpha.100");
+
   const showToast = useCallback(
     (options: any) =>
       toast({
@@ -92,6 +85,7 @@ const DirectoryPage = observer(() => {
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [viewMode, setViewMode] = useState<"table" | "list">("table");
   const [isCompanyDrawerOpen, setIsCompanyDrawerOpen] = useState(false);
 
   const refreshCompanies = async () => {
@@ -131,10 +125,18 @@ const DirectoryPage = observer(() => {
 
   const totals = useMemo(() => {
     const items = companies.data || [];
+    const activeCount = items.filter((c: any) => c.is_active !== false).length;
+    const inactiveCount = items.length - activeCount;
+    const admins = items.reduce((sum: number, item: any) => sum + (item.adminCount || 0), 0);
+    const activeAdmins = items.reduce((sum: number, item: any) => sum + (item.activeAdminCount || 0), 0);
     return {
       companies: items.length,
-      admins: items.reduce((sum: number, item: any) => sum + (item.adminCount || 0), 0),
-      activeAdmins: items.reduce((sum: number, item: any) => sum + (item.activeAdminCount || 0), 0),
+      activeCount,
+      inactiveCount,
+      admins,
+      activeAdmins,
+      adminCoveragePct: admins > 0 ? Math.round((activeAdmins / admins) * 100) : 0,
+      activeTenantPct: items.length > 0 ? Math.round((activeCount / items.length) * 100) : 0,
     };
   }, [companies.data]);
 
@@ -146,6 +148,12 @@ const DirectoryPage = observer(() => {
   const openCompanyWorkspace = (companyId: string) => {
     router.push(`/dashboard/companies?company=${companyId}`);
   };
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, left: 0 });
+    }
+  }, [selectedCompanyId]);
 
   const closeCompanyWorkspace = () => {
     router.push("/dashboard/companies");
@@ -213,7 +221,7 @@ const DirectoryPage = observer(() => {
 
   if (selectedCompanyId && companies.loading && !selectedCompany) {
     return (
-      <Flex minH="60vh" justify="center" align="center" bg={pageBg}>
+      <Flex minH="60vh" justify="center" align="center">
         <Spinner size="xl" thickness="4px" speed="0.65s" color="blue.500" />
       </Flex>
     );
@@ -236,442 +244,558 @@ const DirectoryPage = observer(() => {
       description="Only Super Admins can access company management."
       fallbackHref="/dashboard"
     >
-      <Box w="full" transition="all 0.3s ease">
-      <Stack spacing={6} maxW="1500px" mx="auto">
-
-        {/* Elegant Header Section */}
-        <PageBanner
-          titlePrefix="Company"
-          titleHighlight="Management"
-          subtitle="Create tenant companies, manage company admins, and control company access."
-          icon={FiBriefcase}
-          statLabel={`${totals.companies} ${totals.companies === 1 ? "Company" : "Companies"}`}
-          statIcon={FiBriefcase}
-          colorScheme="blue"
-          showBackButton={false}
-        />
-
-        {/* Modern Compact Stat Cards */}
-        <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={4}>
-          <Box
-            bg={surfaceBg}
-            border="1px solid"
-            borderColor={borderColor}
-            borderRadius="2xl"
-            p={{ base: 4, md: 5 }}
-            shadow="sm"
-            position="relative"
-            overflow="hidden"
-            _hover={{ shadow: "md", transform: "translateY(-2px)", borderColor: "blue.300" }}
-            transition="all 0.2s"
-          >
-            <Box position="absolute" top={0} left={0} right={0} h="3px" bgGradient="linear(to-r, blue.500, cyan.400)" />
-            <HStack justify="space-between" align="center">
-              <Box>
-                <Text fontSize="xs" fontWeight="700" color={mutedText} textTransform="uppercase" letterSpacing="wider">
-                  Companies
-                </Text>
-                <Text mt={1} fontSize={{ base: "2xl", md: "3xl" }} fontWeight="800" color={headingText} sx={{ fontVariantNumeric: "tabular-nums" }}>
-                  {totals.companies}
-                </Text>
-              </Box>
-              <Flex bg="blue.50" color="blue.600" _dark={{ bg: "whiteAlpha.100", color: "blue.300" }} p={2.5} borderRadius="xl">
-                <Icon as={FiBriefcase} boxSize={5} />
-              </Flex>
-            </HStack>
-          </Box>
-
-          <Box
-            bg={surfaceBg}
-            border="1px solid"
-            borderColor={borderColor}
-            borderRadius="2xl"
-            p={{ base: 4, md: 5 }}
-            shadow="sm"
-            position="relative"
-            overflow="hidden"
-            _hover={{ shadow: "md", transform: "translateY(-2px)", borderColor: "purple.300" }}
-            transition="all 0.2s"
-          >
-            <Box position="absolute" top={0} left={0} right={0} h="3px" bgGradient="linear(to-r, purple.500, pink.400)" />
-            <HStack justify="space-between" align="center">
-              <Box>
-                <Text fontSize="xs" fontWeight="700" color={mutedText} textTransform="uppercase" letterSpacing="wider">
-                  Company Admins
-                </Text>
-                <Text mt={1} fontSize={{ base: "2xl", md: "3xl" }} fontWeight="800" color={headingText} sx={{ fontVariantNumeric: "tabular-nums" }}>
-                  {totals.admins}
-                </Text>
-              </Box>
-              <Flex bg="purple.50" color="purple.600" _dark={{ bg: "whiteAlpha.100", color: "purple.300" }} p={2.5} borderRadius="xl">
-                <Icon as={FiUsers} boxSize={5} />
-              </Flex>
-            </HStack>
-          </Box>
-
-          <Box
-            bg={surfaceBg}
-            border="1px solid"
-            borderColor={borderColor}
-            borderRadius="2xl"
-            p={{ base: 4, md: 5 }}
-            shadow="sm"
-            position="relative"
-            overflow="hidden"
-            _hover={{ shadow: "md", transform: "translateY(-2px)", borderColor: "teal.300" }}
-            transition="all 0.2s"
-          >
-            <Box position="absolute" top={0} left={0} right={0} h="3px" bgGradient="linear(to-r, teal.500, emerald.400)" />
-            <HStack justify="space-between" align="center">
-              <Box>
-                <Text fontSize="xs" fontWeight="700" color={mutedText} textTransform="uppercase" letterSpacing="wider">
-                  Active Admins
-                </Text>
-                <Text mt={1} fontSize={{ base: "2xl", md: "3xl" }} fontWeight="800" color={headingText} sx={{ fontVariantNumeric: "tabular-nums" }}>
-                  {totals.activeAdmins}
-                </Text>
-              </Box>
-              <Flex bg="teal.50" color="teal.600" _dark={{ bg: "whiteAlpha.100", color: "teal.300" }} p={2.5} borderRadius="xl">
-                <Icon as={FiShield} boxSize={5} />
-              </Flex>
-            </HStack>
-          </Box>
-        </SimpleGrid>
-
-        {/* Directory Section */}
-        <VStack spacing={5} align="stretch">
-          <Flex justify="space-between" align={{ base: "stretch", lg: "center" }} gap={3} direction={{ base: "column", lg: "row" }}>
-            <Flex gap={3} direction={{ base: "column", sm: "row" }} align={{ base: "stretch", sm: "center" }} flex="1" minW={0}>
-              <InputGroup size="md" maxW={{ base: "100%", sm: "340px" }}>
-                <InputLeftElement pointerEvents="none">
-                  <Icon as={FiSearch} color="gray.400" />
-                </InputLeftElement>
-                <Input
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by name, code, domain..."
-                  borderRadius="full"
-                  bg={surfaceBg}
-                  border="1px solid"
-                  borderColor={borderColor}
-                  _hover={{ borderColor: "blue.400", shadow: "sm" }}
-                  _focus={{ borderColor: "blue.500", boxShadow: "0 0 0 3px rgba(59,130,246,0.2)" }}
-                  transition="all 0.2s"
-                />
-              </InputGroup>
-
-              <HStack spacing={1.5} bg={surfaceBg} p={1} borderRadius="full" borderWidth="1px" borderColor={borderColor} w={{ base: "fit-content", sm: "auto" }}>
-                {(["all", "active", "inactive"] as const).map((status) => (
-                  <Button
-                    key={status}
-                    size="xs"
-                    borderRadius="full"
-                    px={3}
-                    py={1.5}
-                    textTransform="capitalize"
-                    variant={statusFilter === status ? "solid" : "ghost"}
-                    colorScheme={statusFilter === status ? "blue" : "gray"}
-                    onClick={() => setStatusFilter(status)}
-                  >
-                    {status}
-                  </Button>
-                ))}
-              </HStack>
-            </Flex>
-
-            <Flex gap={3} align="center" w={{ base: "full", lg: "auto" }} justify={{ base: "space-between", lg: "flex-end" }}>
-              <Text fontSize="sm" color={mutedText} fontWeight="500">
-                {filteredCompanies.length} {filteredCompanies.length === 1 ? "company" : "companies"}
-              </Text>
+      <Box w="full" minW={0}>
+        <Stack spacing={{ base: 3, md: 3.5 }} maxW="1520px" mx="auto">
+          <V2PageHeader
+            eyebrow="Tenant Directory"
+            titlePrefix="Company"
+            titleHighlight="Management"
+            subtitle="Create tenant companies, manage company admins, and control company access."
+            icon={FiBriefcase}
+            actions={
               <Button
-                size="md"
+                size="sm"
+                h="38px"
                 colorScheme="blue"
-                bgGradient="linear(to-r, blue.500, purple.600)"
+                bgGradient={`linear(to-r, ${t.accentHex}, #7C3AED)`}
                 _hover={{
-                  bgGradient: "linear(to-r, blue.600, purple.700)",
+                  opacity: 0.94,
                   transform: "translateY(-1px)",
+                  boxShadow: t.heroIconShadow,
                 }}
                 borderRadius="full"
                 leftIcon={<FiPlus />}
                 onClick={() => setIsCompanyDrawerOpen(true)}
                 transition="all 0.2s"
                 flexShrink={0}
-                px={5}
+                px={4}
               >
                 New Company
               </Button>
-            </Flex>
-          </Flex>
+            }
+          />
 
-          {companies.loading ? (
-            <Flex py={20} justify="center" align="center" direction="column" gap={4}>
-              <Spinner size="xl" thickness="4px" speed="0.65s" color="blue.500" />
-              <Text color={mutedText} fontWeight="500">Loading directory...</Text>
-            </Flex>
-          ) : filteredCompanies.length ? (
-            <Grid templateColumns={{ base: "1fr", md: "repeat(2, minmax(0, 1fr))", xl: "repeat(3, minmax(0, 1fr))" }} gap={5}>
-              {filteredCompanies.map((company: any) => {
-                const isActive = company.is_active !== false;
-                return (
-                  <Box
-                    key={company._id}
-                    role="group"
-                    bg={surfaceBg}
-                    border="1px solid"
-                    borderColor={borderColor}
-                    borderRadius="2xl"
-                    overflow="hidden"
-                    shadow="sm"
-                    transition="all 0.25s cubic-bezier(0.4, 0, 0.2, 1)"
-                    _hover={{
-                      borderColor: "blue.400",
-                      boxShadow: "lg",
-                      transform: "translateY(-3px)",
-                    }}
-                    cursor="pointer"
-                    onClick={() => openCompanyWorkspace(company._id)}
-                    position="relative"
-                    display="flex"
-                    flexDirection="column"
-                    h="full"
-                  >
-                    <Box
-                      position="absolute"
-                      top={0}
-                      left={0}
-                      right={0}
-                      h="3px"
-                      bgGradient="linear(to-r, blue.500, purple.500)"
-                      opacity={0.7}
-                      _groupHover={{ opacity: 1 }}
-                      transition="opacity 0.2s"
-                    />
+          {/* Compact 3-Column KPI Strip */}
+          <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={{ base: 3, md: 3.5 }}>
+            <V2StatCard
+              label="Companies"
+              value={totals.companies}
+              detail="Registered tenant organizations"
+              icon={FiBriefcase}
+              accent="blue"
+              progressValue={totals.activeTenantPct}
+              badgeText={`${totals.activeTenantPct}% Active`}
+            />
+            <V2StatCard
+              label="Company Admins"
+              value={totals.admins}
+              detail="Assigned tenant administrators"
+              icon={FiUsers}
+              accent="purple"
+            />
+            <V2StatCard
+              label="Active Admins"
+              value={totals.activeAdmins}
+              detail="Currently enabled admin accounts"
+              icon={FiShield}
+              accent="teal"
+              progressValue={totals.adminCoveragePct}
+              badgeText={`${totals.adminCoveragePct}% Ready`}
+            />
+          </SimpleGrid>
 
-                    <Flex p={5} direction="column" flex="1" justify="space-between">
-                      <Box>
-                        <HStack align="flex-start" justify="space-between" gap={3} mb={3}>
-                          <HStack align="center" spacing={3.5} minW={0} flex="1">
-                            <PrivateAvatar
-                              size="md"
-                              name={company.company_name}
-                              src={company?.logo?.url}
-                              bgGradient="linear(to-br, blue.500, purple.600)"
-                              color="white"
-                              fontWeight="bold"
-                              borderRadius="xl"
-                              shadow="sm"
-                              flexShrink={0}
-                            />
-                            <Box minW={0} flex="1">
-                              <Tooltip label={company.company_name} placement="top" hasArrow>
-                                <Text fontSize="md" fontWeight="800" color={headingText} noOfLines={1}>
-                                  {company.company_name}
-                                </Text>
-                              </Tooltip>
-                              <HStack spacing={2} mt={1} flexWrap="wrap">
-                                <Badge
-                                  colorScheme={company.companyType === "school" ? "purple" : "blue"}
-                                  variant="subtle"
-                                  borderRadius="full"
-                                  px={2.5}
-                                  py={0.5}
-                                  textTransform="capitalize"
-                                  fontSize="11px"
-                                >
-                                  {company.companyType || "Company"}
-                                </Badge>
-                                <Text fontSize="xs" color={mutedText} fontWeight="600" noOfLines={1}>
-                                  #{company.companyCode || "—"}
-                                </Text>
-                              </HStack>
-                            </Box>
-                          </HStack>
-
-                          <Badge
-                            colorScheme={isActive ? "green" : "gray"}
-                            variant="subtle"
-                            borderRadius="full"
-                            px={2.5}
-                            py={0.5}
-                            fontSize="11px"
-                            flexShrink={0}
-                          >
-                            {isActive ? "Active" : "Inactive"}
-                          </Badge>
-                        </HStack>
-
-                        <Divider my={3.5} borderColor={borderColor} />
-
-                        <VStack spacing={2.5} align="stretch" mb={5}>
-                          <HStack spacing={2.5} color={mutedText} w="full" minW={0}>
-                            <Icon as={FiGlobe} color="blue.400" boxSize="14px" flexShrink={0} />
-                            <Text fontSize="sm" fontWeight="500" noOfLines={1}>
-                              {company.tenantUrl || company.customDomain || company.tenantSlug || "No domain configured"}
-                            </Text>
-                          </HStack>
-
-                          <HStack spacing={2.5} color={mutedText} w="full" minW={0}>
-                            <Icon as={FiMail} color="purple.400" boxSize="14px" flexShrink={0} />
-                            <Text fontSize="sm" fontWeight="500" noOfLines={1}>
-                              {company.companyEmail || company.mobileNo || "No contact email"}
-                            </Text>
-                          </HStack>
-
-                          <HStack spacing={4} color={mutedText} fontSize="xs" fontWeight="600" pt={0.5}>
-                            <HStack spacing={1.5}>
-                              <Icon as={FiUsers} boxSize="13px" />
-                              <Text>{company.adminCount || 0} admin{(company.adminCount || 0) === 1 ? "" : "s"}</Text>
-                            </HStack>
-                            {company.departments && company.departments.length > 0 && (
-                              <HStack spacing={1.5}>
-                                <Icon as={FiLayers} boxSize="13px" />
-                                <Text>
-                                  {company.departments.length} dept{company.departments.length > 1 ? "s" : ""}
-                                </Text>
-                              </HStack>
-                            )}
-                          </HStack>
-                        </VStack>
-                      </Box>
-
-                      <Button
-                        variant="ghost"
-                        rightIcon={<FiArrowRight />}
-                        size="sm"
-                        h="38px"
-                        colorScheme="blue"
-                        borderRadius="xl"
-                        w="full"
-                        justifyContent="space-between"
-                        px={4}
-                        fontWeight="600"
-                        whiteSpace="nowrap"
-                        bg="blackAlpha.50"
-                        _dark={{ bg: "whiteAlpha.50", _groupHover: { bg: "whiteAlpha.150", color: "blue.300" } }}
-                        _groupHover={{ bg: "blue.50", color: "blue.600" }}
-                      >
-                        Manage Company
-                      </Button>
-                    </Flex>
-                  </Box>
-                );
-              })}
-            </Grid>
-          ) : (
+          {/* Unified Enterprise Tenant Directory Card */}
+          <Box
+            bg={t.surfaceBg}
+            borderWidth="1px"
+            borderColor={t.borderColor}
+            borderRadius="18px"
+            overflow="hidden"
+            boxShadow={t.cardShadow}
+            minW={0}
+          >
+            {/* Integrated Toolbar */}
             <Flex
-              direction="column"
-              align="center"
-              justify="center"
-              bg={surfaceBg}
-              border="1px dashed"
-              borderColor={borderColor}
-              borderRadius="2xl"
-              p={10}
-              textAlign="center"
-              minH="340px"
+              px={{ base: 4, md: 5 }}
+              py={3.5}
+              borderBottomWidth="1px"
+              borderColor={t.borderColor}
+              justify="space-between"
+              align={{ base: "stretch", lg: "center" }}
+              gap={3}
+              direction={{ base: "column", lg: "row" }}
             >
               <Flex
-                w="72px"
-                h="72px"
-                bg="blue.50"
-                color="blue.500"
-                _dark={{ bg: "whiteAlpha.100", color: "blue.300" }}
-                borderRadius="full"
-                align="center"
-                justify="center"
-                mb={5}
+                gap={3}
+                direction={{ base: "column", sm: "row" }}
+                align={{ base: "stretch", sm: "center" }}
+                flex="1"
+                minW={0}
               >
-                <Icon as={FiSearch} boxSize={8} />
+                <InputGroup size="sm" maxW={{ base: "100%", sm: "310px" }}>
+                  <InputLeftElement pointerEvents="none" h="36px">
+                    <Icon as={FiSearch} color={t.mutedColor} />
+                  </InputLeftElement>
+                  <Input
+                    h="36px"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search name, code, domain, email..."
+                    borderRadius="full"
+                    bg={t.subtleSurfaceBg}
+                    border="1px solid"
+                    borderColor={t.borderColor}
+                    _hover={{ borderColor: "blue.400" }}
+                    _focus={{
+                      bg: t.surfaceBg,
+                      borderColor: "blue.500",
+                      boxShadow: "0 0 0 3px rgba(59,130,246,0.16)",
+                    }}
+                    transition="all 0.2s"
+                  />
+                </InputGroup>
+
+                <HStack
+                  spacing={1}
+                  bg={t.subtleSurfaceBg}
+                  p={1}
+                  borderRadius="full"
+                  borderWidth="1px"
+                  borderColor={t.borderColor}
+                  w={{ base: "fit-content", sm: "auto" }}
+                >
+                  {(["all", "active", "inactive"] as const).map((status) => {
+                    const count =
+                      status === "all"
+                        ? totals.companies
+                        : status === "active"
+                          ? totals.activeCount
+                          : totals.inactiveCount;
+                    return (
+                      <Button
+                        key={status}
+                        size="xs"
+                        h="26px"
+                        borderRadius="full"
+                        px={3}
+                        textTransform="capitalize"
+                        variant={statusFilter === status ? "solid" : "ghost"}
+                        colorScheme={statusFilter === status ? "blue" : "gray"}
+                        onClick={() => setStatusFilter(status)}
+                      >
+                        {status} ({count})
+                      </Button>
+                    );
+                  })}
+                </HStack>
               </Flex>
-              <Text fontWeight="800" fontSize="xl" color={headingText}>
-                No companies found
-              </Text>
-              <Text mt={2} color={mutedText} maxW="md" fontSize="sm">
-                No companies match the current search or status filter. Adjust your filter or create a new company.
-              </Text>
+
+              <HStack spacing={3} justify={{ base: "space-between", lg: "flex-end" }} flexShrink={0}>
+                <Text fontSize="xs" color={t.mutedColor} fontWeight="700">
+                  {filteredCompanies.length} {filteredCompanies.length === 1 ? "company" : "companies"}
+                </Text>
+
+                <HStack
+                  display={{ base: "none", lg: "flex" }}
+                  spacing={1}
+                  bg={t.subtleSurfaceBg}
+                  p={1}
+                  borderRadius="full"
+                  borderWidth="1px"
+                  borderColor={t.borderColor}
+                >
+                  <Button
+                    size="xs"
+                    h="26px"
+                    borderRadius="full"
+                    px={3}
+                    leftIcon={<FiTable />}
+                    variant={viewMode === "table" ? "solid" : "ghost"}
+                    colorScheme={viewMode === "table" ? "blue" : "gray"}
+                    onClick={() => setViewMode("table")}
+                  >
+                    Table
+                  </Button>
+                  <Button
+                    size="xs"
+                    h="26px"
+                    borderRadius="full"
+                    px={3}
+                    leftIcon={<FiList />}
+                    variant={viewMode === "list" ? "solid" : "ghost"}
+                    colorScheme={viewMode === "list" ? "blue" : "gray"}
+                    onClick={() => setViewMode("list")}
+                  >
+                    Compact
+                  </Button>
+                </HStack>
+              </HStack>
+            </Flex>
+
+            {companies.loading ? (
+              <Flex py={16} justify="center" align="center" direction="column" gap={3}>
+                <Spinner size="lg" thickness="3px" speed="0.65s" color="blue.500" />
+                <Text color={t.mutedColor} fontSize="sm" fontWeight="600">
+                  Loading directory...
+                </Text>
+              </Flex>
+            ) : !filteredCompanies.length ? (
+              <Flex direction="column" align="center" justify="center" p={10} textAlign="center" minH="260px">
+                <Flex
+                  w="60px"
+                  h="60px"
+                  bg={t.pillBg}
+                  color={t.pillColor}
+                  borderRadius="18px"
+                  align="center"
+                  justify="center"
+                  mb={4}
+                >
+                  <Icon as={FiSearch} boxSize={6} />
+                </Flex>
+                <Text fontWeight="800" fontSize="lg" color={t.headingColor}>
+                  No companies found
+                </Text>
+                <Text mt={1.5} color={t.mutedColor} maxW="md" fontSize="sm">
+                  No companies match the current search or status filter. Adjust your filter or create a new company.
+                </Text>
+                <Button
+                  mt={5}
+                  size="sm"
+                  colorScheme="blue"
+                  variant="outline"
+                  borderRadius="full"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setStatusFilter("all");
+                  }}
+                  leftIcon={<FiSearch />}
+                >
+                  Clear Filters
+                </Button>
+              </Flex>
+            ) : (
+              <>
+                {/* Desktop Professional Data Table (lg+ when Table selected) */}
+                {viewMode === "table" && (
+                  <Box display={{ base: "none", lg: "block" }}>
+                    <TableContainer>
+                      <Table size="md">
+                        <Thead bg={t.tableHeadBg}>
+                          <Tr>
+                            <Th fontSize="11px" color={t.mutedColor} py={3.5} letterSpacing="0.06em">Organization</Th>
+                            <Th fontSize="11px" color={t.mutedColor} py={3.5} letterSpacing="0.06em">Workspace / Domain</Th>
+                            <Th fontSize="11px" color={t.mutedColor} py={3.5} letterSpacing="0.06em">Contact</Th>
+                            <Th fontSize="11px" color={t.mutedColor} py={3.5} letterSpacing="0.06em">Structure</Th>
+                            <Th fontSize="11px" color={t.mutedColor} py={3.5} letterSpacing="0.06em">Status</Th>
+                            <Th fontSize="11px" color={t.mutedColor} py={3.5} letterSpacing="0.06em" textAlign="right">Workspace</Th>
+                          </Tr>
+                        </Thead>
+                        <Tbody>
+                          {filteredCompanies.map((company: any) => {
+                            const isActive = company.is_active !== false;
+                            const brandColor = company?.primaryThemeColor || t.accentHex;
+                            return (
+                              <Tr
+                                key={company._id}
+                                _hover={{ bg: tableRowHoverBg }}
+                                cursor="pointer"
+                                onClick={() => openCompanyWorkspace(company._id)}
+                                transition="background 0.15s ease"
+                              >
+                                <Td py={3.5} borderColor={t.subtleBorderColor}>
+                                  <HStack spacing={3}>
+                                    <Box w="3.5px" h="36px" borderRadius="full" bg={brandColor} flexShrink={0} />
+                                    <PrivateAvatar
+                                      size="sm"
+                                      name={company.company_name}
+                                      src={company?.logo?.url}
+                                      bgGradient={`linear(135deg, ${brandColor}, #7C3AED)`}
+                                      color="white"
+                                      borderRadius="10px"
+                                      fontWeight="700"
+                                    />
+                                    <Box minW={0}>
+                                      <Tooltip label={company.company_name} placement="top" hasArrow>
+                                        <Text fontWeight="700" fontSize="sm" color={t.headingColor} noOfLines={1}>
+                                          {company.company_name}
+                                        </Text>
+                                      </Tooltip>
+                                      <HStack spacing={2} mt={0.5}>
+                                        <Badge
+                                          colorScheme={company.companyType === "school" ? "purple" : "blue"}
+                                          variant="subtle"
+                                          borderRadius="full"
+                                          fontSize="9px"
+                                          px={2}
+                                          textTransform="capitalize"
+                                        >
+                                          {company.companyType || "Company"}
+                                        </Badge>
+                                        <Text fontSize="11px" color={t.mutedColor} fontFamily="mono" fontWeight="600">
+                                          #{company.companyCode || "—"}
+                                        </Text>
+                                      </HStack>
+                                    </Box>
+                                  </HStack>
+                                </Td>
+                                <Td py={3.5} borderColor={t.subtleBorderColor}>
+                                  <HStack spacing={1.5} color={t.bodyColor} maxW="240px">
+                                    <Icon as={FiGlobe} color="blue.400" boxSize="13px" flexShrink={0} />
+                                    <Text fontSize="xs" fontWeight="600" isTruncated>
+                                      {company.tenantUrl || company.customDomain || company.tenantSlug || "—"}
+                                    </Text>
+                                  </HStack>
+                                </Td>
+                                <Td py={3.5} borderColor={t.subtleBorderColor}>
+                                  <Box maxW="210px">
+                                    <HStack spacing={1.5} color={t.bodyColor}>
+                                      <Icon as={FiMail} color="purple.400" boxSize="12px" flexShrink={0} />
+                                      <Text fontSize="xs" fontWeight="600" isTruncated>
+                                        {company.companyEmail || "—"}
+                                      </Text>
+                                    </HStack>
+                                    {company.mobileNo && (
+                                      <Text fontSize="11px" color={t.mutedColor} mt={0.5} pl="18px">
+                                        {company.mobileNo}
+                                      </Text>
+                                    )}
+                                  </Box>
+                                </Td>
+                                <Td py={3.5} borderColor={t.subtleBorderColor}>
+                                  <HStack spacing={1.5}>
+                                    <Badge bg={codePillBg} color={t.headingColor} borderRadius="full" px={2.5} py={0.5} fontSize="11px" fontWeight="700">
+                                      {company.adminCount || 0} admin{(company.adminCount || 0) === 1 ? "" : "s"}
+                                    </Badge>
+                                    <Badge bg={codePillBg} color={t.mutedColor} borderRadius="full" px={2.5} py={0.5} fontSize="11px" fontWeight="600">
+                                      {company.departments?.length || 0} dept{(company.departments?.length || 0) === 1 ? "" : "s"}
+                                    </Badge>
+                                  </HStack>
+                                </Td>
+                                <Td py={3.5} borderColor={t.subtleBorderColor}>
+                                  <Badge
+                                    colorScheme={isActive ? "green" : "gray"}
+                                    variant="subtle"
+                                    borderRadius="full"
+                                    px={2.5}
+                                    py={0.5}
+                                    fontSize="xs"
+                                    display="inline-flex"
+                                    alignItems="center"
+                                    gap={1.5}
+                                  >
+                                    <Box w="6px" h="6px" borderRadius="full" bg={isActive ? "green.400" : "gray.400"} />
+                                    {isActive ? "Active" : "Inactive"}
+                                  </Badge>
+                                </Td>
+                                <Td py={3.5} textAlign="right" borderColor={t.subtleBorderColor}>
+                                  <Button
+                                    size="xs"
+                                    variant="subtle"
+                                    colorScheme="blue"
+                                    borderRadius="full"
+                                    px={3.5}
+                                    h="30px"
+                                    rightIcon={<FiArrowRight />}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openCompanyWorkspace(company._id);
+                                    }}
+                                  >
+                                    Manage
+                                  </Button>
+                                </Td>
+                              </Tr>
+                            );
+                          })}
+                        </Tbody>
+                      </Table>
+                    </TableContainer>
+                  </Box>
+                )}
+
+                {/* Compact List View (Always active on Mobile/Tablet < lg, or when Compact chosen on Desktop) */}
+                <VStack
+                  display={viewMode === "list" ? "flex" : { base: "flex", lg: "none" }}
+                  spacing={0}
+                  align="stretch"
+                  divider={<Divider borderColor={t.subtleBorderColor} />}
+                >
+                  {filteredCompanies.map((company: any) => {
+                    const isActive = company.is_active !== false;
+                    const brandColor = company?.primaryThemeColor || t.accentHex;
+                    return (
+                      <Flex
+                        key={company._id}
+                        px={{ base: 3.5, md: 5 }}
+                        py={3.5}
+                        align={{ base: "flex-start", sm: "center" }}
+                        justify="space-between"
+                        direction={{ base: "column", sm: "row" }}
+                        gap={3}
+                        borderLeftWidth="4px"
+                        borderLeftColor={brandColor}
+                        _hover={{ bg: t.hoverSurfaceBg }}
+                        transition="background 0.15s ease"
+                        cursor="pointer"
+                        onClick={() => openCompanyWorkspace(company._id)}
+                        minW={0}
+                      >
+                        <HStack spacing={3} minW={0} flex="1" w="full">
+                          <PrivateAvatar
+                            size="md"
+                            name={company.company_name}
+                            src={company?.logo?.url}
+                            bgGradient={`linear(135deg, ${brandColor}, #7C3AED)`}
+                            color="white"
+                            fontWeight="bold"
+                            borderRadius="12px"
+                            flexShrink={0}
+                          />
+                          <Box minW={0} flex="1">
+                            <HStack spacing={2} flexWrap="wrap" align="center">
+                              <Text fontSize="sm" fontWeight="800" color={t.headingColor} noOfLines={1}>
+                                {company.company_name}
+                              </Text>
+                              <Badge
+                                colorScheme={company.companyType === "school" ? "purple" : "blue"}
+                                variant="subtle"
+                                borderRadius="full"
+                                px={2}
+                                py={0.5}
+                                textTransform="capitalize"
+                                fontSize="9px"
+                                fontWeight="800"
+                              >
+                                {company.companyType || "Company"}
+                              </Badge>
+                              <Text fontSize="11px" color={t.mutedColor} fontFamily="mono" fontWeight="700">
+                                #{company.companyCode || "—"}
+                              </Text>
+                            </HStack>
+
+                            <Flex mt={1.5} gap={{ base: 2, md: 4 }} flexWrap="wrap" align="center" fontSize="xs" color={t.mutedColor}>
+                              <HStack spacing={1.5} minW={0} maxW={{ base: "full", md: "260px" }}>
+                                <Icon as={FiGlobe} color="blue.400" boxSize="12px" flexShrink={0} />
+                                <Text noOfLines={1} fontWeight="500">
+                                  {company.tenantUrl || company.customDomain || company.tenantSlug || "No domain"}
+                                </Text>
+                              </HStack>
+                              <HStack spacing={1.5} minW={0} maxW={{ base: "full", md: "220px" }}>
+                                <Icon as={FiMail} color="purple.400" boxSize="12px" flexShrink={0} />
+                                <Text noOfLines={1} fontWeight="500">
+                                  {company.companyEmail || company.mobileNo || "No email"}
+                                </Text>
+                              </HStack>
+                              <HStack spacing={1.5}>
+                                <Icon as={FiLayers} boxSize="12px" />
+                                <Text fontWeight="600">
+                                  {company.departments?.length || 0} dept{(company.departments?.length || 0) === 1 ? "" : "s"}
+                                </Text>
+                              </HStack>
+                            </Flex>
+                          </Box>
+                        </HStack>
+
+                        <HStack
+                          spacing={2.5}
+                          w={{ base: "full", sm: "auto" }}
+                          justify={{ base: "space-between", sm: "flex-end" }}
+                          flexShrink={0}
+                        >
+                          <HStack spacing={2}>
+                            <Badge bg={codePillBg} color={t.bodyColor} borderRadius="full" px={2.5} py={1} fontSize="11px" fontWeight="700">
+                              {company.adminCount || 0} admin{(company.adminCount || 0) === 1 ? "" : "s"}
+                            </Badge>
+                            <Badge
+                              colorScheme={isActive ? "green" : "gray"}
+                              variant="subtle"
+                              borderRadius="full"
+                              px={2.5}
+                              py={1}
+                              fontSize="11px"
+                              fontWeight="700"
+                              display="inline-flex"
+                              alignItems="center"
+                              gap={1.5}
+                            >
+                              <Box w="6px" h="6px" borderRadius="full" bg={isActive ? "green.400" : "gray.400"} />
+                              {isActive ? "Active" : "Inactive"}
+                            </Badge>
+                          </HStack>
+
+                          <Button
+                            size="xs"
+                            h="32px"
+                            px={3.5}
+                            borderRadius="full"
+                            colorScheme="blue"
+                            variant="outline"
+                            rightIcon={<FiArrowRight />}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openCompanyWorkspace(company._id);
+                            }}
+                          >
+                            Manage
+                          </Button>
+                        </HStack>
+                      </Flex>
+                    );
+                  })}
+                </VStack>
+              </>
+            )}
+          </Box>
+        </Stack>
+
+        <DashboardDrawer
+          isOpen={isCompanyDrawerOpen}
+          onClose={() => setIsCompanyDrawerOpen(false)}
+          titlePrefix="Add"
+          titleSuffix="Company"
+          subtitle="Create a new tenant workspace"
+          badgeLabel="Company"
+          footerContent={
+            <Flex gap={3} w="100%" justify="flex-end" flexWrap="wrap">
               <Button
-                mt={6}
-                colorScheme="blue"
+                size="md"
                 variant="outline"
-                borderRadius="full"
-                onClick={() => {
-                  setSearchQuery("");
-                  setStatusFilter("all");
-                }}
-                leftIcon={<FiSearch />}
+                onClick={() => setIsCompanyDrawerOpen(false)}
+                borderRadius="xl"
+                fontWeight="600"
+                flex={{ base: 1, sm: "0 0 auto" }}
+                minW={{ sm: "120px" }}
               >
-                Clear Filters
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                form="company-form"
+                size="md"
+                colorScheme="blue"
+                bgGradient={`linear(to-r, ${t.accentHex}, #7C3AED)`}
+                _hover={{ opacity: 0.94 }}
+                isLoading={loading}
+                borderRadius="xl"
+                fontWeight="700"
+                px={6}
+                flex={{ base: 1, sm: "0 0 auto" }}
+                minW={{ sm: "168px" }}
+              >
+                Create Company
               </Button>
             </Flex>
-          )}
-        </VStack>
-      </Stack>
-
-      <DashboardDrawer
-        isOpen={isCompanyDrawerOpen}
-        onClose={() => setIsCompanyDrawerOpen(false)}
-        titlePrefix="Add"
-        titleSuffix="Company"
-        subtitle="Create a new tenant workspace"
-        badgeLabel="Company"
-        footerContent={
-          <Flex gap={3} w="100%" justify="flex-end" flexWrap="wrap">
-            <Button
-              size="md"
-              variant="outline"
-              onClick={() => setIsCompanyDrawerOpen(false)}
-              borderRadius="xl"
-              fontWeight="600"
-              flex={{ base: 1, sm: "0 0 auto" }}
-              minW={{ sm: "120px" }}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              form="company-form"
-              size="md"
-              colorScheme="blue"
-              bgGradient="linear(to-r, blue.500, purple.600)"
-              _hover={{ bgGradient: "linear(to-r, blue.600, purple.700)" }}
-              isLoading={loading}
-              borderRadius="xl"
-              fontWeight="700"
-              px={6}
-              flex={{ base: 1, sm: "0 0 auto" }}
-              minW={{ sm: "168px" }}
-            >
-              Create Company
-            </Button>
-          </Flex>
-        }
-      >
-        <CompanyForm
-          onSubmit={handleCreateCompany}
-          onClose={() => setIsCompanyDrawerOpen(false)}
-          isLoading={loading}
-          simpleCreate
-        />
-      </DashboardDrawer>
-
-      {/* Add subtle animation keyframes */}
-      <style jsx global>{`
-        @keyframes pulse {
-          0% {
-            opacity: 1;
-            transform: scale(1);
           }
-          50% {
-            opacity: 0.7;
-            transform: scale(1.1);
-          }
-          100% {
-            opacity: 1;
-            transform: scale(1);
-          }
-        }
-      `}</style>
-    </Box>
+        >
+          <CompanyForm
+            onSubmit={handleCreateCompany}
+            onClose={() => setIsCompanyDrawerOpen(false)}
+            isLoading={loading}
+            simpleCreate
+          />
+        </DashboardDrawer>
+      </Box>
     </PermissionGate>
   );
 });

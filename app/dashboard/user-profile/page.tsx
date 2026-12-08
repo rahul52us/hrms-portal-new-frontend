@@ -37,6 +37,7 @@ import SkillsMappingForm from "../users/components/ProfileTabs/SkillsMappingForm
 import StatutoryDetailsForm from "../users/components/ProfileTabs/StatutoryDetailsForm";
 import DocumentsForm from "../users/components/ProfileTabs/DocumentsForm";
 import CompensationProfilePanel, { CompensationProfileData } from "./CompensationProfilePanel";
+import { useSuperadminV2Tokens } from "@/app/component/superadmin/SuperadminV2Primitives";
 
 const ProfilePage: React.FC = observer(() => {
   const { userStore, auth } = stores;
@@ -52,6 +53,8 @@ const ProfilePage: React.FC = observer(() => {
 
 
   const showCompensation = String(user?.role || "").trim().toLowerCase() !== "superadmin";
+  const isSuperadmin = !showCompensation;
+  const t = useSuperadminV2Tokens();
 
   useEffect(() => {
     if (user?._id) {
@@ -165,9 +168,9 @@ const ProfilePage: React.FC = observer(() => {
     }
   };
 
-  const cardBg = useColorModeValue("white", "#131A26");
-  const cardBorder = useColorModeValue("gray.200", "whiteAlpha.150");
-  const muted = useColorModeValue("gray.500", "gray.400");
+  const cardBg = useColorModeValue(isSuperadmin ? "#FFFFFF" : "white", isSuperadmin ? "#111827" : "#131A26");
+  const cardBorder = useColorModeValue(isSuperadmin ? "#E2E8F0" : "gray.200", isSuperadmin ? "rgba(255,255,255,0.09)" : "whiteAlpha.150");
+  const muted = useColorModeValue(isSuperadmin ? "#64748B" : "gray.500", isSuperadmin ? "#94A3B8" : "gray.400");
   const tabBaseBg = useColorModeValue("blackAlpha.50", "whiteAlpha.100");
   const tabSelectedBg = useColorModeValue("blue.500", "blue.500");
   const tabHoverBg = useColorModeValue("gray.100", "whiteAlpha.200");
@@ -181,26 +184,39 @@ const ProfilePage: React.FC = observer(() => {
   const designation = user?.designation || roleLabel;
 
   return (
-    <Box w="full" maxW="1500px" mx="auto" minW={0}>
-      <VStack align="stretch" spacing={5}>
+    <Box w="full" maxW={isSuperadmin ? "1520px" : "1500px"} mx="auto" minW={0}>
+      <VStack align="stretch" spacing={{ base: 3, md: 3.5 }}>
 
-        {/* Simple Profile Header */}
+        {/* Profile Header */}
         <Flex
+          position="relative"
+          overflow="hidden"
           direction={{ base: "column", md: "row" }}
           align="center"
           textAlign={{ base: "center", md: "left" }}
           justify="space-between"
           bg={cardBg}
-          p={{ base: 5, md: 6 }}
-          borderRadius="2xl"
+          backgroundImage={isSuperadmin ? t.heroMeshBg : undefined}
+          p={{ base: 4, md: 5 }}
+          borderRadius={isSuperadmin ? "18px" : "2xl"}
           borderWidth="1px"
           borderColor={cardBorder}
-          boxShadow="sm"
+          boxShadow={isSuperadmin ? t.cardShadow : "sm"}
           gap={4}
         >
-          <Flex direction={{ base: "column", md: "row" }} align="center" gap={{ base: 4, md: 6 }} w="full" minW={0}>
+          {isSuperadmin && (
+            <Box
+              position="absolute"
+              top={0}
+              left={0}
+              right={0}
+              h="3px"
+              bgGradient={`linear(to-r, ${t.accentHex}, #7C3AED)`}
+            />
+          )}
+          <Flex direction={{ base: "column", md: "row" }} align="center" gap={{ base: 3.5, md: 5 }} w="full" minW={0}>
             <Avatar
-              size="xl"
+              size={isSuperadmin ? "lg" : "xl"}
               name={fullName}
               src={avatarUrl}
               boxShadow="md"
@@ -209,14 +225,14 @@ const ProfilePage: React.FC = observer(() => {
             <VStack align={{ base: "center", md: "start" }} spacing={1} flex="1" minW={0}>
               <Flex direction={{ base: "column", sm: "row" }} align="center" gap={2} flexWrap="wrap">
                 <HStack>
-                  <Text fontSize={{ base: "xl", md: "2xl" }} fontWeight="800">{fullName}</Text>
+                  <Text fontSize={{ base: "lg", md: "xl" }} fontWeight="800">{fullName}</Text>
                   <Icon as={MdOutlineVerified} color="blue.400" boxSize={5} />
                 </HStack>
                 <Badge
                   colorScheme="blue"
                   variant="subtle"
                   px={3}
-                  py={1}
+                  py={0.5}
                   borderRadius="full"
                   fontSize="xs"
                   fontWeight="700"
@@ -231,9 +247,9 @@ const ProfilePage: React.FC = observer(() => {
                 wrap="wrap"
                 justify={{ base: "center", md: "flex-start" }}
                 gap={{ base: 3, md: 4 }}
-                mt={2}
+                mt={1}
                 color={muted}
-                fontSize="sm"
+                fontSize="xs"
               >
                 {user?.username && <HStack minW={0}><Icon as={FiMail} flexShrink={0} /> <Text isTruncated>{user.username}</Text></HStack>}
                 {user?.city && <HStack minW={0}><Icon as={FiMapPin} flexShrink={0} /> <Text textTransform="capitalize">{user.city}</Text></HStack>}
@@ -280,7 +296,7 @@ const ProfilePage: React.FC = observer(() => {
           </Flex>
         ) : (
           <Tabs orientation={tabOrientation} variant="unstyled" isLazy w="full">
-            <Flex direction={{ base: "column", lg: "row" }} w="full" gap={6} align="flex-start">
+            <Flex direction={{ base: "column", lg: "row" }} w="full" gap={{ base: 3.5, lg: 4 }} align="flex-start">
 
               {/* Left Sidebar / Top Pill Nav - Sticky on Desktop, Wrapped Pills on Tablet/Mobile */}
               <Box

@@ -14,22 +14,13 @@ import {
   Heading,
   HStack,
   Icon,
-  Link,
   Progress,
   SimpleGrid,
   Skeleton,
   Stack,
-  Table,
-  TableContainer,
-  Tbody,
-  Td,
   Text,
-  Th,
-  Thead,
-  Tr,
   VStack,
   useColorModeValue,
-  useTheme,
 } from "@chakra-ui/react";
 import { ArcElement, Chart as ChartJS, Legend, Tooltip } from "chart.js";
 import { observer } from "mobx-react-lite";
@@ -37,9 +28,12 @@ import NextLink from "next/link";
 import { useEffect, useMemo } from "react";
 import { Doughnut } from "react-chartjs-2";
 import {
+  FiActivity,
   FiArrowRight,
+  FiArrowUpRight,
   FiBell,
   FiBriefcase,
+  FiCalendar,
   FiFolder,
   FiLayers,
   FiMapPin,
@@ -48,6 +42,11 @@ import {
   FiUser,
   FiUsers,
 } from "react-icons/fi";
+import {
+  V2PageHeader,
+  V2StatCard,
+  useSuperadminV2Tokens,
+} from "@/app/component/superadmin/SuperadminV2Primitives";
 import stores from "@/app/store/stores";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
@@ -60,23 +59,10 @@ export default observer(function PlatformDashboard() {
     fetchScopedSummary,
   } = stores.dashboardStore;
 
-  const theme = useTheme();
-  const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
-  const primaryThemeHex = brandScale[500] || "#10B981";
-  const heroGlow = `${primaryThemeHex}47`;
-
-  const border = useColorModeValue("gray.200", "whiteAlpha.150");
-  const subtleBorder = useColorModeValue("gray.100", "whiteAlpha.100");
-  const surface = useColorModeValue("white", "#131A26");
-  const subtleSurface = useColorModeValue("gray.50", "whiteAlpha.50");
-  const headingColor = useColorModeValue("gray.900", "white");
-  const mutedColor = useColorModeValue("gray.600", "gray.400");
-  const linkColor = useColorModeValue("blue.600", "blue.300");
-  const tableHeadBg = useColorModeValue("gray.50", "#0E1522");
-  const rowHoverBg = useColorModeValue("blue.50", "whiteAlpha.50");
-  const chartTextColor = useColorModeValue("#334155", "#CBD5E1");
-  const scopeBadgeBg = useColorModeValue("blue.50", "whiteAlpha.150");
-  const scopeBadgeColor = useColorModeValue("blue.700", "blue.300");
+  const t = useSuperadminV2Tokens();
+  const codePillBg = useColorModeValue("gray.100", "whiteAlpha.100");
+  const segTrackBg = useColorModeValue("gray.100", "whiteAlpha.100");
+  const tileHoverBorder = useColorModeValue("blue.400", "blue.400");
 
   useEffect(() => {
     fetchScopedSummary().catch(() => undefined);
@@ -84,79 +70,6 @@ export default observer(function PlatformDashboard() {
 
   const stats = summary?.stats;
   const recentCompanies = summary?.recentCompanies || [];
-
-  const metrics = useMemo(() => {
-    if (!stats) return [];
-    const totalCompanies = Number(stats.totalCompanies || 0);
-    const activeCompanies = Number(stats.activeCompanies || 0);
-    const inactiveCompanies = Number(stats.inactiveCompanies || 0);
-    const totalEmployees = Number(stats.totalEmployees || 0);
-    const activeEmployees = Number(stats.activeEmployees || 0);
-    const pendingEmployees = Number(stats.pendingEmployees || 0);
-
-    return [
-      {
-        name: "Companies",
-        value: totalCompanies,
-        detail: `${activeCompanies} active · ${inactiveCompanies} inactive`,
-        icon: FiBriefcase,
-        accent: "blue",
-        iconBgLight: "blue.50",
-        iconBgDark: "rgba(59, 130, 246, 0.16)",
-        iconColorLight: "blue.600",
-        iconColorDark: "blue.300",
-        barGradient: "linear(to-r, blue.500, cyan.400)",
-      },
-      {
-        name: "Employee Accounts",
-        value: totalEmployees,
-        detail: `${activeEmployees} active · ${pendingEmployees} pending`,
-        icon: FiUsers,
-        accent: "purple",
-        iconBgLight: "purple.50",
-        iconBgDark: "rgba(139, 92, 246, 0.16)",
-        iconColorLight: "purple.600",
-        iconColorDark: "purple.300",
-        barGradient: "linear(to-r, purple.500, pink.400)",
-      },
-      {
-        name: "Departments",
-        value: Number(stats.departments || 0),
-        detail: "Structured across tenants",
-        icon: FiLayers,
-        accent: "teal",
-        iconBgLight: "teal.50",
-        iconBgDark: "rgba(20, 184, 166, 0.16)",
-        iconColorLight: "teal.600",
-        iconColorDark: "teal.300",
-        barGradient: "linear(to-r, teal.500, emerald.400)",
-      },
-      {
-        name: "Office Locations",
-        value: Number(stats.locations || 0),
-        detail: "Registered work sites",
-        icon: FiMapPin,
-        accent: "orange",
-        iconBgLight: "orange.50",
-        iconBgDark: "rgba(249, 115, 22, 0.16)",
-        iconColorLight: "orange.600",
-        iconColorDark: "orange.300",
-        barGradient: "linear(to-r, orange.400, amber.400)",
-      },
-      {
-        name: "Active Projects",
-        value: Number(stats.activeProjects || 0),
-        detail: "Ongoing tenant initiatives",
-        icon: FiFolder,
-        accent: "cyan",
-        iconBgLight: "cyan.50",
-        iconBgDark: "rgba(6, 182, 212, 0.16)",
-        iconColorLight: "cyan.600",
-        iconColorDark: "cyan.300",
-        barGradient: "linear(to-r, cyan.500, blue.500)",
-      },
-    ];
-  }, [stats]);
 
   const totalCompaniesCount = Number(stats?.totalCompanies || 0);
   const activeCompaniesCount = Number(stats?.activeCompanies || 0);
@@ -175,6 +88,40 @@ export default observer(function PlatformDashboard() {
   const employeeActivePct = totalEmployeesCount
     ? Math.round((activeEmployeesCount / totalEmployeesCount) * 100)
     : 0;
+  const employeePendingPct = totalEmployeesCount
+    ? Math.round((pendingEmployeesCount / totalEmployeesCount) * 100)
+    : 0;
+  const employeeInactivePct = Math.max(0, 100 - employeeActivePct - employeePendingPct);
+
+  const infrastructureMetrics = useMemo(() => {
+    if (!stats) return [];
+    return [
+      {
+        name: "Departments",
+        value: Number(stats.departments || 0),
+        detail: "Structured across tenants",
+        icon: FiLayers,
+        accent: "teal" as const,
+        badgeText: "Org Units",
+      },
+      {
+        name: "Office Locations",
+        value: Number(stats.locations || 0),
+        detail: "Registered work sites",
+        icon: FiMapPin,
+        accent: "orange" as const,
+        badgeText: "Sites",
+      },
+      {
+        name: "Active Projects",
+        value: Number(stats.activeProjects || 0),
+        detail: "Ongoing tenant initiatives",
+        icon: FiFolder,
+        accent: "cyan" as const,
+        badgeText: "Initiatives",
+      },
+    ];
+  }, [stats]);
 
   const accountChartData = useMemo(
     () => ({
@@ -182,141 +129,85 @@ export default observer(function PlatformDashboard() {
       datasets: [
         {
           data: [activeEmployeesCount, pendingEmployeesCount, inactiveEmployeesCount],
-          backgroundColor: [primaryThemeHex, "#F59E0B", "#94A3B8"],
+          backgroundColor: [t.accentHex, "#F59E0B", "#94A3B8"],
           borderWidth: 0,
-          hoverOffset: 4,
+          hoverOffset: 6,
         },
       ],
     }),
-    [activeEmployeesCount, inactiveEmployeesCount, pendingEmployeesCount, primaryThemeHex]
+    [activeEmployeesCount, inactiveEmployeesCount, pendingEmployeesCount, t.accentHex]
   );
 
   const quickActions = [
     {
+      num: "01",
       title: "Companies & Admins",
       description: "Create tenants, inspect workspaces, and manage company admins.",
       href: "/dashboard/companies",
       icon: FiBriefcase,
       color: "blue",
+      gradient: "linear(135deg, #2563EB, #3B82F6)",
     },
     {
+      num: "02",
       title: "Permissions Matrix",
       description: "Configure role defaults, access roles, and user exceptions.",
       href: "/dashboard/permissions",
       icon: FiShield,
       color: "teal",
+      gradient: "linear(135deg, #0D9488, #10B981)",
     },
     {
+      num: "03",
       title: "Company Notifications",
       description: "Send targeted email announcements with live preview.",
       href: "/dashboard/notifications",
       icon: FiBell,
       color: "purple",
+      gradient: "linear(135deg, #7C3AED, #A855F7)",
     },
     {
+      num: "04",
       title: "Account Profile",
       description: "Review your Super Admin identity and personal preferences.",
       href: "/dashboard/user-profile",
       icon: FiUser,
       color: "orange",
+      gradient: "linear(135deg, #EA580C, #F59E0B)",
     },
+  ];
+
+  const accountLegendItems = [
+    { label: "Active Accounts", count: activeEmployeesCount, color: t.accentHex },
+    { label: "Setup Pending", count: pendingEmployeesCount, color: "#F59E0B" },
+    { label: "Other / Inactive", count: inactiveEmployeesCount, color: "#94A3B8" },
   ];
 
   return (
     <Box w="full" minW={0}>
-      <Stack spacing={{ base: 5, md: 6 }} maxW="1500px" mx="auto">
-        {/* Unified Super Admin Hero Banner */}
-        <Box
-          bg={surface}
-          borderWidth="1px"
-          borderColor={border}
-          borderRadius={{ base: "xl", md: "2xl" }}
-          px={{ base: 4, md: 6 }}
-          py={{ base: 4, md: 5 }}
-          boxShadow="sm"
-        >
-          <Flex
-            direction={{ base: "column", lg: "row" }}
-            justify="space-between"
-            align={{ base: "flex-start", lg: "center" }}
-            gap={4}
-          >
-            <HStack spacing={{ base: 3, md: 4 }} align="center" minW={0}>
-              <Flex
-                flexShrink={0}
-                w={{ base: "42px", md: "48px" }}
-                h={{ base: "42px", md: "48px" }}
-                bgGradient="linear(to-br, blue.500, purple.600)"
-                borderRadius="2xl"
-                align="center"
-                justify="center"
-                color="white"
-                boxShadow={`0 8px 20px ${heroGlow}`}
-              >
-                <Icon as={FiShield} boxSize={{ base: 5, md: 6 }} />
-              </Flex>
-              <Box minW={0}>
-                <Heading
-                  size={{ base: "md", md: "lg" }}
-                  fontWeight="800"
-                  letterSpacing="tight"
-                  color={headingColor}
-                  lineHeight="1.2"
-                >
-                  Platform{" "}
-                  <Box
-                    as="span"
-                    bgGradient="linear(to-r, blue.500, purple.500)"
-                    bgClip="text"
-                  >
-                    Overview
-                  </Box>
-                </Heading>
-                <Text
-                  mt={1}
-                  fontSize={{ base: "xs", md: "sm" }}
-                  color={mutedColor}
-                  fontWeight="500"
-                >
-                  Monitor tenant organizations, workforce onboarding, and platform health at a glance.
-                </Text>
-              </Box>
-            </HStack>
-
-            <Flex
-              gap={2.5}
-              wrap={{ base: "wrap", sm: "nowrap" }}
-              align="center"
-              w={{ base: "full", lg: "auto" }}
-              justify={{ base: "flex-start", lg: "flex-end" }}
-              flexShrink={0}
-            >
-              <Badge
-                bg={scopeBadgeBg}
-                color={scopeBadgeColor}
-                borderRadius="full"
-                px={3.5}
-                py={1.5}
-                fontSize="xs"
-                fontWeight="700"
-                letterSpacing="0.04em"
-                whiteSpace="nowrap"
-                flexShrink={0}
-              >
-                PLATFORM SCOPE
-              </Badge>
+      <Stack spacing={{ base: 3, md: 3.5 }} maxW="1520px" mx="auto">
+        <V2PageHeader
+          eyebrow="Platform Scope"
+          titlePrefix="Platform"
+          titleHighlight="Command Center"
+          subtitle="Monitor tenant organizations, workforce onboarding, and platform health at a glance."
+          icon={FiShield}
+          actions={
+            <>
               <Button
                 variant="outline"
                 size="sm"
                 h="36px"
                 borderRadius="full"
-                borderColor={border}
+                borderColor={t.borderColor}
+                bg={t.surfaceBg}
                 leftIcon={<FiRefreshCw />}
                 isLoading={loading}
                 onClick={() => fetchScopedSummary().catch(() => undefined)}
                 px={4}
                 whiteSpace="nowrap"
                 flexShrink={0}
+                _hover={{ bg: t.hoverSurfaceBg }}
               >
                 Refresh
               </Button>
@@ -327,8 +218,12 @@ export default observer(function PlatformDashboard() {
                 h="36px"
                 borderRadius="full"
                 colorScheme="blue"
-                bgGradient="linear(to-r, blue.500, purple.600)"
-                _hover={{ bgGradient: "linear(to-r, blue.600, purple.700)", transform: "translateY(-1px)" }}
+                bgGradient={`linear(to-r, ${t.accentHex}, #7C3AED)`}
+                _hover={{
+                  opacity: 0.94,
+                  transform: "translateY(-1px)",
+                  boxShadow: t.heroIconShadow,
+                }}
                 rightIcon={<FiArrowRight />}
                 px={4}
                 whiteSpace="nowrap"
@@ -336,12 +231,12 @@ export default observer(function PlatformDashboard() {
               >
                 Manage Companies
               </Button>
-            </Flex>
-          </Flex>
-        </Box>
+            </>
+          }
+        />
 
         {error && (
-          <Alert status="error" borderRadius="2xl" variant="left-accent">
+          <Alert status="error" borderRadius="18px" variant="left-accent" boxShadow={t.cardShadow}>
             <AlertIcon />
             <Box flex="1">
               <AlertTitle fontSize="sm">Unable to load platform overview</AlertTitle>
@@ -351,194 +246,338 @@ export default observer(function PlatformDashboard() {
         )}
 
         {loading && !summary ? (
-          <Stack spacing={5}>
-            <SimpleGrid columns={{ base: 1, sm: 2, md: 3, xl: 5 }} spacing={4}>
-              {[0, 1, 2, 3, 4].map((value) => (
-                <Skeleton key={value} h="128px" borderRadius="2xl" />
+          <Stack spacing={{ base: 3, md: 3.5 }}>
+            <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 3, md: 3.5 }}>
+              <Skeleton h="170px" borderRadius="18px" />
+              <Skeleton h="170px" borderRadius="18px" />
+            </SimpleGrid>
+            <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={{ base: 3, md: 3.5 }}>
+              {[0, 1, 2].map((value) => (
+                <Skeleton key={value} h="120px" borderRadius="16px" />
               ))}
             </SimpleGrid>
-            <Grid templateColumns={{ base: "1fr", lg: "1.1fr 0.9fr" }} gap={5}>
-              <Skeleton h="280px" borderRadius="2xl" />
-              <Skeleton h="280px" borderRadius="2xl" />
+            <Grid templateColumns={{ base: "1fr", lg: "1.1fr 0.9fr" }} gap={{ base: 3, md: 3.5 }}>
+              <Skeleton h="280px" borderRadius="18px" />
+              <Skeleton h="280px" borderRadius="18px" />
             </Grid>
-            <Skeleton h="300px" borderRadius="2xl" />
           </Stack>
         ) : stats ? (
           <>
-            {/* Symmetrical 5-Column KPI Grid */}
-            <SimpleGrid columns={{ base: 1, sm: 2, lg: 3, xl: 5 }} spacing={4}>
-              {metrics.map((metric) => (
-                <Box
-                  key={metric.name}
-                  borderWidth="1px"
-                  borderColor={border}
-                  bg={surface}
-                  borderRadius="2xl"
-                  p={5}
-                  h="full"
-                  display="flex"
-                  flexDirection="column"
-                  justifyContent="space-between"
-                  position="relative"
-                  overflow="hidden"
-                  boxShadow="sm"
-                  transition="all 0.2s ease"
-                  _hover={{ transform: "translateY(-2px)", boxShadow: "md", borderColor: `${metric.accent}.300` }}
-                >
-                  <Box
-                    position="absolute"
-                    top={0}
-                    left={0}
-                    right={0}
-                    h="3px"
-                    bgGradient={metric.barGradient}
-                  />
-                  <Flex justify="space-between" align="flex-start" gap={2.5}>
-                    <Box minW={0} flex="1">
-                      <Text
-                        fontSize="11px"
-                        fontWeight="700"
-                        color={mutedColor}
-                        textTransform="uppercase"
-                        letterSpacing="0.04em"
-                        lineHeight="1.3"
-                        noOfLines={2}
-                      >
-                        {metric.name}
-                      </Text>
-                      <Text
-                        mt={2}
-                        fontSize={{ base: "2xl", md: "3xl" }}
-                        fontWeight="800"
-                        color={headingColor}
-                        lineHeight="1.1"
-                        sx={{ fontVariantNumeric: "tabular-nums" }}
-                      >
-                        {metric.value.toLocaleString()}
-                      </Text>
-                    </Box>
+            {/* Row 1: 2 Featured Spotlight Bento Cards */}
+            <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 3, md: 3.5 }}>
+              {/* Spotlight 1: Tenant Ecosystem */}
+              <Box
+                bg={t.surfaceBg}
+                borderWidth="1px"
+                borderColor={t.borderColor}
+                borderRadius="18px"
+                p={{ base: 4, md: 5 }}
+                boxShadow={t.cardShadow}
+                position="relative"
+                overflow="hidden"
+                minW={0}
+              >
+                <Box position="absolute" top={0} left={0} right={0} h="3px" bgGradient="linear(to-r, #2563EB, #06B6D4)" />
+                <Flex justify="space-between" align="flex-start" gap={3}>
+                  <HStack spacing={3.5} minW={0}>
                     <Flex
-                      flexShrink={0}
-                      w="36px"
-                      h="36px"
-                      borderRadius="xl"
+                      w="44px"
+                      h="44px"
+                      borderRadius="14px"
+                      bgGradient="linear(135deg, #2563EB, #3B82F6)"
+                      color="white"
                       align="center"
                       justify="center"
-                      bg={metric.iconBgLight}
-                      color={metric.iconColorLight}
-                      _dark={{ bg: metric.iconBgDark, color: metric.iconColorDark }}
+                      flexShrink={0}
+                      boxShadow="sm"
                     >
-                      <Icon as={metric.icon} boxSize={4} />
+                      <Icon as={FiBriefcase} boxSize="20px" />
                     </Flex>
+                    <Box minW={0}>
+                      <Text fontSize="11px" fontWeight="800" color={t.mutedColor} textTransform="uppercase" letterSpacing="0.08em">
+                        Tenant Ecosystem
+                      </Text>
+                      <HStack spacing={2} align="baseline" mt={0.5}>
+                        <Text fontSize={{ base: "2xl", md: "3xl" }} fontWeight="800" color={t.headingColor} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                          {totalCompaniesCount.toLocaleString()}
+                        </Text>
+                        <Text fontSize="sm" fontWeight="600" color={t.mutedColor}>
+                          Companies
+                        </Text>
+                      </HStack>
+                    </Box>
+                  </HStack>
+                  <Badge colorScheme="green" variant="subtle" borderRadius="full" px={3} py={1} fontSize="xs" fontWeight="800" flexShrink={0}>
+                    {companyActivePct}% Active
+                  </Badge>
+                </Flex>
+
+                <Box mt={4}>
+                  <Flex h="8px" w="full" borderRadius="full" overflow="hidden" bg={segTrackBg}>
+                    <Box w={`${companyActivePct}%`} bgGradient="linear(to-r, #2563EB, #10B981)" transition="width 0.4s ease" />
                   </Flex>
-                  <Text mt={3} fontSize="xs" fontWeight="600" color={mutedColor} noOfLines={1}>
-                    {metric.detail}
-                  </Text>
+                  <SimpleGrid columns={2} spacing={3} mt={3.5}>
+                    <Box p={2.5} px={3} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                      <HStack spacing={1.5}>
+                        <Box w="7px" h="7px" borderRadius="full" bg="emerald.400" />
+                        <Text fontSize="xs" fontWeight="600" color={t.mutedColor}>Active Tenants</Text>
+                      </HStack>
+                      <Text fontSize="lg" fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        {activeCompaniesCount.toLocaleString()}
+                      </Text>
+                    </Box>
+                    <Box p={2.5} px={3} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                      <HStack spacing={1.5}>
+                        <Box w="7px" h="7px" borderRadius="full" bg="gray.400" />
+                        <Text fontSize="xs" fontWeight="600" color={t.mutedColor}>Inactive Tenants</Text>
+                      </HStack>
+                      <Text fontSize="lg" fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        {inactiveCompaniesCount.toLocaleString()}
+                      </Text>
+                    </Box>
+                  </SimpleGrid>
                 </Box>
+              </Box>
+
+              {/* Spotlight 2: Workforce Accounts */}
+              <Box
+                bg={t.surfaceBg}
+                borderWidth="1px"
+                borderColor={t.borderColor}
+                borderRadius="18px"
+                p={{ base: 4, md: 5 }}
+                boxShadow={t.cardShadow}
+                position="relative"
+                overflow="hidden"
+                minW={0}
+              >
+                <Box position="absolute" top={0} left={0} right={0} h="3px" bgGradient="linear(to-r, #7C3AED, #EC4899)" />
+                <Flex justify="space-between" align="flex-start" gap={3}>
+                  <HStack spacing={3.5} minW={0}>
+                    <Flex
+                      w="44px"
+                      h="44px"
+                      borderRadius="14px"
+                      bgGradient="linear(135deg, #7C3AED, #A855F7)"
+                      color="white"
+                      align="center"
+                      justify="center"
+                      flexShrink={0}
+                      boxShadow="sm"
+                    >
+                      <Icon as={FiUsers} boxSize="20px" />
+                    </Flex>
+                    <Box minW={0}>
+                      <Text fontSize="11px" fontWeight="800" color={t.mutedColor} textTransform="uppercase" letterSpacing="0.08em">
+                        Workforce Accounts
+                      </Text>
+                      <HStack spacing={2} align="baseline" mt={0.5}>
+                        <Text fontSize={{ base: "2xl", md: "3xl" }} fontWeight="800" color={t.headingColor} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                          {totalEmployeesCount.toLocaleString()}
+                        </Text>
+                        <Text fontSize="sm" fontWeight="600" color={t.mutedColor}>
+                          Employee Accounts
+                        </Text>
+                      </HStack>
+                    </Box>
+                  </HStack>
+                  <Badge colorScheme="purple" variant="subtle" borderRadius="full" px={3} py={1} fontSize="xs" fontWeight="800" flexShrink={0}>
+                    {employeeActivePct}% Active
+                  </Badge>
+                </Flex>
+
+                <Box mt={4}>
+                  <Flex h="8px" w="full" borderRadius="full" overflow="hidden" bg={segTrackBg}>
+                    <Box w={`${employeeActivePct}%`} bg={t.accentHex} transition="width 0.4s ease" />
+                    <Box w={`${employeePendingPct}%`} bg="orange.400" transition="width 0.4s ease" />
+                    <Box w={`${employeeInactivePct}%`} bg="gray.400" transition="width 0.4s ease" />
+                  </Flex>
+                  <SimpleGrid columns={3} spacing={2.5} mt={3.5}>
+                    <Box p={2.5} px={3} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                      <HStack spacing={1.5}>
+                        <Box w="7px" h="7px" borderRadius="full" bg={t.accentHex} flexShrink={0} />
+                        <Text fontSize="11px" fontWeight="600" color={t.mutedColor} noOfLines={1}>Active</Text>
+                      </HStack>
+                      <Text fontSize="lg" fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        {activeEmployeesCount.toLocaleString()}
+                      </Text>
+                    </Box>
+                    <Box p={2.5} px={3} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                      <HStack spacing={1.5}>
+                        <Box w="7px" h="7px" borderRadius="full" bg="orange.400" flexShrink={0} />
+                        <Text fontSize="11px" fontWeight="600" color={t.mutedColor} noOfLines={1}>Pending</Text>
+                      </HStack>
+                      <Text fontSize="lg" fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        {pendingEmployeesCount.toLocaleString()}
+                      </Text>
+                    </Box>
+                    <Box p={2.5} px={3} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                      <HStack spacing={1.5}>
+                        <Box w="7px" h="7px" borderRadius="full" bg="gray.400" flexShrink={0} />
+                        <Text fontSize="11px" fontWeight="600" color={t.mutedColor} noOfLines={1}>Inactive</Text>
+                      </HStack>
+                      <Text fontSize="lg" fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        {inactiveEmployeesCount.toLocaleString()}
+                      </Text>
+                    </Box>
+                  </SimpleGrid>
+                </Box>
+              </Box>
+            </SimpleGrid>
+
+            {/* Row 2: 3 Infrastructure Telemetry Cards */}
+            <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={{ base: 3, md: 3.5 }}>
+              {infrastructureMetrics.map((metric) => (
+                <V2StatCard
+                  key={metric.name}
+                  label={metric.name}
+                  value={metric.value}
+                  detail={metric.detail}
+                  icon={metric.icon}
+                  accent={metric.accent}
+                  badgeText={metric.badgeText}
+                />
               ))}
             </SimpleGrid>
 
-            {/* Platform Health Analytics & Quick Actions */}
-            <Grid templateColumns={{ base: "1fr", lg: "1.15fr 0.85fr" }} gap={5} alignItems="stretch">
-              <Flex
-                direction="column"
-                justify="space-between"
-                bg={surface}
+            {/* Row 3: Account Health Telemetry & Quick Governance Dock */}
+            <Grid templateColumns={{ base: "1fr", lg: "1.08fr 0.92fr" }} gap={{ base: 3, md: 3.5 }} alignItems="stretch">
+              {/* Redesigned Platform Adoption & Account Health Card (Zero Vertical Dead Space) */}
+              <Box
+                bg={t.surfaceBg}
                 borderWidth="1px"
-                borderColor={border}
-                borderRadius="2xl"
-                p={{ base: 4, md: 6 }}
-                boxShadow="sm"
+                borderColor={t.borderColor}
+                borderRadius="18px"
+                p={{ base: 4, md: 5 }}
+                boxShadow={t.cardShadow}
                 minW={0}
-                gap={5}
               >
-                <Flex justify="space-between" align="center" gap={3} wrap="wrap">
-                  <Box>
-                    <Heading size="sm" fontWeight="800" color={headingColor}>
-                      Platform Adoption &amp; Account Health
-                    </Heading>
-                    <Text fontSize="xs" color={mutedColor} mt={1}>
-                      Active tenant ratio and employee account onboarding status
-                    </Text>
-                  </Box>
-                  <Badge colorScheme="green" variant="subtle" borderRadius="full" px={3} py={1} fontSize="xs" whiteSpace="nowrap">
+                <Flex justify="space-between" align="center" gap={3} wrap="wrap" mb={4}>
+                  <HStack spacing={3} minW={0}>
+                    <Flex
+                      w="38px"
+                      h="38px"
+                      borderRadius="12px"
+                      bg={t.pillBg}
+                      color={t.pillColor}
+                      align="center"
+                      justify="center"
+                      flexShrink={0}
+                    >
+                      <Icon as={FiActivity} boxSize="18px" />
+                    </Flex>
+                    <Box minW={0}>
+                      <Heading size="sm" fontWeight="800" color={t.headingColor}>
+                        Platform Adoption &amp; Account Health
+                      </Heading>
+                      <Text fontSize="xs" color={t.mutedColor} mt={0.5}>
+                        Active tenant ratio and employee account onboarding status
+                      </Text>
+                    </Box>
+                  </HStack>
+                  <Badge colorScheme="green" variant="subtle" borderRadius="full" px={3} py={1} fontSize="xs" fontWeight="800">
                     {companyActivePct}% tenants active
                   </Badge>
                 </Flex>
 
-                <Grid templateColumns={{ base: "1fr", md: "190px 1fr" }} gap={6} alignItems="center">
-                  <Box h="180px" w="full" maxW="190px" mx="auto" position="relative">
-                    {totalEmployeesCount > 0 ? (
-                      <Doughnut
-                        data={accountChartData}
-                        options={{
-                          responsive: true,
-                          maintainAspectRatio: false,
-                          cutout: "70%",
-                          plugins: {
-                            legend: {
-                              position: "bottom",
-                              labels: {
-                                color: chartTextColor,
-                                usePointStyle: true,
-                                boxWidth: 8,
-                                padding: 10,
-                                font: { size: 11 },
+                <Grid templateColumns={{ base: "1fr", md: "190px 1fr" }} gap={5} alignItems="center">
+                  {/* Left: Clean Centered Doughnut Ring + Custom Compact Legend Pills */}
+                  <VStack spacing={3} align="center" w="full">
+                    <Box h="155px" w="155px" position="relative">
+                      {totalEmployeesCount > 0 ? (
+                        <>
+                          <Doughnut
+                            data={accountChartData}
+                            options={{
+                              responsive: true,
+                              maintainAspectRatio: false,
+                              cutout: "74%",
+                              plugins: {
+                                legend: { display: false },
                               },
-                            },
-                          },
-                        }}
-                      />
-                    ) : (
-                      <Flex
-                        h="full"
-                        align="center"
-                        justify="center"
-                        borderRadius="xl"
-                        bg={subtleSurface}
-                        borderWidth="1px"
-                        borderColor={subtleBorder}
-                        textAlign="center"
-                        px={3}
-                      >
-                        <Text fontSize="xs" color={mutedColor}>
-                          No employee accounts yet
-                        </Text>
-                      </Flex>
-                    )}
-                  </Box>
+                            }}
+                          />
+                          <Flex
+                            position="absolute"
+                            inset={0}
+                            direction="column"
+                            align="center"
+                            justify="center"
+                            pointerEvents="none"
+                          >
+                            <Text fontSize="2xl" fontWeight="800" color={t.headingColor} lineHeight="1" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                              {totalEmployeesCount}
+                            </Text>
+                            <Text fontSize="9px" fontWeight="800" color={t.mutedColor} mt={1} letterSpacing="0.08em">
+                              ACCOUNTS
+                            </Text>
+                          </Flex>
+                        </>
+                      ) : (
+                        <Flex
+                          h="full"
+                          align="center"
+                          justify="center"
+                          borderRadius="full"
+                          bg={t.subtleSurfaceBg}
+                          borderWidth="1px"
+                          borderColor={t.subtleBorderColor}
+                          textAlign="center"
+                          px={3}
+                        >
+                          <Text fontSize="xs" color={t.mutedColor} fontWeight="600">
+                            No accounts yet
+                          </Text>
+                        </Flex>
+                      )}
+                    </Box>
 
-                  <Stack spacing={4} minW={0}>
-                    <Box
-                      p={3.5}
-                      borderRadius="xl"
-                      bg={subtleSurface}
-                      borderWidth="1px"
-                      borderColor={subtleBorder}
-                    >
-                      <Flex justify="space-between" align="center" mb={1.5} gap={2}>
-                        <Text fontSize="xs" fontWeight="700" color={headingColor}>
+                    <VStack spacing={1.5} w="full" align="stretch">
+                      {accountLegendItems.map((item) => (
+                        <Flex
+                          key={item.label}
+                          px={2.5}
+                          py={1}
+                          borderRadius="lg"
+                          bg={t.subtleSurfaceBg}
+                          align="center"
+                          justify="space-between"
+                          gap={2}
+                        >
+                          <HStack spacing={2} minW={0}>
+                            <Box w="8px" h="8px" borderRadius="full" bg={item.color} flexShrink={0} />
+                            <Text fontSize="11px" fontWeight="600" color={t.mutedColor} noOfLines={1}>
+                              {item.label}
+                            </Text>
+                          </HStack>
+                          <Text fontSize="xs" fontWeight="800" color={t.headingColor} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                            {item.count}
+                          </Text>
+                        </Flex>
+                      ))}
+                    </VStack>
+                  </VStack>
+
+                  {/* Right: Structured Health Telemetry Matrix */}
+                  <Stack spacing={3} minW={0}>
+                    <Box p={3.5} borderRadius="14px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                      <Flex justify="space-between" align="center" mb={2} gap={2}>
+                        <Text fontSize="xs" fontWeight="700" color={t.headingColor}>
                           Active Companies
                         </Text>
-                        <Text fontSize="xs" fontWeight="700" color={mutedColor} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        <Text fontSize="xs" fontWeight="800" color={t.pillColor} sx={{ fontVariantNumeric: "tabular-nums" }}>
                           {activeCompaniesCount} / {totalCompaniesCount} ({companyActivePct}%)
                         </Text>
                       </Flex>
                       <Progress value={companyActivePct} colorScheme="blue" size="xs" borderRadius="full" />
                     </Box>
 
-                    <Box
-                      p={3.5}
-                      borderRadius="xl"
-                      bg={subtleSurface}
-                      borderWidth="1px"
-                      borderColor={subtleBorder}
-                    >
-                      <Flex justify="space-between" align="center" mb={1.5} gap={2}>
-                        <Text fontSize="xs" fontWeight="700" color={headingColor}>
+                    <Box p={3.5} borderRadius="14px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                      <Flex justify="space-between" align="center" mb={2} gap={2}>
+                        <Text fontSize="xs" fontWeight="700" color={t.headingColor}>
                           Active Employee Accounts
                         </Text>
-                        <Text fontSize="xs" fontWeight="700" color={mutedColor} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        <Text fontSize="xs" fontWeight="800" color="purple.500" sx={{ fontVariantNumeric: "tabular-nums" }}>
                           {activeEmployeesCount} / {totalEmployeesCount} ({employeeActivePct}%)
                         </Text>
                       </Flex>
@@ -546,311 +585,293 @@ export default observer(function PlatformDashboard() {
                     </Box>
 
                     <SimpleGrid columns={2} spacing={3}>
-                      <Box p={3} borderRadius="xl" bg={subtleSurface} borderWidth="1px" borderColor={subtleBorder}>
-                        <Text fontSize="11px" fontWeight="700" color={mutedColor} textTransform="uppercase">
+                      <Box p={3} borderRadius="14px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                        <Text fontSize="10px" fontWeight="700" color={t.mutedColor} textTransform="uppercase" letterSpacing="0.06em">
                           Inactive Tenants
                         </Text>
-                        <Text fontSize="lg" fontWeight="800" color={headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        <Text fontSize="xl" fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
                           {inactiveCompaniesCount}
                         </Text>
                       </Box>
-                      <Box p={3} borderRadius="xl" bg={subtleSurface} borderWidth="1px" borderColor={subtleBorder}>
-                        <Text fontSize="11px" fontWeight="700" color={mutedColor} textTransform="uppercase">
+                      <Box p={3} borderRadius="14px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                        <Text fontSize="10px" fontWeight="700" color={t.mutedColor} textTransform="uppercase" letterSpacing="0.06em">
                           Pending Setup
                         </Text>
-                        <Text fontSize="lg" fontWeight="800" color={headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        <Text fontSize="xl" fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
                           {pendingEmployeesCount}
                         </Text>
                       </Box>
                     </SimpleGrid>
                   </Stack>
                 </Grid>
+              </Box>
 
-                <SimpleGrid
-                  columns={{ base: 1, sm: 3 }}
-                  spacing={3}
-                  pt={4}
-                  borderTopWidth="1px"
-                  borderColor={subtleBorder}
-                >
-                  <Flex align="center" justify="space-between" px={3} py={2} borderRadius="xl" bg={subtleSurface}>
-                    <Text fontSize="xs" fontWeight="600" color={mutedColor}>Departments</Text>
-                    <Text fontSize="sm" fontWeight="800" color={headingColor} sx={{ fontVariantNumeric: "tabular-nums" }}>
-                      {Number(stats?.departments || 0).toLocaleString()}
-                    </Text>
-                  </Flex>
-                  <Flex align="center" justify="space-between" px={3} py={2} borderRadius="xl" bg={subtleSurface}>
-                    <Text fontSize="xs" fontWeight="600" color={mutedColor}>Locations</Text>
-                    <Text fontSize="sm" fontWeight="800" color={headingColor} sx={{ fontVariantNumeric: "tabular-nums" }}>
-                      {Number(stats?.locations || 0).toLocaleString()}
-                    </Text>
-                  </Flex>
-                  <Flex align="center" justify="space-between" px={3} py={2} borderRadius="xl" bg={subtleSurface}>
-                    <Text fontSize="xs" fontWeight="600" color={mutedColor}>Projects</Text>
-                    <Text fontSize="sm" fontWeight="800" color={headingColor} sx={{ fontVariantNumeric: "tabular-nums" }}>
-                      {Number(stats?.activeProjects || 0).toLocaleString()}
-                    </Text>
-                  </Flex>
-                </SimpleGrid>
-              </Flex>
-
-              {/* Quick Governance Actions */}
-              <Box
-                bg={surface}
+              {/* Quick Governance Command Dock */}
+              <Flex
+                direction="column"
+                bg={t.surfaceBg}
                 borderWidth="1px"
-                borderColor={border}
-                borderRadius="2xl"
-                p={{ base: 4, md: 6 }}
-                boxShadow="sm"
+                borderColor={t.borderColor}
+                borderRadius="18px"
+                p={{ base: 4, md: 5 }}
+                boxShadow={t.cardShadow}
                 minW={0}
               >
-                <Box mb={4}>
-                  <Heading size="sm" fontWeight="800" color={headingColor}>
-                    Quick Governance
-                  </Heading>
-                  <Text fontSize="xs" color={mutedColor} mt={1}>
-                    Jump directly to Super Admin management workspaces
-                  </Text>
-                </Box>
-                <SimpleGrid columns={{ base: 1, sm: 2, lg: 1, xl: 2 }} spacing={3}>
+                <Flex justify="space-between" align="center" mb={4}>
+                  <Box>
+                    <Heading size="sm" fontWeight="800" color={t.headingColor}>
+                      Quick Governance
+                    </Heading>
+                    <Text fontSize="xs" color={t.mutedColor} mt={0.5}>
+                      Direct shortcuts to Super Admin workspaces
+                    </Text>
+                  </Box>
+                  <Badge bg={t.pillBg} color={t.pillColor} borderRadius="full" px={2.5} py={1} fontSize="10px" fontWeight="800">
+                    4 MODULES
+                  </Badge>
+                </Flex>
+
+                <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3} flex="1">
                   {quickActions.map((action) => (
                     <Box
                       key={action.href}
                       as={NextLink}
                       href={action.href}
+                      role="group"
                       p={3.5}
-                      borderRadius="xl"
-                      bg={subtleSurface}
+                      borderRadius="14px"
+                      bg={t.subtleSurfaceBg}
                       borderWidth="1px"
-                      borderColor={subtleBorder}
-                      transition="all 0.2s ease"
+                      borderColor={t.subtleBorderColor}
+                      transition="all 0.2s cubic-bezier(0.22, 1, 0.36, 1)"
                       _hover={{
-                        borderColor: `${action.color}.300`,
+                        borderColor: `${action.color}.400`,
+                        bg: t.hoverSurfaceBg,
                         transform: "translateY(-2px)",
-                        boxShadow: "sm",
+                        boxShadow: t.cardShadow,
                       }}
                       display="flex"
                       flexDirection="column"
                       justifyContent="space-between"
                       minW={0}
                     >
-                      <HStack justify="space-between" mb={2}>
+                      <HStack justify="space-between" mb={2.5}>
                         <Flex
-                          w="32px"
-                          h="32px"
-                          borderRadius="lg"
-                          bg={`${action.color}.50`}
-                          color={`${action.color}.600`}
-                          _dark={{ bg: "whiteAlpha.100", color: `${action.color}.300` }}
+                          w="36px"
+                          h="36px"
+                          borderRadius="10px"
+                          bgGradient={action.gradient}
+                          color="white"
                           align="center"
                           justify="center"
+                          boxShadow="sm"
                         >
-                          <Icon as={action.icon} boxSize={4} />
+                          <Icon as={action.icon} boxSize="16px" />
                         </Flex>
-                        <Icon as={FiArrowRight} boxSize={3.5} color={mutedColor} />
+                        <HStack spacing={1.5}>
+                          <Text fontSize="10px" fontWeight="800" color={t.mutedColor} fontFamily="mono">
+                            {action.num}
+                          </Text>
+                          <Icon
+                            as={FiArrowUpRight}
+                            boxSize={4}
+                            color={t.mutedColor}
+                            transition="transform 0.2s ease"
+                            _groupHover={{ transform: "translate(2px, -2px)", color: `${action.color}.500` }}
+                          />
+                        </HStack>
                       </HStack>
-                      <Text fontSize="sm" fontWeight="700" color={headingColor} lineHeight="1.3" noOfLines={2}>
-                        {action.title}
-                      </Text>
-                      <Text fontSize="xs" color={mutedColor} mt={0.5} noOfLines={2}>
-                        {action.description}
-                      </Text>
+                      <Box>
+                        <Text fontSize="sm" fontWeight="800" color={t.headingColor} lineHeight="1.3">
+                          {action.title}
+                        </Text>
+                        <Text fontSize="xs" color={t.mutedColor} mt={1} lineHeight="1.4">
+                          {action.description}
+                        </Text>
+                      </Box>
                     </Box>
                   ))}
                 </SimpleGrid>
-              </Box>
+              </Flex>
             </Grid>
 
-            {/* Recently Created Companies */}
+            {/* Row 4: Recently Created Companies — Horizontal Tenant Launchpad Grid (Replaces Plain Table) */}
             <Box
-              bg={surface}
+              bg={t.surfaceBg}
               borderWidth="1px"
-              borderColor={border}
-              borderRadius="2xl"
-              overflow="hidden"
-              boxShadow="sm"
+              borderColor={t.borderColor}
+              borderRadius="18px"
+              p={{ base: 4, md: 5 }}
+              boxShadow={t.cardShadow}
               minW={0}
             >
               <Flex
-                px={{ base: 4, md: 6 }}
-                py={4}
-                borderBottomWidth="1px"
-                borderColor={border}
+                mb={4}
                 align="center"
                 justify="space-between"
                 gap={3}
                 wrap="wrap"
               >
-                <Box>
-                  <Heading size="sm" fontWeight="800" color={headingColor}>
-                    Recently Created Companies
-                  </Heading>
-                  <Text fontSize="xs" color={mutedColor} mt={0.5}>
-                    Click any organization to open its company workspace
-                  </Text>
-                </Box>
+                <HStack spacing={3}>
+                  <Flex
+                    w="36px"
+                    h="36px"
+                    borderRadius="10px"
+                    bg={t.pillBg}
+                    color={t.pillColor}
+                    align="center"
+                    justify="center"
+                  >
+                    <Icon as={FiBriefcase} boxSize="17px" />
+                  </Flex>
+                  <Box>
+                    <Heading size="sm" fontWeight="800" color={t.headingColor}>
+                      Recently Created Companies
+                    </Heading>
+                    <Text fontSize="xs" color={t.mutedColor} mt={0.5}>
+                      Select any tenant tile to launch its company workspace
+                    </Text>
+                  </Box>
+                </HStack>
                 <Button
                   as={NextLink}
                   href="/dashboard/companies"
                   size="xs"
-                  variant="ghost"
+                  variant="outline"
                   colorScheme="blue"
+                  borderColor={t.borderColor}
                   rightIcon={<FiArrowRight />}
                   borderRadius="full"
+                  px={3.5}
+                  h="32px"
                 >
                   View all ({totalCompaniesCount})
                 </Button>
               </Flex>
 
-              {/* Desktop / Tablet Table */}
-              <Box display={{ base: "none", md: "block" }}>
-                <TableContainer>
-                  <Table size="md">
-                    <Thead bg={tableHeadBg}>
-                      <Tr>
-                        <Th fontSize="xs" color={mutedColor} py={3.5}>Company</Th>
-                        <Th fontSize="xs" color={mutedColor} py={3.5}>Code</Th>
-                        <Th fontSize="xs" color={mutedColor} py={3.5}>Status</Th>
-                        <Th fontSize="xs" color={mutedColor} py={3.5}>Created</Th>
-                        <Th fontSize="xs" color={mutedColor} py={3.5} textAlign="right">Workspace</Th>
-                      </Tr>
-                    </Thead>
-                    <Tbody>
-                      {recentCompanies.map((company: any) => {
-                        const companyHref = company?._id
-                          ? `/dashboard/companies?company=${company._id}`
-                          : "/dashboard/companies";
-                        const isActive = company.is_active !== false;
+              {recentCompanies.length ? (
+                <SimpleGrid
+                  columns={{ base: 1, sm: 2, md: 3, xl: 5 }}
+                  spacing={3.5}
+                >
+                  {recentCompanies.map((company: any) => {
+                    const companyHref = company?._id
+                      ? `/dashboard/companies?company=${company._id}`
+                      : "/dashboard/companies";
+                    const isActive = company.is_active !== false;
 
-                        return (
-                          <Tr key={company._id} _hover={{ bg: rowHoverBg }} transition="background 0.15s ease">
-                            <Td py={3.5} whiteSpace="normal">
-                              <HStack spacing={3}>
-                                <Avatar
-                                  size="sm"
-                                  name={company.company_name}
-                                  bgGradient="linear(to-br, blue.500, purple.600)"
-                                  color="white"
-                                  borderRadius="lg"
-                                  fontWeight="700"
-                                />
-                                <Link
-                                  as={NextLink}
-                                  href={companyHref}
-                                  color={linkColor}
-                                  fontWeight="700"
-                                  fontSize="sm"
-                                  _hover={{ textDecoration: "underline" }}
-                                >
-                                  {company.company_name}
-                                </Link>
-                              </HStack>
-                            </Td>
-                            <Td py={3.5}>
-                              <Badge variant="subtle" colorScheme="gray" borderRadius="md" px={2} py={0.5} fontSize="xs">
-                                {company.companyCode || "—"}
-                              </Badge>
-                            </Td>
-                            <Td py={3.5}>
-                              <Badge
-                                colorScheme={isActive ? "green" : "gray"}
-                                variant="subtle"
-                                borderRadius="full"
-                                px={2.5}
-                                py={0.5}
-                                fontSize="xs"
-                              >
-                                {isActive ? "Active" : "Inactive"}
-                              </Badge>
-                            </Td>
-                            <Td py={3.5} fontSize="sm" color={mutedColor}>
-                              {company.createdAt ? new Date(company.createdAt).toLocaleDateString() : "—"}
-                            </Td>
-                            <Td py={3.5} textAlign="right">
-                              <Button
-                                as={NextLink}
-                                href={companyHref}
-                                size="xs"
-                                variant="ghost"
-                                colorScheme="blue"
-                                borderRadius="full"
-                                rightIcon={<FiArrowRight />}
-                              >
-                                Open
-                              </Button>
-                            </Td>
-                          </Tr>
-                        );
-                      })}
-                    </Tbody>
-                  </Table>
-                </TableContainer>
-              </Box>
+                    return (
+                      <Flex
+                        key={company._id}
+                        as={NextLink}
+                        href={companyHref}
+                        role="group"
+                        direction="column"
+                        justify="space-between"
+                        p={4}
+                        borderRadius="16px"
+                        bg={t.subtleSurfaceBg}
+                        borderWidth="1px"
+                        borderColor={t.subtleBorderColor}
+                        transition="all 0.2s cubic-bezier(0.22, 1, 0.36, 1)"
+                        _hover={{
+                          borderColor: tileHoverBorder,
+                          bg: t.surfaceBg,
+                          transform: "translateY(-2px)",
+                          boxShadow: t.cardShadow,
+                        }}
+                        minW={0}
+                        h="full"
+                      >
+                        <Box>
+                          <Flex justify="space-between" align="center" gap={2} mb={3}>
+                            <Avatar
+                              size="sm"
+                              name={company.company_name}
+                              bgGradient={`linear(135deg, ${t.accentHex}, #7C3AED)`}
+                              color="white"
+                              borderRadius="10px"
+                              fontWeight="700"
+                              flexShrink={0}
+                            />
+                            <Badge
+                              colorScheme={isActive ? "green" : "gray"}
+                              variant="subtle"
+                              borderRadius="full"
+                              px={2}
+                              py={0.5}
+                              fontSize="10px"
+                              fontWeight="700"
+                              display="inline-flex"
+                              alignItems="center"
+                              gap={1}
+                              flexShrink={0}
+                            >
+                              <Box w="5px" h="5px" borderRadius="full" bg={isActive ? "green.400" : "gray.400"} />
+                              {isActive ? "Active" : "Inactive"}
+                            </Badge>
+                          </Flex>
 
-              {/* Mobile Stacked Cards */}
-              <VStack
-                display={{ base: "flex", md: "none" }}
-                spacing={3}
-                p={3}
-                align="stretch"
-              >
-                {recentCompanies.map((company: any) => {
-                  const companyHref = company?._id
-                    ? `/dashboard/companies?company=${company._id}`
-                    : "/dashboard/companies";
-                  const isActive = company.is_active !== false;
+                          <Text
+                            fontSize="sm"
+                            fontWeight="800"
+                            color={t.headingColor}
+                            noOfLines={1}
+                            _groupHover={{ color: t.pillColor }}
+                            transition="color 0.15s ease"
+                          >
+                            {company.company_name}
+                          </Text>
 
-                  return (
-                    <Box
-                      key={company._id}
-                      as={NextLink}
-                      href={companyHref}
-                      p={3.5}
-                      borderRadius="xl"
-                      bg={subtleSurface}
-                      borderWidth="1px"
-                      borderColor={subtleBorder}
-                      _hover={{ borderColor: "blue.300" }}
-                    >
-                      <Flex justify="space-between" align="center" gap={3}>
-                        <HStack spacing={3} minW={0}>
-                          <Avatar
-                            size="sm"
-                            name={company.company_name}
-                            bgGradient="linear(to-br, blue.500, purple.600)"
-                            color="white"
-                            borderRadius="lg"
-                            fontWeight="700"
-                          />
-                          <Box minW={0}>
-                            <Text fontSize="sm" fontWeight="700" color={linkColor} noOfLines={1}>
-                              {company.company_name}
-                            </Text>
-                            <Text fontSize="xs" color={mutedColor} mt={0.5}>
-                              {company.companyCode || "—"} ·{" "}
-                              {company.createdAt ? new Date(company.createdAt).toLocaleDateString() : "—"}
-                            </Text>
-                          </Box>
-                        </HStack>
-                        <Badge
-                          colorScheme={isActive ? "green" : "gray"}
-                          variant="subtle"
-                          borderRadius="full"
-                          px={2.5}
-                          py={0.5}
-                          fontSize="xs"
-                          flexShrink={0}
+                          <HStack spacing={2} mt={1.5} flexWrap="wrap">
+                            <Badge
+                              bg={codePillBg}
+                              color={t.bodyColor}
+                              borderRadius="md"
+                              px={2}
+                              py={0.5}
+                              fontSize="10px"
+                              fontFamily="mono"
+                              fontWeight="700"
+                            >
+                              {company.companyCode || "—"}
+                            </Badge>
+                            <HStack spacing={1} color={t.mutedColor} fontSize="11px">
+                              <Icon as={FiCalendar} boxSize="11px" />
+                              <Text fontWeight="500">
+                                {company.createdAt ? new Date(company.createdAt).toLocaleDateString() : "—"}
+                              </Text>
+                            </HStack>
+                          </HStack>
+                        </Box>
+
+                        <Flex
+                          mt={4}
+                          pt={2.5}
+                          borderTopWidth="1px"
+                          borderColor={t.subtleBorderColor}
+                          align="center"
+                          justify="space-between"
+                          color={t.mutedColor}
+                          _groupHover={{ color: t.pillColor }}
+                          transition="color 0.15s ease"
                         >
-                          {isActive ? "Active" : "Inactive"}
-                        </Badge>
+                          <Text fontSize="xs" fontWeight="700">
+                            Open Workspace
+                          </Text>
+                          <Icon
+                            as={FiArrowRight}
+                            boxSize="14px"
+                            transition="transform 0.15s ease"
+                            _groupHover={{ transform: "translateX(3px)" }}
+                          />
+                        </Flex>
                       </Flex>
-                    </Box>
-                  );
-                })}
-              </VStack>
-
-              {!recentCompanies.length && (
-                <Text p={8} color={mutedColor} fontSize="sm" textAlign="center">
+                    );
+                  })}
+                </SimpleGrid>
+              ) : (
+                <Text p={6} color={t.mutedColor} fontSize="sm" textAlign="center">
                   No companies created yet.
                 </Text>
               )}

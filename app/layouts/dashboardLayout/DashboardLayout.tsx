@@ -34,12 +34,16 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
     setOpenMobileSideDrawer(false);
   };
 
+  const isSuperadmin = String(user?.role || '').trim().toLowerCase() === 'superadmin';
   const customDarkBg = themeConfig.colors?.custom?.dark?.primary;
   const pageBgColor = useColorModeValue(
-    "#F8FAFC",
-    customDarkBg && customDarkBg !== "#1A202C" ? customDarkBg : "#0B111C"
+    isSuperadmin ? "#F1F5F9" : "#F8FAFC",
+    customDarkBg && customDarkBg !== "#1A202C" ? customDarkBg : isSuperadmin ? "#060A14" : "#0B111C"
   );
-  const headerSurfaceBg = useColorModeValue("#ffffff", "#0F1722");
+  const headerSurfaceBg = useColorModeValue(
+    isSuperadmin ? "rgba(255, 255, 255, 0.88)" : "#ffffff",
+    isSuperadmin ? "rgba(10, 15, 28, 0.88)" : "#0F1722"
+  );
 
   const handleSidebarItemClick = (item: any) => {
     if (!item.children || item.url) {
@@ -94,10 +98,12 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
             $sidebarOffset={sidebarOffset}
             $backgroundColor={brandScale[500] || themeConfig.colors.custom.light.primary}
             $headerBg={headerSurfaceBg}
+            $glass={isSuperadmin}
           >
             <HeaderLayout />
           </HeaderContainer>
           <ContentContainer
+            $isSuperadmin={isSuperadmin}
             className={
               fullScreenMode ? 'fullscreen' : mediumScreenMode ? 'mediumScreen' : ''
             }
@@ -147,6 +153,7 @@ const HeaderContainer = styled.div<{
   $backgroundColor: string;
   $sidebarOffset: string;
   $headerBg: string;
+  $glass?: boolean;
 }>`
   z-index: 900;
   height: calc(${headerHeight} + var(--safe-area-top, env(safe-area-inset-top, 0px)));
@@ -157,6 +164,8 @@ const HeaderContainer = styled.div<{
   left: 0px;
   transition: left 0.3s ease-in-out;
   background: ${({ $headerBg }) => $headerBg};
+  backdrop-filter: ${({ $glass }) => ($glass ? 'blur(14px)' : 'none')};
+  -webkit-backdrop-filter: ${({ $glass }) => ($glass ? 'blur(14px)' : 'none')};
 
   @media (min-width: 1280px) {
     left: ${({ $sidebarOffset }) => $sidebarOffset};
@@ -176,9 +185,9 @@ const HeaderContainer = styled.div<{
   }
 `;
 
-const ContentContainer = styled.div`
-  padding: 14px;
-  padding-bottom: max(env(safe-area-inset-bottom, 0px), 28px);
+const ContentContainer = styled.div<{ $isSuperadmin?: boolean }>`
+  padding: ${({ $isSuperadmin }) => ($isSuperadmin ? '10px 12px' : '12px')};
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 20px);
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -188,8 +197,12 @@ const ContentContainer = styled.div`
   margin-top: calc(${headerHeight} + var(--safe-area-top, env(safe-area-inset-top, 0px)));
   box-sizing: border-box;
 
+  @media (min-width: 768px) {
+    padding: ${({ $isSuperadmin }) => ($isSuperadmin ? '14px 16px' : '12px 14px')};
+  }
+
   @media (min-width: 1280px) {
-    padding: 20px 24px;
-    padding-bottom: 28px;
+    padding: ${({ $isSuperadmin }) => ($isSuperadmin ? '14px 18px' : '16px 20px')};
+    padding-bottom: 24px;
   }
 `;

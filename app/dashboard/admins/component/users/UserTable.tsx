@@ -109,12 +109,12 @@ const UserTable = observer(({
     applyGetAllAdmins({ reset: true });
   };
 
-  const isMobile = useBreakpointValue({ base: true, md: false });
-  const cardBg = useColorModeValue("white", "gray.800");
-  const subCardBg = useColorModeValue("gray.50", "gray.900");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
-  const headingColor = useColorModeValue("gray.800", "white");
-  const mutedColor = useColorModeValue("gray.500", "gray.400");
+  const isMobile = useBreakpointValue({ base: true, lg: false });
+  const cardBg = useColorModeValue("#FFFFFF", "#111827");
+  const subCardBg = useColorModeValue("#F8FAFC", "rgba(255,255,255,0.035)");
+  const borderColor = useColorModeValue("#E2E8F0", "rgba(255,255,255,0.09)");
+  const headingColor = useColorModeValue("#0F172A", "#F8FAFC");
+  const mutedColor = useColorModeValue("#64748B", "#94A3B8");
 
   const getRoleMeta = (role?: string) => {
     let color = "blue";
@@ -264,9 +264,9 @@ const UserTable = observer(({
           bg={cardBg}
           borderWidth="1px"
           borderColor={borderColor}
-          borderRadius="2xl"
+          borderRadius="20px"
           p={4}
-          boxShadow="xs"
+          boxShadow="sm"
         >
           <Flex justify="space-between" align="center" gap={2} mb={3} wrap="wrap">
             <Heading size="sm" color={headingColor} fontWeight="700">
@@ -341,7 +341,7 @@ const UserTable = observer(({
             </Text>
           </Box>
         ) : (
-          <Stack spacing={3}>
+          <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3.5}>
             {rows.map((dt: any) => {
               const roleMeta = getRoleMeta(dt?.role);
               const statusMeta = getUserStatusMeta(dt);
@@ -351,9 +351,9 @@ const UserTable = observer(({
                   bg={cardBg}
                   borderWidth="1px"
                   borderColor={borderColor}
-                  borderRadius="2xl"
+                  borderRadius="20px"
                   p={4}
-                  boxShadow="xs"
+                  boxShadow="sm"
                 >
                   <Flex justify="space-between" align="flex-start" gap={3} mb={3}>
                     <HStack spacing={3} minW={0} flex="1">
@@ -456,7 +456,7 @@ const UserTable = observer(({
                 </Box>
               );
             })}
-          </Stack>
+          </SimpleGrid>
         )}
 
         {totalPages > 1 ? (

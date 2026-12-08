@@ -74,6 +74,10 @@ import {
 import { getApiErrorMessage } from "../../config/utils/apiError";
 import { formatRoleLabel } from "../../config/utils/roleAccess";
 import stores from "../../store/stores";
+import {
+  V2PageHeader,
+  useSuperadminV2Tokens,
+} from "@/app/component/superadmin/SuperadminV2Primitives";
 
 type NotificationType = "announcement" | "custom";
 
@@ -153,22 +157,18 @@ const NotificationWorkspace = observer(({
   const toast = useToast();
   const confirmDialog = useDisclosure();
   const cancelRef = useRef<HTMLButtonElement | null>(null);
-  const surfaceBg = useColorModeValue("white", "#131A26");
-  const subtleBg = useColorModeValue("gray.50", "#0E1522");
-  const borderColor = useColorModeValue("gray.200", "whiteAlpha.150");
-  const inputBorderColor = useColorModeValue("gray.300", "gray.600");
-  const mutedText = useColorModeValue("gray.500", "gray.400");
-  const previewBg = useColorModeValue("gray.100", "gray.900");
-  const cardTextColor = useColorModeValue("gray.800", "gray.100");
-  const selectedUserBg = useColorModeValue("blue.50", "blue.900");
-  const heroBg = useColorModeValue(
-    "linear-gradient(135deg, rgba(235,248,255,0.98) 0%, rgba(255,255,255,0.98) 45%, rgba(230,255,250,0.96) 100%)",
-    "linear-gradient(135deg, rgba(26,32,44,0.96) 0%, rgba(17,24,39,0.98) 55%, rgba(22,78,99,0.85) 100%)"
-  );
-  const searchBg = useColorModeValue("white", "whiteAlpha.100");
-  const searchBorderColor = useColorModeValue("blue.100", "whiteAlpha.200");
-  const chipBg = useColorModeValue("whiteAlpha.800", "whiteAlpha.100");
-  const heroIconBg = useColorModeValue("whiteAlpha.900", "whiteAlpha.200");
+  const t = useSuperadminV2Tokens();
+  const surfaceBg = t.surfaceBg;
+  const subtleBg = t.subtleSurfaceBg;
+  const borderColor = t.borderColor;
+  const inputBorderColor = useColorModeValue("#CBD5E1", "rgba(255,255,255,0.14)");
+  const mutedText = t.mutedColor;
+  const previewBg = useColorModeValue("#F1F5F9", "#0D1320");
+  const cardTextColor = t.headingColor;
+  const selectedUserBg = useColorModeValue("blue.50", "rgba(59, 130, 246, 0.16)");
+  const searchBg = t.surfaceBg;
+  const searchBorderColor = t.borderColor;
+  const chipBg = t.subtleSurfaceBg;
   const selectedTypeBg = useColorModeValue("blue.50", "rgba(59, 130, 246, 0.16)");
   const selectedCustomTypeBg = useColorModeValue("gray.100", "whiteAlpha.100");
   const dialogHeaderBg = useColorModeValue("blue.50", "rgba(59, 130, 246, 0.14)");
@@ -176,8 +176,7 @@ const NotificationWorkspace = observer(({
   const dialogFooterBg = useColorModeValue("gray.50", "gray.900");
   const scrollbarThumb = useColorModeValue("rgba(59,130,246,0.45)", "rgba(144,205,244,0.45)");
   const scrollbarTrack = useColorModeValue("rgba(226,232,240,0.75)", "rgba(45,55,72,0.7)");
-  const heroBorderColor = useColorModeValue("blue.100", "whiteAlpha.200");
-  const mobileBarBg = useColorModeValue("rgba(255, 255, 255, 0.92)", "rgba(17, 24, 39, 0.92)");
+  const mobileBarBg = t.headerGlassBg;
   const mobileSegmentBg = useColorModeValue("gray.100", "whiteAlpha.100");
   const { companyStore, userStore } = stores;
   const managedCompanies = useMemo(
@@ -664,11 +663,20 @@ const NotificationWorkspace = observer(({
     }
 
     if (blockId === "summary") {
+      const pct = filteredUsers.length > 0 ? Math.round((recipientCount / filteredUsers.length) * 100) : 0;
       return (
         <CardBody p={{ base: 4, md: 5 }}>
-          <Text fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText} mb={3}>
-            Audience Summary
-          </Text>
+          <Flex justify="space-between" align="center" mb={3}>
+            <Text fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>
+              Audience Summary
+            </Text>
+            <Badge colorScheme="blue" variant="subtle" borderRadius="full" fontSize="10px" px={2}>
+              {pct}% selected
+            </Badge>
+          </Flex>
+          <Box w="full" h="6px" borderRadius="full" bg={subtleBg} overflow="hidden" mb={3.5}>
+            <Box h="full" w={`${pct}%`} bgGradient={`linear(to-r, ${t.accentHex}, #7C3AED)`} transition="width 0.3s ease" />
+          </Box>
           <SimpleGrid columns={2} spacing={2.5}>
             <Box p={3} borderRadius="xl" bg={subtleBg} borderWidth="1px" borderColor={borderColor}>
               <Text fontSize="11px" color={mutedText} fontWeight="600">Filtered</Text>
@@ -1029,11 +1037,16 @@ const NotificationWorkspace = observer(({
     return (
       <>
         <Flex p={4} bg={surfaceBg} borderBottomWidth="1px" borderColor={borderColor} justify="space-between" align="center" gap={2}>
-          <HStack>
+          <HStack spacing={2.5}>
+            <HStack spacing={1.5} display={{ base: "none", sm: "flex" }}>
+              <Box w="9px" h="9px" borderRadius="full" bg="red.400" />
+              <Box w="9px" h="9px" borderRadius="full" bg="yellow.400" />
+              <Box w="9px" h="9px" borderRadius="full" bg="green.400" />
+            </HStack>
             <Icon as={FiEye} color="teal.500" />
             <Heading size="sm">Email preview</Heading>
           </HStack>
-          <Badge variant="subtle" colorScheme="gray" borderRadius="full" fontSize="10px" px={2.5} py={0.5}>
+          <Badge variant="subtle" colorScheme="teal" borderRadius="full" fontSize="10px" px={2.5} py={0.5} fontWeight="700">
             Live Render
           </Badge>
         </Flex>
@@ -1093,72 +1106,64 @@ const NotificationWorkspace = observer(({
   ];
 
   return (
-    <VStack spacing={{ base: 3.5, xl: 5 }} align="stretch" w="full" minW={0} pb={{ base: "86px", xl: 0 }}>
-      <Box
-        borderRadius="2xl"
-        p={{ base: 3.5, sm: 4, md: 6 }}
-        color={cardTextColor}
-        shadow="sm"
-        overflow="hidden"
-        position="relative"
-        bg={heroBg}
-        borderWidth="1px"
-        borderColor={heroBorderColor}
-      >
-        <Flex align={{ base: "flex-start", lg: "center" }} justify="space-between" gap={{ base: 3, md: 4 }} flexWrap="wrap">
-          <HStack spacing={{ base: 3, md: 4 }} minW={0}>
-            <Flex
-              w={{ base: "38px", sm: "44px", md: "50px" }}
-              h={{ base: "38px", sm: "44px", md: "50px" }}
-              borderRadius={{ base: "xl", md: "2xl" }}
-              bg={heroIconBg}
-              color="blue.600"
-              _dark={{ color: "blue.300" }}
-              align="center"
-              justify="center"
-              boxShadow="0 12px 30px rgba(59, 130, 246, 0.14)"
-              flexShrink={0}
-            >
-              <FiMail size={isDesktopDragEnabled ? 20 : 18} />
-            </Flex>
-            <Box minW={0}>
-              <Heading fontSize={{ base: "lg", sm: "xl", md: "2xl" }} fontWeight="800" letterSpacing="tight">
-                Notifications
-              </Heading>
-              <Text color={mutedText} fontSize={{ base: "xs", md: "sm" }} mt={0.5} lineHeight="1.35">
-                Send targeted company email updates with live recipient filtering and preview.
-              </Text>
-            </Box>
-          </HStack>
+    <VStack spacing={{ base: 3, xl: 3.5 }} align="stretch" w="full" minW={0} pb={{ base: "86px", xl: 0 }}>
+      <V2PageHeader
+        eyebrow="Communications"
+        titlePrefix="Company"
+        titleHighlight="Notifications"
+        subtitle="Send targeted company email updates with live recipient filtering and preview."
+        icon={FiMail}
+        actions={
           <HStack spacing={2} flexWrap="wrap">
-            <Badge px={{ base: 2.5, md: 3 }} py={{ base: 1, md: 1.5 }} fontSize={{ base: "10px", md: "xs" }} borderRadius="full" bg={chipBg} color={cardTextColor}>
-              {users.length} users
+            <Badge
+              px={3}
+              py={1}
+              fontSize="11px"
+              fontWeight="700"
+              borderRadius="full"
+              bg={t.pillBg}
+              color={t.pillColor}
+            >
+              {recipientCount} / {users.length} recipients
             </Badge>
-            <Badge px={{ base: 2.5, md: 3 }} py={{ base: 1, md: 1.5 }} fontSize={{ base: "10px", md: "xs" }} borderRadius="full" bg={chipBg} color={cardTextColor}>
-              {recipientCount} recipients
-            </Badge>
-            <Badge px={{ base: 2.5, md: 3 }} py={{ base: 1, md: 1.5 }} fontSize={{ base: "10px", md: "xs" }} borderRadius="full" bg={chipBg} color={cardTextColor} maxW={{ base: "180px", md: "220px" }} noOfLines={1}>
+            <Badge
+              px={3}
+              py={1}
+              fontSize="11px"
+              fontWeight="700"
+              borderRadius="full"
+              bg={chipBg}
+              borderWidth="1px"
+              borderColor={borderColor}
+              color={cardTextColor}
+              maxW={{ base: "180px", md: "220px" }}
+              noOfLines={1}
+            >
               {selectedCompany?.company_name || "No company selected"}
             </Badge>
             {isDesktopDragEnabled && (
               <Badge
                 px={3}
-                py={1.5}
+                py={1}
                 borderRadius="full"
                 bg={chipBg}
+                borderWidth="1px"
+                borderColor={borderColor}
                 color={mutedText}
                 display="inline-flex"
                 alignItems="center"
                 gap={1.5}
                 fontWeight="700"
+                fontSize="11px"
               >
                 <Icon as={FiMove} boxSize={3} />
-                <span>Drag blocks to rearrange</span>
+                <span>Drag blocks</span>
               </Badge>
             )}
             {isDesktopDragEnabled && isCustomLayout && (
               <Button
                 size="xs"
+                h="28px"
                 variant="outline"
                 colorScheme="blue"
                 borderRadius="full"
@@ -1169,8 +1174,8 @@ const NotificationWorkspace = observer(({
               </Button>
             )}
           </HStack>
-        </Flex>
-      </Box>
+        }
+      />
 
       {isDesktopDragEnabled ? (
         <Grid
@@ -1178,7 +1183,7 @@ const NotificationWorkspace = observer(({
             base: "minmax(0, 1fr)",
             xl: "minmax(290px, 0.95fr) minmax(350px, 1.4fr) minmax(340px, 1.15fr)",
           }}
-          gap={5}
+          gap={3.5}
           alignItems="start"
           w="full"
           minW={0}
@@ -1195,7 +1200,7 @@ const NotificationWorkspace = observer(({
             return (
               <VStack
                 key={columnId}
-                spacing={4}
+                spacing={3.5}
                 align="stretch"
                 position={shouldStickColumn ? { xl: "sticky" } : "static"}
                 top={shouldStickColumn ? { xl: "78px" } : undefined}
@@ -1290,6 +1295,13 @@ const NotificationWorkspace = observer(({
                   >
                     <HStack spacing={1.5} align="center" justify="center">
                       <Icon as={tab.icon} boxSize={3.5} />
+                      <Text
+                        fontSize="10px"
+                        fontWeight="700"
+                        opacity={isActive ? 0.9 : 0.65}
+                      >
+                        0{index + 1}
+                      </Text>
                       {tab.badge !== undefined ? (
                         <Badge
                           borderRadius="full"
@@ -1303,15 +1315,7 @@ const NotificationWorkspace = observer(({
                         >
                           {tab.badge}
                         </Badge>
-                      ) : (
-                        <Text
-                          fontSize="10px"
-                          fontWeight="700"
-                          opacity={isActive ? 0.9 : 0.65}
-                        >
-                          0{index + 1}
-                        </Text>
-                      )}
+                      ) : null}
                     </HStack>
                     <Text
                       fontSize="xs"

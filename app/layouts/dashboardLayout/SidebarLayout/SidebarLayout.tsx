@@ -675,6 +675,19 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
               {footerItems.length > 0 && (
                 <>
                   <Divider my={3} borderColor="rgba(255,255,255,0.12)" />
+                  {isSuperadmin && (
+                    <Text
+                      fontSize="10px"
+                      fontWeight="700"
+                      color="rgba(255,255,255,0.55)"
+                      textTransform="uppercase"
+                      letterSpacing="0.08em"
+                      px={3}
+                      mb={1.5}
+                    >
+                      Preferences
+                    </Text>
+                  )}
                   <SidebarAccordion
                     items={footerItems}
                     onClick={onItemClick}
@@ -789,9 +802,22 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
             overflowY="auto"
             overflowX="hidden"
             className="customScrollBar"
-            pt={2}
+            pt={isSuperadmin ? 3 : 2}
             pb={3}
           >
+            {isSuperadmin && !isCollapsed && (
+              <Text
+                fontSize="10px"
+                fontWeight="800"
+                color="rgba(255,255,255,0.5)"
+                textTransform="uppercase"
+                letterSpacing="0.12em"
+                px={5}
+                pb={2}
+              >
+                Platform Control
+              </Text>
+            )}
             {isCollapsed ? (
               <VStack align="stretch" spacing={1} px={1.5}>
                 {sidebarData.map((item) => (
@@ -851,6 +877,69 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                   activeItemId={effectiveActiveItemId}
                   expandedPath={expandedPath}
                 />
+              )}
+              {isSuperadmin && user && (
+                <Box px={isCollapsed ? 1.5 : 3} pt={2}>
+                  {isCollapsed ? (
+                    <Tooltip label={`${user?.name || "Super Admin"} · Account`} placement="right" hasArrow>
+                      <Flex
+                        as="button"
+                        type="button"
+                        w="full"
+                        justify="center"
+                        py={2}
+                        borderRadius="12px"
+                        bg="rgba(255,255,255,0.08)"
+                        _hover={{ bg: "rgba(255,255,255,0.16)" }}
+                        onClick={() => router.push("/dashboard/user-profile")}
+                      >
+                        <PrivateAvatar
+                          src={user?.pic?.url || undefined}
+                          name={user?.name}
+                          size="xs"
+                          borderRadius="full"
+                          bg="whiteAlpha.300"
+                          color="white"
+                        />
+                      </Flex>
+                    </Tooltip>
+                  ) : (
+                    <Flex
+                      as="button"
+                      type="button"
+                      w="full"
+                      textAlign="left"
+                      p={2.5}
+                      borderRadius="14px"
+                      bg="rgba(255,255,255,0.07)"
+                      borderWidth="1px"
+                      borderColor="rgba(255,255,255,0.1)"
+                      _hover={{ bg: "rgba(255,255,255,0.12)" }}
+                      transition="all 0.15s ease"
+                      onClick={() => router.push("/dashboard/user-profile")}
+                    >
+                      <HStack spacing={2.5} minW={0} w="full">
+                        <PrivateAvatar
+                          src={user?.pic?.url || undefined}
+                          name={user?.name}
+                          size="sm"
+                          borderRadius="xl"
+                          bg="whiteAlpha.300"
+                          color="white"
+                          flexShrink={0}
+                        />
+                        <Box minW={0} flex={1}>
+                          <Text fontSize="xs" fontWeight="700" color="white" noOfLines={1}>
+                            {user?.name || user?.username}
+                          </Text>
+                          <Text fontSize="10px" color="rgba(255,255,255,0.65)" noOfLines={1}>
+                            {formatRoleLabel(user?.role)}
+                          </Text>
+                        </Box>
+                      </HStack>
+                    </Flex>
+                  )}
+                </Box>
               )}
             </Box>
           )}

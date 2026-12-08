@@ -12,21 +12,17 @@ import {
   AlertDialogOverlay,
   AlertIcon,
   AlertTitle,
-  Avatar,
   Badge,
   Box,
   Button,
-  Card,
-  CardBody,
-  CardHeader,
+  Collapse,
   Flex,
   Heading,
   HStack,
-  IconButton,
+  Icon,
   Radio,
   RadioGroup,
   SimpleGrid,
-  StatArrow,
   Tab,
   TabList,
   TabPanel,
@@ -35,15 +31,16 @@ import {
   Text,
   useColorModeValue,
   useToast,
-  VStack
+  VStack,
 } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
   FiAlertTriangle,
-  FiArrowLeft,
   FiBriefcase,
   FiCheckCircle,
+  FiChevronDown,
+  FiChevronUp,
   FiEdit2,
   FiGlobe,
   FiInfo,
@@ -52,7 +49,7 @@ import {
   FiPlus,
   FiShield,
   FiUnlock,
-  FiUsers
+  FiUsers,
 } from "react-icons/fi";
 import ConfirmationModal from "../../../component/common/ConfirmationModal/ConfirmationModal";
 import { getApiErrorMessage } from "../../../config/utils/apiError";
@@ -63,6 +60,11 @@ import UserDrawer from "../../users/components/UserDrawer";
 import CompanyForm from "./CompanyForm";
 import UserTable from "./users/UserTable";
 import DashboardDrawer from "../../../component/common/Drawer/DashboardDrawer";
+import {
+  V2PageHeader,
+  V2StatCard,
+  useSuperadminV2Tokens,
+} from "@/app/component/superadmin/SuperadminV2Primitives";
 
 const createMemberForm = (companyId: string, role = "admin") => ({
   code: "",
@@ -88,82 +90,11 @@ const createMemberForm = (companyId: string, role = "admin") => ({
   sendInvite: role === "admin",
   reportingManager: null,
 });
-const isRealFile = (value: unknown): value is File => typeof File !== "undefined" && value instanceof File;
+
+const isRealFile = (value: unknown): value is File =>
+  typeof File !== "undefined" && value instanceof File;
 type CompanyStatusScope = "company_admin" | "all_users";
 
-// Modern Stat Card with gradient accent
-const StatCard = ({
-  label,
-  value,
-  subtext,
-  icon: IconEl,
-  trend,
-}: {
-  label: string;
-  value: string | number;
-  subtext?: string;
-  icon: any;
-  trend?: { value: number; isUp: boolean };
-}) => {
-  const borderColor = useColorModeValue("gray.100", "gray.700");
-  const iconBg = useColorModeValue("blue.50", "whiteAlpha.100");
-  const iconColor = useColorModeValue("blue.600", "blue.300");
-
-  return (
-    <Box
-      p={5}
-      bg={useColorModeValue("white", "gray.800")}
-      borderRadius="2xl"
-      border="1px solid"
-      borderColor={borderColor}
-      transition="all 0.2s"
-      _hover={{ transform: "translateY(-2px)", shadow: "md", borderColor: "blue.300" }}
-      position="relative"
-      overflow="hidden"
-      h="full"
-    >
-      <Box position="absolute" top={0} left={0} right={0} h="3px" bgGradient="linear(to-r, blue.500, purple.500)" />
-      <HStack justify="space-between" align="flex-start" gap={3}>
-        <Box minW={0}>
-          <Text fontSize="xs" fontWeight="700" color="gray.500" textTransform="uppercase" letterSpacing="wider" noOfLines={1}>
-            {label}
-          </Text>
-          <Text
-            fontSize={typeof value === "string" && value.length > 8 ? { base: "lg", md: "xl" } : { base: "2xl", md: "3xl" }}
-            fontWeight="800"
-            mt={2}
-            letterSpacing="tight"
-            lineHeight="1.2"
-            sx={{ fontVariantNumeric: "tabular-nums" }}
-          >
-            {value}
-          </Text>
-          {trend && (
-            <HStack spacing={1} mt={1}>
-              <StatArrow type={trend.isUp ? "increase" : "decrease"} />
-              <Text fontSize="xs" color={trend.isUp ? "green.500" : "red.500"} fontWeight="500">
-                {Math.abs(trend.value)}%
-              </Text>
-              {subtext && <Text fontSize="xs" color="gray.500">vs last month</Text>}
-            </HStack>
-          )}
-          {subtext && !trend && <Text fontSize="xs" color="gray.500" mt={1} noOfLines={1}>{subtext}</Text>}
-        </Box>
-        <Flex
-          bg={iconBg}
-          p={2.5}
-          borderRadius="xl"
-          color={iconColor}
-          flexShrink={0}
-        >
-          <IconEl size={20} />
-        </Flex>
-      </HStack>
-    </Box>
-  );
-};
-
-// Compact Info Row Component
 const InfoRow = ({
   label,
   value,
@@ -173,25 +104,46 @@ const InfoRow = ({
   value: string;
   icon: any;
 }) => {
+  const t = useSuperadminV2Tokens();
   return (
-    <HStack spacing={3} align="flex-start">
+    <HStack
+      spacing={3.5}
+      align="flex-start"
+      p={3.5}
+      borderRadius="14px"
+      bg={t.subtleSurfaceBg}
+      borderWidth="1px"
+      borderColor={t.subtleBorderColor}
+    >
       <Flex
-        w="30px"
-        h="30px"
+        w="34px"
+        h="34px"
         flexShrink={0}
-        bg={useColorModeValue("gray.100", "gray.700")}
-        borderRadius="lg"
+        bg={t.pillBg}
+        borderRadius="10px"
         align="center"
         justify="center"
-        color={useColorModeValue("blue.500", "blue.300")}
+        color={t.pillColor}
       >
-        <IconEl size={14} />
+        <IconEl size={15} />
       </Flex>
       <Box minW={0} flex="1">
-        <Text fontSize="xs" fontWeight="600" color="gray.500" textTransform="uppercase" letterSpacing="wide">
+        <Text
+          fontSize="10px"
+          fontWeight="700"
+          color={t.mutedColor}
+          textTransform="uppercase"
+          letterSpacing="0.06em"
+        >
           {label}
         </Text>
-        <Text fontSize="sm" fontWeight="500" color={useColorModeValue("gray.700", "gray.200")} wordBreak="break-word">
+        <Text
+          fontSize="sm"
+          fontWeight="600"
+          color={t.headingColor}
+          wordBreak="break-word"
+          mt={0.5}
+        >
           {value || "—"}
         </Text>
       </Box>
@@ -210,11 +162,8 @@ const CompanyAdminWorkspace = ({
 }) => {
   const router = useRouter();
   const toast = useToast();
-  const borderColor = useColorModeValue("gray.200", "whiteAlpha.150");
-  const mutedText = useColorModeValue("gray.500", "gray.400");
-  const cardBg = useColorModeValue("white", "#131A26");
-  const subtleBg = useColorModeValue("gray.50", "#0E1522");
-  const headingColor = useColorModeValue("gray.900", "white");
+  const t = useSuperadminV2Tokens();
+
   const dialogOptionBg = useColorModeValue("white", "gray.800");
   const dialogActiveDangerBg = useColorModeValue("red.50", "rgba(239, 68, 68, 0.14)");
   const dialogActiveSuccessBg = useColorModeValue("green.50", "rgba(34, 197, 94, 0.14)");
@@ -245,6 +194,7 @@ const CompanyAdminWorkspace = ({
   const [isEditCompanyOpen, setIsEditCompanyOpen] = useState(false);
   const [isDeleteCompanyOpen, setIsDeleteCompanyOpen] = useState(false);
   const [isStatusDialogOpen, setIsStatusDialogOpen] = useState(false);
+  const [isCompanyInfoOpen, setIsCompanyInfoOpen] = useState(false);
   const [setupNotice, setSetupNotice] = useState<any>(null);
   const [statusActionScope, setStatusActionScope] = useState<CompanyStatusScope>("company_admin");
   const cancelStatusRef = useRef<HTMLButtonElement | null>(null);
@@ -413,9 +363,7 @@ const CompanyAdminWorkspace = ({
     }
   };
 
-  const memberRoleOptions = [
-    { label: "Company Admin", value: "admin" },
-  ];
+  const memberRoleOptions = [{ label: "Company Admin", value: "admin" }];
 
   const updateRole = (nextRole: string) => {
     setDrawerState((prev: any) => ({
@@ -617,10 +565,10 @@ const CompanyAdminWorkspace = ({
 
   return (
     <Box w="full" minW={0}>
-      <Box maxW="1500px" mx="auto" w="full">
-        <VStack spacing={6} align="stretch">
+      <Box maxW="1520px" mx="auto" w="full">
+        <VStack spacing={{ base: 3, md: 3.5 }} align="stretch">
           {isCompanyInactive ? (
-            <Alert status="warning" borderRadius="2xl" alignItems="start">
+            <Alert status="warning" borderRadius="20px" alignItems="start" boxShadow={t.cardShadow}>
               <AlertIcon mt={1} />
               <Box>
                 <AlertTitle>Management is paused for this company</AlertTitle>
@@ -630,9 +578,9 @@ const CompanyAdminWorkspace = ({
           ) : null}
 
           {setupNotice?.setupUrl ? (
-            <Alert status="warning" borderRadius="2xl" alignItems="start">
+            <Alert status="warning" borderRadius="20px" alignItems="start" boxShadow={t.cardShadow}>
               <AlertIcon mt={1} />
-              <Box flex="1">
+              <Box flex="1" minW={0}>
                 <AlertTitle>Setup email was not sent</AlertTitle>
                 <AlertDescription>
                   <VStack align="stretch" spacing={3} mt={1}>
@@ -666,79 +614,82 @@ const CompanyAdminWorkspace = ({
             </Alert>
           ) : null}
 
-          {/* Header Section - Enhanced */}
-          <Box
-            bg={cardBg}
-            borderWidth="1px"
-            borderColor={borderColor}
-            borderRadius="2xl"
-            p={{ base: 4, md: 5 }}
-            boxShadow="sm"
-          >
-            <Flex
-              justify="space-between"
-              align={{ base: "flex-start", xl: "center" }}
-              direction={{ base: "column", xl: "row" }}
-              gap={4}
-            >
-              <HStack spacing={{ base: 3, md: 4 }} minW={0} w="full">
-                <IconButton
-                  aria-label="Go back"
-                  icon={<FiArrowLeft />}
-                  variant="ghost"
-                  size="sm"
-                  onClick={onBack}
+          {/* V2 Workspace Header */}
+          <V2PageHeader
+            eyebrow="Tenant Workspace"
+            titlePrefix={company?.company_name || "Company"}
+            titleHighlight=""
+            showBackButton
+            onBack={onBack}
+            avatarNode={
+              <PrivateAvatar
+                size="md"
+                name={company?.company_name}
+                src={company?.logo?.url}
+                bgGradient={`linear(135deg, ${t.accentHex}, #7C3AED)`}
+                color="white"
+                fontWeight="bold"
+                borderRadius="14px"
+                boxShadow="sm"
+              />
+            }
+            badges={
+              <>
+                <Badge
+                  colorScheme="blue"
+                  variant="subtle"
                   borderRadius="full"
-                  flexShrink={0}
-                />
-                <PrivateAvatar
-                  size="md"
-                  name={company?.company_name}
-                  src={company?.logo?.url}
-                  bgGradient="linear(to-br, blue.500, purple.600)"
-                  color="white"
-                  fontWeight="bold"
-                  flexShrink={0}
-                />
-                <Box minW={0} flex="1">
-                  <Heading as="h1" size={{ base: "md", md: "lg" }} fontWeight="800" color={headingColor} noOfLines={1}>
-                    {company?.company_name}
-                  </Heading>
-                  <HStack spacing={2} mt={1} flexWrap="wrap">
-                    <Badge colorScheme="blue" variant="subtle" borderRadius="full" px={2.5} py={0.5} textTransform="capitalize">
-                      {company?.companyType || "Company"}
-                    </Badge>
-                    <Badge
-                      colorScheme={company?.is_active ? "green" : "red"}
-                      variant="subtle"
-                      borderRadius="full"
-                      px={2.5}
-                      py={0.5}
-                    >
-                      {company?.is_active ? "Active" : "Inactive"}
-                    </Badge>
-                  </HStack>
-                </Box>
-              </HStack>
-
+                  px={2.5}
+                  py={0.5}
+                  fontSize="11px"
+                  fontWeight="700"
+                  textTransform="capitalize"
+                >
+                  {company?.companyType || "Company"}
+                </Badge>
+                <Badge
+                  colorScheme={company?.is_active ? "green" : "red"}
+                  variant="subtle"
+                  borderRadius="full"
+                  px={2.5}
+                  py={0.5}
+                  fontSize="11px"
+                  fontWeight="700"
+                >
+                  {company?.is_active ? "Active" : "Inactive"}
+                </Badge>
+                {company?.companyCode ? (
+                  <Badge
+                    variant="subtle"
+                    colorScheme="gray"
+                    borderRadius="full"
+                    px={2.5}
+                    py={0.5}
+                    fontSize="11px"
+                    fontFamily="mono"
+                  >
+                    #{company.companyCode}
+                  </Badge>
+                ) : null}
+              </>
+            }
+            actions={
               <Box
                 display={{ base: "grid", sm: "flex" }}
-                gridTemplateColumns={{
-                  base: "repeat(2, minmax(0, 1fr))",
-                  sm: "none",
-                }}
+                gridTemplateColumns={{ base: "repeat(2, minmax(0, 1fr))", sm: "none" }}
                 flexWrap={{ sm: "wrap" }}
-                gap={2.5}
+                gap={2}
                 w={{ base: "full", xl: "auto" }}
                 justifyContent={{ sm: "flex-start", xl: "flex-end" }}
                 alignItems="center"
-                flexShrink={0}
               >
                 <Button
                   variant="outline"
                   size="sm"
                   h="36px"
                   borderRadius="full"
+                  borderColor={t.borderColor}
+                  bg={t.surfaceBg}
                   w={{ base: "full", sm: "auto" }}
                   px={{ base: 3, sm: 4 }}
                   fontSize={{ base: "xs", sm: "sm" }}
@@ -780,8 +731,8 @@ const CompanyAdminWorkspace = ({
                 </Button>
                 <Button
                   colorScheme="blue"
-                  bgGradient="linear(to-r, blue.500, purple.600)"
-                  _hover={{ bgGradient: "linear(to-r, blue.600, purple.700)" }}
+                  bgGradient={`linear(to-r, ${t.accentHex}, #7C3AED)`}
+                  _hover={{ opacity: 0.94, transform: "translateY(-1px)" }}
                   size="sm"
                   h="36px"
                   borderRadius="full"
@@ -810,65 +761,101 @@ const CompanyAdminWorkspace = ({
                   </Box>
                 </Button>
               </Box>
-            </Flex>
-          </Box>
+            }
+          />
 
-          {/* Stats Row - Modern Cards */}
-          <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={5}>
-            <StatCard
+          {/* 4-Column KPI Row */}
+          <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={{ base: 3, md: 3.5 }}>
+            <V2StatCard
               label="Total Accounts"
               value={company?.userCount || 0}
+              detail={`${company?.activeUserCount || 0} active`}
               icon={FiUsers}
-              subtext={`${company?.activeUserCount || 0} active`}
+              accent="blue"
             />
-            <StatCard
+            <V2StatCard
               label="Departments"
               value={company?.departments?.length || 0}
+              detail="Configured units"
               icon={FiBriefcase}
+              accent="purple"
             />
-            <StatCard
+            <V2StatCard
               label="Reporting Model"
               value="Direct Manager"
+              detail="Hierarchy mode"
               icon={FiShield}
+              accent="teal"
             />
-            <StatCard
+            <V2StatCard
               label="Company Code"
               value={company?.companyCode || "—"}
+              detail="Tenant identifier"
               icon={FiCheckCircle}
+              accent="cyan"
             />
           </SimpleGrid>
 
-          {/* Tabs and Tables - Clean Design */}
+          {/* Tabs and Tables */}
           <Box>
             <Tabs
-              variant="enclosed-colored"
-              colorScheme="blue"
+              variant="unstyled"
               index={activeTab}
               onChange={(index) => setActiveTab(index)}
-              size="md"
             >
-              <TabList borderBottom="1px solid" borderColor={borderColor} mb={4} gap={1}>
-                {currentUser?.role !== "departmenthead" && (
+              <Box
+                bg={t.surfaceBg}
+                borderWidth="1px"
+                borderColor={t.borderColor}
+                borderRadius="2xl"
+                p={1.5}
+                mb={3}
+                w={{ base: "full", sm: "fit-content" }}
+                boxShadow={t.cardShadow}
+              >
+                <TabList display="flex" gap={1.5}>
+                  {currentUser?.role !== "departmenthead" && (
+                    <Tab
+                      flex={{ base: 1, sm: "0 0 auto" }}
+                      borderRadius="xl"
+                      px={4}
+                      py={2}
+                      fontSize="sm"
+                      fontWeight="600"
+                      color={t.mutedColor}
+                      whiteSpace="nowrap"
+                      _selected={{
+                        bg: t.pillBg,
+                        color: t.pillColor,
+                        fontWeight: "700",
+                      }}
+                    >
+                      Company Admins
+                    </Tab>
+                  )}
                   <Tab
-                    _selected={{ color: "blue.500", borderBottom: "2px solid", borderBottomColor: "blue.500", fontWeight: "600" }}
+                    flex={{ base: 1, sm: "0 0 auto" }}
+                    borderRadius="xl"
+                    px={4}
+                    py={2}
                     fontSize="sm"
-                    fontWeight="500"
+                    fontWeight="600"
+                    color={t.mutedColor}
+                    whiteSpace="nowrap"
+                    _selected={{
+                      bg: t.pillBg,
+                      color: t.pillColor,
+                      fontWeight: "700",
+                    }}
                   >
-                    Company Admins
+                    Employees
                   </Tab>
-                )}
-                <Tab
-                  _selected={{ color: "blue.500", borderBottom: "2px solid", borderBottomColor: "blue.500", fontWeight: "600" }}
-                  fontSize="sm"
-                  fontWeight="500"
-                >
-                  Employees
-                </Tab>
-              </TabList>
+                </TabList>
+              </Box>
 
               <TabPanels>
                 {currentUser?.role !== "departmenthead" && (
-                  <TabPanel px={0}>
+                  <TabPanel px={0} py={0}>
                     {activeTab === 0 && (
                       <Box>
                         <UserTable
@@ -895,7 +882,9 @@ const CompanyAdminWorkspace = ({
                                 code: entry.code || "",
                                 name: entry.name || "",
                                 username: entry.username || "",
-                                pic: entry.pic ? { ...entry.pic, file: null, isAdd: 0, isDeleted: 0, url: entry.pic.url || "" } : { file: null, isAdd: 0, isDeleted: 0, url: "" },
+                                pic: entry.pic
+                                  ? { ...entry.pic, file: null, isAdd: 0, isDeleted: 0, url: entry.pic.url || "" }
+                                  : { file: null, isAdd: 0, isDeleted: 0, url: "" },
                                 expectedPhotoUrl: entry.pic?.url || "",
                                 mobileNumber: entry.mobileNumber || "",
                                 department: entry.department || "",
@@ -919,7 +908,7 @@ const CompanyAdminWorkspace = ({
                     )}
                   </TabPanel>
                 )}
-                <TabPanel px={0}>
+                <TabPanel px={0} py={0}>
                   {isUsersTab && (
                     <UsersView scopedCompanyId={company._id} embedded />
                   )}
@@ -928,46 +917,112 @@ const CompanyAdminWorkspace = ({
             </Tabs>
           </Box>
 
-          {/* Company Details Section - Enhanced Grid */}
-          <Card bg={cardBg} border="1px solid" borderColor={borderColor} borderRadius="2xl" shadow="sm">
-            <CardHeader pb={0}>
-              <Heading size="sm" fontWeight="700">
-                Company Information
-              </Heading>
-            </CardHeader>
-            <CardBody>
-              <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={6}>
-                <InfoRow label="Company Email" value={company?.companyEmail || "—"} icon={FiMail} />
-                <InfoRow label="Phone" value={company?.mobileNo || company?.workNo || "—"} icon={FiBriefcase} />
-                <InfoRow label="Website" value={company?.webLink || "—"} icon={FiGlobe} />
-                <InfoRow label="Tenant Slug" value={company?.tenantSlug || "—"} icon={FiShield} />
-                <InfoRow
-                  label="Portal URL / Domain"
-                  value={company?.customDomain || company?.tenantUrl || "—"}
-                  icon={FiGlobe}
-                />
-                <InfoRow
-                  label="User Activity"
-                  value={`${company?.activeUserCount || 0} / ${company?.userCount || 0} active`}
-                  icon={FiUsers}
-                />
-              </SimpleGrid>
-            </CardBody>
-          </Card>
+          {/* Company Information Section (Collapsible) */}
+          <Box
+            bg={t.surfaceBg}
+            border="1px solid"
+            borderColor={t.borderColor}
+            borderRadius="18px"
+            boxShadow={t.cardShadow}
+            overflow="hidden"
+          >
+            <Flex
+              as="button"
+              type="button"
+              w="full"
+              px={{ base: 4, md: 5 }}
+              py={3.5}
+              align="center"
+              justify="space-between"
+              gap={3}
+              textAlign="left"
+              _hover={{ bg: t.hoverSurfaceBg }}
+              transition="background 0.15s ease"
+              onClick={() => setIsCompanyInfoOpen((prev) => !prev)}
+              aria-expanded={isCompanyInfoOpen}
+            >
+              <HStack spacing={3} minW={0} flex="1">
+                <Flex
+                  w="34px"
+                  h="34px"
+                  borderRadius="10px"
+                  bg={t.pillBg}
+                  color={t.pillColor}
+                  align="center"
+                  justify="center"
+                  flexShrink={0}
+                >
+                  <Icon as={FiInfo} boxSize="16px" />
+                </Flex>
+                <Box minW={0}>
+                  <Heading size="sm" fontWeight="800" color={t.headingColor}>
+                    Company Information
+                  </Heading>
+                  <Text fontSize="xs" color={t.mutedColor} mt={0.5} noOfLines={1}>
+                    {isCompanyInfoOpen
+                      ? "Registered domain, contact details, and tenant configuration"
+                      : `${company?.companyEmail || "No email"} · ${company?.tenantSlug || "No slug"} · ${company?.activeUserCount || 0}/${company?.userCount || 0} active`}
+                  </Text>
+                </Box>
+              </HStack>
+
+              <HStack spacing={2} flexShrink={0}>
+                <Text
+                  display={{ base: "none", sm: "block" }}
+                  fontSize="xs"
+                  fontWeight="700"
+                  color={t.pillColor}
+                >
+                  {isCompanyInfoOpen ? "Hide" : "Show"}
+                </Text>
+                <Flex
+                  w="28px"
+                  h="28px"
+                  borderRadius="full"
+                  bg={t.subtleSurfaceBg}
+                  borderWidth="1px"
+                  borderColor={t.borderColor}
+                  align="center"
+                  justify="center"
+                  color={t.mutedColor}
+                >
+                  <Icon as={isCompanyInfoOpen ? FiChevronUp : FiChevronDown} boxSize="15px" />
+                </Flex>
+              </HStack>
+            </Flex>
+
+            <Collapse in={isCompanyInfoOpen} animateOpacity>
+              <Box px={{ base: 4, md: 5 }} pb={{ base: 4, md: 5 }} pt={2} borderTopWidth="1px" borderColor={t.subtleBorderColor}>
+                <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={3.5}>
+                  <InfoRow label="Company Email" value={company?.companyEmail || "—"} icon={FiMail} />
+                  <InfoRow label="Phone" value={company?.mobileNo || company?.workNo || "—"} icon={FiBriefcase} />
+                  <InfoRow label="Website" value={company?.webLink || "—"} icon={FiGlobe} />
+                  <InfoRow label="Tenant Slug" value={company?.tenantSlug || "—"} icon={FiShield} />
+                  <InfoRow
+                    label="Portal URL / Domain"
+                    value={company?.customDomain || company?.tenantUrl || "—"}
+                    icon={FiGlobe}
+                  />
+                  <InfoRow
+                    label="User Activity"
+                    value={`${company?.activeUserCount || 0} / ${company?.userCount || 0} active`}
+                    icon={FiUsers}
+                  />
+                </SimpleGrid>
+              </Box>
+            </Collapse>
+          </Box>
         </VStack>
       </Box>
 
-      {/* Drawers and Modals - Unchanged to preserve logic */}
+      {/* Drawers and Modals */}
       <UserDrawer
         isOpen={
           drawerState.isOpen &&
           (drawerState.type === "admin-add" || drawerState.type === "admin-edit")
         }
         onClose={() => setDrawerState({ type: "admin-add", isOpen: false, data: null })}
-        userForm={
-          drawerState.data ||
-          createMemberForm(company._id, "admin")
-        }
+        userForm={drawerState.data || createMemberForm(company._id, "admin")}
         setUserForm={(updater: any) =>
           setDrawerState((prev: any) => ({
             ...prev,
@@ -981,8 +1036,8 @@ const CompanyAdminWorkspace = ({
         isSuperadmin={false}
         managedCompanies={[]}
         filteredCompanies={[company]}
-        borderColor={borderColor}
-        muted={mutedText}
+        borderColor={t.borderColor}
+        muted={t.mutedColor}
         currentCompanyName={company.company_name}
         currentCompanyDepartments={company.departments || []}
         managerCompanyId={company._id}
@@ -1002,7 +1057,6 @@ const CompanyAdminWorkspace = ({
         onConfirm={handleMemberDelete}
         title="Delete account?"
         description={`${drawerState?.data?.name || "This account"} will be removed from active management.`}
-        // note="This is a soft delete for audit purposes. The member record remains in the database, but it will no longer appear in the UI."
         confirmText="Delete Account"
         isLoading={loading && drawerState.type === "delete"}
         tone="danger"
@@ -1014,7 +1068,6 @@ const CompanyAdminWorkspace = ({
         onConfirm={handleCompanyDelete}
         title="Delete company?"
         description={`${company?.company_name || "This company"} will be removed from active management and hidden from the application.`}
-        // note="This is a soft delete for audit purposes. The company record remains in the database, but it will no longer be shown or fetched in the UI."
         confirmText="Delete Company"
         isLoading={loading && isDeleteCompanyOpen}
         tone="danger"
@@ -1044,8 +1097,8 @@ const CompanyAdminWorkspace = ({
               form="company-form"
               size="md"
               colorScheme="blue"
-              bgGradient="linear(to-r, blue.500, purple.600)"
-              _hover={{ bgGradient: "linear(to-r, blue.600, purple.700)" }}
+              bgGradient={`linear(to-r, ${t.accentHex}, #7C3AED)`}
+              _hover={{ opacity: 0.94 }}
               isLoading={loading}
               borderRadius="xl"
               fontWeight="700"
@@ -1068,257 +1121,228 @@ const CompanyAdminWorkspace = ({
       </DashboardDrawer>
 
       <AlertDialog
-  isOpen={isStatusDialogOpen}
-  leastDestructiveRef={cancelStatusRef}
-  onClose={closeStatusDialog}
-  isCentered
-  motionPreset="scale"
->
-  <AlertDialogOverlay bg="blackAlpha.600" backdropFilter="blur(6px)" />
+        isOpen={isStatusDialogOpen}
+        leastDestructiveRef={cancelStatusRef}
+        onClose={closeStatusDialog}
+        isCentered
+        motionPreset="scale"
+      >
+        <AlertDialogOverlay bg="blackAlpha.600" backdropFilter="blur(6px)" />
 
-  <AlertDialogContent
-    borderRadius="3xl"
-    overflow="hidden"
-    maxW="520px"
-    boxShadow="2xl"
-    borderWidth="1px"
-    borderColor={borderColor}
-  >
-    <Box
-      px={6}
-      py={5}
-      bg={company?.is_active ? dialogHeaderDangerBg : dialogHeaderSuccessBg}
-      borderBottomWidth="1px"
-      borderColor={borderColor}
-    >
-      <HStack spacing={4} align="center">
-        <Flex
-          w="46px"
-          h="46px"
-          rounded="2xl"
-          align="center"
-          justify="center"
-          bg={company?.is_active ? dialogIconDangerBg : dialogIconSuccessBg}
-          color={company?.is_active ? "red.500" : "green.500"}
+        <AlertDialogContent
+          borderRadius="3xl"
+          overflow="hidden"
+          maxW="520px"
+          mx={4}
+          boxShadow="2xl"
+          borderWidth="1px"
+          borderColor={t.borderColor}
         >
-          {company?.is_active ? (
-            <FiLock size={22} />
-          ) : (
-            <FiUnlock size={22} />
-          )}
-        </Flex>
-
-        <Box>
-          <AlertDialogHeader p={0} fontSize="xl" fontWeight="800" color={headingColor}>
-            {company?.is_active ? "Deactivate Access" : "Activate Access"}
-          </AlertDialogHeader>
-
-          <Text fontSize="sm" color={mutedText} mt={1}>
-            Choose what should be affected for{" "}
-            <Text as="span" fontWeight="700" color={headingColor}>
-              {company?.company_name}
-            </Text>
-          </Text>
-        </Box>
-      </HStack>
-    </Box>
-
-    <AlertDialogBody px={6} py={5} bg={cardBg}>
-      <RadioGroup
-        value={statusActionScope}
-        onChange={(value) => setStatusActionScope(value as CompanyStatusScope)}
-      >
-        <VStack align="stretch" spacing={3}>
           <Box
-            as="label"
-            cursor="pointer"
-            borderWidth="1px"
-            borderColor={
-              statusActionScope === "company_admin"
-                ? company?.is_active
-                  ? "red.300"
-                  : "green.300"
-                : borderColor
-            }
-            borderRadius="2xl"
-            p={4}
-            bg={
-              statusActionScope === "company_admin"
-                ? company?.is_active
-                  ? dialogActiveDangerBg
-                  : dialogActiveSuccessBg
-                : dialogOptionBg
-            }
-            boxShadow={
-              statusActionScope === "company_admin"
-                ? "0 10px 25px rgba(0,0,0,0.08)"
-                : "sm"
-            }
-            transition="all 0.2s ease"
-            _hover={{
-              transform: "translateY(-2px)",
-              boxShadow: "md",
-              borderColor: company?.is_active ? "red.300" : "green.300",
-            }}
+            px={6}
+            py={5}
+            bg={company?.is_active ? dialogHeaderDangerBg : dialogHeaderSuccessBg}
+            borderBottomWidth="1px"
+            borderColor={t.borderColor}
           >
             <HStack spacing={4} align="center">
               <Flex
-                w="42px"
-                h="42px"
-                rounded="xl"
+                w="46px"
+                h="46px"
+                rounded="2xl"
                 align="center"
                 justify="center"
-                bg={subtleBg}
+                bg={company?.is_active ? dialogIconDangerBg : dialogIconSuccessBg}
                 color={company?.is_active ? "red.500" : "green.500"}
-                boxShadow="sm"
+                flexShrink={0}
               >
-                <FiShield size={20} />
+                {company?.is_active ? <FiLock size={22} /> : <FiUnlock size={22} />}
               </Flex>
 
-              <Box flex="1">
-                <Text fontWeight="800" fontSize="md" color={headingColor}>
-                  {companyStatusActionLabel} Admin Access
-                </Text>
-                <Text fontSize="sm" color={mutedText} mt={1}>
-                  Only company admin activity will be updated.
+              <Box minW={0}>
+                <AlertDialogHeader p={0} fontSize="xl" fontWeight="800" color={t.headingColor}>
+                  {company?.is_active ? "Deactivate Access" : "Activate Access"}
+                </AlertDialogHeader>
+
+                <Text fontSize="sm" color={t.mutedColor} mt={1}>
+                  Choose what should be affected for{" "}
+                  <Text as="span" fontWeight="700" color={t.headingColor}>
+                    {company?.company_name}
+                  </Text>
                 </Text>
               </Box>
-
-              <Radio
-                value="company_admin"
-                colorScheme={company?.is_active ? "red" : "green"}
-              />
             </HStack>
           </Box>
 
-          <Box
-            as="label"
-            cursor="pointer"
-            borderWidth="1px"
-            borderColor={
-              statusActionScope === "all_users"
-                ? company?.is_active
-                  ? "red.300"
-                  : "green.300"
-                : borderColor
-            }
-            borderRadius="2xl"
-            p={4}
-            bg={
-              statusActionScope === "all_users"
-                ? company?.is_active
-                  ? dialogActiveDangerBg
-                  : dialogActiveSuccessBg
-                : dialogOptionBg
-            }
-            boxShadow={
-              statusActionScope === "all_users"
-                ? "0 10px 25px rgba(0,0,0,0.08)"
-                : "sm"
-            }
-            transition="all 0.2s ease"
-            _hover={{
-              transform: "translateY(-2px)",
-              boxShadow: "md",
-              borderColor: company?.is_active ? "red.300" : "green.300",
-            }}
+          <AlertDialogBody px={6} py={5} bg={t.surfaceBg}>
+            <RadioGroup
+              value={statusActionScope}
+              onChange={(value) => setStatusActionScope(value as CompanyStatusScope)}
+            >
+              <VStack align="stretch" spacing={3}>
+                <Box
+                  as="label"
+                  cursor="pointer"
+                  borderWidth="1px"
+                  borderColor={
+                    statusActionScope === "company_admin"
+                      ? company?.is_active
+                        ? "red.300"
+                        : "green.300"
+                      : t.borderColor
+                  }
+                  borderRadius="2xl"
+                  p={4}
+                  bg={
+                    statusActionScope === "company_admin"
+                      ? company?.is_active
+                        ? dialogActiveDangerBg
+                        : dialogActiveSuccessBg
+                      : dialogOptionBg
+                  }
+                  boxShadow={statusActionScope === "company_admin" ? "0 10px 25px rgba(0,0,0,0.08)" : "sm"}
+                  transition="all 0.2s ease"
+                  _hover={{
+                    transform: "translateY(-1px)",
+                    boxShadow: "md",
+                    borderColor: company?.is_active ? "red.300" : "green.300",
+                  }}
+                >
+                  <HStack spacing={4} align="center">
+                    <Flex
+                      w="42px"
+                      h="42px"
+                      rounded="xl"
+                      align="center"
+                      justify="center"
+                      bg={t.subtleSurfaceBg}
+                      color={company?.is_active ? "red.500" : "green.500"}
+                      flexShrink={0}
+                    >
+                      <FiShield size={20} />
+                    </Flex>
+
+                    <Box flex="1" minW={0}>
+                      <Text fontWeight="800" fontSize="md" color={t.headingColor}>
+                        {companyStatusActionLabel} Admin Access
+                      </Text>
+                      <Text fontSize="sm" color={t.mutedColor} mt={0.5}>
+                        Only company admin activity will be updated.
+                      </Text>
+                    </Box>
+
+                    <Radio value="company_admin" colorScheme={company?.is_active ? "red" : "green"} />
+                  </HStack>
+                </Box>
+
+                <Box
+                  as="label"
+                  cursor="pointer"
+                  borderWidth="1px"
+                  borderColor={
+                    statusActionScope === "all_users"
+                      ? company?.is_active
+                        ? "red.300"
+                        : "green.300"
+                      : t.borderColor
+                  }
+                  borderRadius="2xl"
+                  p={4}
+                  bg={
+                    statusActionScope === "all_users"
+                      ? company?.is_active
+                        ? dialogActiveDangerBg
+                        : dialogActiveSuccessBg
+                      : dialogOptionBg
+                  }
+                  boxShadow={statusActionScope === "all_users" ? "0 10px 25px rgba(0,0,0,0.08)" : "sm"}
+                  transition="all 0.2s ease"
+                  _hover={{
+                    transform: "translateY(-1px)",
+                    boxShadow: "md",
+                    borderColor: company?.is_active ? "red.300" : "green.300",
+                  }}
+                >
+                  <HStack spacing={4} align="center">
+                    <Flex
+                      w="42px"
+                      h="42px"
+                      rounded="xl"
+                      align="center"
+                      justify="center"
+                      bg={t.subtleSurfaceBg}
+                      color={company?.is_active ? "red.500" : "green.500"}
+                      flexShrink={0}
+                    >
+                      <FiUsers size={20} />
+                    </Flex>
+
+                    <Box flex="1" minW={0}>
+                      <Text fontWeight="800" fontSize="md" color={t.headingColor}>
+                        {companyStatusActionLabel} Everyone
+                      </Text>
+                      <Text fontSize="sm" color={t.mutedColor} mt={0.5}>
+                        Apply this action to all users in this company.
+                      </Text>
+                    </Box>
+
+                    <Radio value="all_users" colorScheme={company?.is_active ? "red" : "green"} />
+                  </HStack>
+                </Box>
+              </VStack>
+            </RadioGroup>
+
+            <Box
+              mt={5}
+              px={4}
+              py={3}
+              borderRadius="2xl"
+              bg={statusActionScope === "all_users" ? dialogWarningAlertBg : dialogWarningInfoBg}
+              borderWidth="1px"
+              borderColor={statusActionScope === "all_users" ? "orange.300" : "blue.300"}
+            >
+              <HStack spacing={3} align="start">
+                <Box color={statusActionScope === "all_users" ? "orange.500" : "blue.500"} mt="2px">
+                  {statusActionScope === "all_users" ? <FiAlertTriangle size={18} /> : <FiInfo size={18} />}
+                </Box>
+
+                <Text fontSize="sm" color={t.headingColor} fontWeight="500">
+                  {statusActionScope === "all_users"
+                    ? "This will affect admins, managers, and employees."
+                    : "Only company admin access will be changed."}
+                </Text>
+              </HStack>
+            </Box>
+          </AlertDialogBody>
+
+          <AlertDialogFooter
+            px={6}
+            py={4}
+            bg={dialogFooterBg}
+            borderTopWidth="1px"
+            borderColor={t.borderColor}
           >
-            <HStack spacing={4} align="center">
-              <Flex
-                w="42px"
-                h="42px"
-                rounded="xl"
-                align="center"
-                justify="center"
-                bg={subtleBg}
-                color={company?.is_active ? "red.500" : "green.500"}
-                boxShadow="sm"
-              >
-                <FiUsers size={20} />
-              </Flex>
+            <Button ref={cancelStatusRef} onClick={closeStatusDialog} variant="ghost" borderRadius="xl">
+              Cancel
+            </Button>
 
-              <Box flex="1">
-                <Text fontWeight="800" fontSize="md" color={headingColor}>
-                  {companyStatusActionLabel} Everyone
-                </Text>
-                <Text fontSize="sm" color={mutedText} mt={1}>
-                  Apply this action to all users in this company.
-                </Text>
-              </Box>
-
-              <Radio
-                value="all_users"
-                colorScheme={company?.is_active ? "red" : "green"}
-              />
-            </HStack>
-          </Box>
-        </VStack>
-      </RadioGroup>
-
-      <Box
-        mt={5}
-        px={4}
-        py={3}
-        borderRadius="2xl"
-        bg={statusActionScope === "all_users" ? dialogWarningAlertBg : dialogWarningInfoBg}
-        borderWidth="1px"
-        borderColor={statusActionScope === "all_users" ? "orange.300" : "blue.300"}
-      >
-        <HStack spacing={3} align="start">
-          <Box color={statusActionScope === "all_users" ? "orange.500" : "blue.500"} mt="2px">
-            {statusActionScope === "all_users" ? (
-              <FiAlertTriangle size={18} />
-            ) : (
-              <FiInfo size={18} />
-            )}
-          </Box>
-
-          <Text fontSize="sm" color={headingColor} fontWeight="500">
-            {statusActionScope === "all_users"
-              ? "This will affect admins, managers, and employees."
-              : "Only company admin access will be changed."}
-          </Text>
-        </HStack>
-      </Box>
-    </AlertDialogBody>
-
-    <AlertDialogFooter
-      px={6}
-      py={4}
-      bg={dialogFooterBg}
-      borderTopWidth="1px"
-      borderColor={borderColor}
-    >
-      <Button
-        ref={cancelStatusRef}
-        onClick={closeStatusDialog}
-        variant="ghost"
-        borderRadius="xl"
-      >
-        Cancel
-      </Button>
-
-      <Button
-        colorScheme={company?.is_active ? "red" : "green"}
-        ml={3}
-        borderRadius="xl"
-        leftIcon={company?.is_active ? <FiLock /> : <FiUnlock />}
-        onClick={handleCompanyStatusToggle}
-        isLoading={loading}
-        px={6}
-        boxShadow="md"
-        _hover={{
-          transform: "translateY(-1px)",
-          boxShadow: "lg",
-        }}
-        transition="all 0.2s ease"
-      >
-        {company?.is_active ? "Deactivate" : "Activate"}
-      </Button>
-    </AlertDialogFooter>
-  </AlertDialogContent>
-</AlertDialog>
-      
+            <Button
+              colorScheme={company?.is_active ? "red" : "green"}
+              ml={3}
+              borderRadius="xl"
+              leftIcon={company?.is_active ? <FiLock /> : <FiUnlock />}
+              onClick={handleCompanyStatusToggle}
+              isLoading={loading}
+              px={6}
+              boxShadow="md"
+              _hover={{ transform: "translateY(-1px)", boxShadow: "lg" }}
+              transition="all 0.2s ease"
+            >
+              {company?.is_active ? "Deactivate" : "Activate"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Box>
   );
 };

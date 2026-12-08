@@ -7,12 +7,17 @@ import HeaderCompanySelector from "./component/CompanySelector/HeaderCompanySele
 // import HeaderWorkflowSelector from "./component/WorkflowSelector/HeaderWorkflowSelector";
 import { observer } from "mobx-react-lite";
 import { headerHeight } from "../../../component/config/utils/variable";
+import stores from "../../../store/stores";
 
 
 const HeaderLayout = observer(() => {
   const { colorMode } = useColorMode();
   const theme = useTheme();
+  const {
+    auth: { user },
+  } = stores;
 
+  const isSuperadmin = String(user?.role || "").trim().toLowerCase() === "superadmin";
   const isDark = colorMode === "dark";
   const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
   const brandColor = brandScale[500] || "#2563EB";
@@ -25,17 +30,28 @@ const HeaderLayout = observer(() => {
       justifyContent="space-between"
       minH={headerHeight}
       h={headerHeight}
-      px={{ base: 3, md: 5, xl: 8 }}
+      px={{ base: 3, md: 5, xl: isSuperadmin ? 7 : 8 }}
       py={{ base: 2, md: 3 }}
-      gap={{ base: 3, md: 4 }}
-      bg={isDark
-        ? "#0F1722"
-        : "#ffffff"
+      gap={{ base: 2, sm: 3, md: 4 }}
+      bg={
+        isSuperadmin
+          ? isDark
+            ? "rgba(13, 19, 32, 0.86)"
+            : "rgba(255, 255, 255, 0.86)"
+          : isDark
+            ? "#0F1722"
+            : "#ffffff"
       }
-      borderBottom={isDark ? "1px solid rgba(255, 255, 255, 0.08)" : "1px solid rgba(226, 232, 240, 0.8)"}
-      boxShadow={isDark
-        ? "0 10px 40px -10px rgba(0,0,0,0.5)"
-        : "0 10px 40px -10px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.02)"
+      backdropFilter={isSuperadmin ? "blur(14px)" : undefined}
+      borderBottom={isDark ? "1px solid rgba(255, 255, 255, 0.08)" : "1px solid rgba(226, 232, 240, 0.85)"}
+      boxShadow={
+        isSuperadmin
+          ? isDark
+            ? "0 8px 32px -12px rgba(0, 0, 0, 0.55)"
+            : "0 4px 20px -10px rgba(15, 23, 42, 0.08)"
+          : isDark
+            ? "0 10px 40px -10px rgba(0,0,0,0.5)"
+            : "0 10px 40px -10px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.02)"
       }
       color={isDark ? "#e2e8f0" : "#1e2850"}
       transition="all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
@@ -48,9 +64,11 @@ const HeaderLayout = observer(() => {
         left: 0,
         right: 0,
         bottom: 0,
-        height: "2px",
-        background: `linear-gradient(90deg, ${brandColor}, ${accentColor})`,
-        opacity: isDark ? 0.75 : 0.65,
+        height: isSuperadmin ? "1.5px" : "2px",
+        background: isSuperadmin
+          ? `linear-gradient(90deg, ${brandColor}, #7C3AED, ${accentColor})`
+          : `linear-gradient(90deg, ${brandColor}, ${accentColor})`,
+        opacity: isDark ? 0.75 : isSuperadmin ? 0.5 : 0.65,
         pointerEvents: "none",
       }}
     >

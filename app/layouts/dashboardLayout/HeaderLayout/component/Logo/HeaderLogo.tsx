@@ -1,21 +1,39 @@
 "use client";
 
-import { Flex, IconButton, useColorModeValue } from "@chakra-ui/react";
+import { Box, Flex, IconButton, Text, useColorModeValue } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
+import { usePathname } from "next/navigation";
 import { BiLeftArrowAlt, BiRightArrowAlt } from "react-icons/bi";
 import stores from "../../../../../store/stores";
 import SearchBar from "../HeaderNavbar/SearchBar/SearchBar";
 
+const SUPERADMIN_ROUTE_LABELS: Record<string, string> = {
+  "/dashboard": "Platform Overview",
+  "/dashboard/companies": "Companies Directory",
+  "/dashboard/admins": "Companies Directory",
+  "/dashboard/permissions": "Permissions Matrix",
+  "/dashboard/notifications": "Notifications Studio",
+  "/dashboard/profile": "Theme Settings",
+  "/dashboard/user-profile": "Account Profile",
+};
+
 const HeaderLogo = observer(() => {
+  const pathname = usePathname();
   const toggleBg = useColorModeValue("gray.100", "whiteAlpha.100");
   const toggleColor = useColorModeValue("gray.700", "gray.100");
   const toggleBorder = useColorModeValue("gray.200", "whiteAlpha.200");
   const toggleHoverBg = useColorModeValue("blue.50", "whiteAlpha.200");
   const toggleHoverColor = useColorModeValue("blue.600", "blue.300");
+  const contextBg = useColorModeValue("slate.100", "whiteAlpha.100");
+  const contextColor = useColorModeValue("slate.700", "gray.200");
+  const contextBorder = useColorModeValue("gray.200", "whiteAlpha.150");
 
   const {
+    auth: { user },
     layout: { fullScreenMode, openDashSidebarFun, isCallapse },
   } = stores;
+  const isSuperadmin = String(user?.role || "").trim().toLowerCase() === "superadmin";
+  const routeLabel = pathname ? SUPERADMIN_ROUTE_LABELS[pathname] || "Super Admin" : "Super Admin";
 
   return (
     <Flex width="100%" minW={0} alignItems="center" gap={{ base: 2, md: 3 }}>
@@ -71,6 +89,25 @@ const HeaderLogo = observer(() => {
             display="none"
           />
         </Flex>
+      {isSuperadmin && (
+        <Box
+          display={{ base: "none", lg: "flex" }}
+          alignItems="center"
+          gap={2}
+          px={3.5}
+          py={1.5}
+          borderRadius="full"
+          bg={contextBg}
+          borderWidth="1px"
+          borderColor={contextBorder}
+          flexShrink={0}
+        >
+          <Box w="7px" h="7px" borderRadius="full" bg="blue.500" />
+          <Text fontSize="xs" fontWeight="700" color={contextColor} whiteSpace="nowrap">
+            {routeLabel}
+          </Text>
+        </Box>
+      )}
       <SearchBar />
     </Flex>
   );

@@ -8,6 +8,7 @@ import {
 } from "@/app/config/utils/permissions";
 import stores from "@/app/store/stores";
 import {
+  Badge,
   Box,
   Button,
   Divider,
@@ -18,6 +19,7 @@ import {
   HStack,
   Icon,
   Input,
+  Progress,
   SimpleGrid,
   Spinner,
   Stack,
@@ -49,6 +51,10 @@ import {
   FiUserCheck,
   FiUsers,
 } from "react-icons/fi";
+import {
+  V2PageHeader,
+  useSuperadminV2Tokens,
+} from "@/app/component/superadmin/SuperadminV2Primitives";
 
 function buildPermissionDraft(
   catalog: any[],
@@ -100,6 +106,8 @@ const PermissionsPage = observer(() => {
   const { auth, companyStore, userStore } = stores;
 
   const role = String(auth.role || auth.user?.role || "").toLowerCase();
+  const isSuperadmin = role === "superadmin";
+  const t = useSuperadminV2Tokens();
   const canManagePermissions =
     ["superadmin", "admin", "hradmin"].includes(role) &&
     hasPermission(auth.user, PERMISSION_KEYS.MANAGE_PERMISSIONS);
@@ -111,13 +119,15 @@ const PermissionsPage = observer(() => {
   const [selectedAssignmentUserId, setSelectedAssignmentUserId] = useState("");
   const [assignmentRole, setAssignmentRole] = useState("");
   const [assignmentSearch, setAssignmentSearch] = useState("");
+  const [permissionSearch, setPermissionSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("all");
   const [roleDraft, setRoleDraft] = useState<Record<string, boolean>>({});
   const [userDraft, setUserDraft] = useState<Record<string, boolean | undefined>>({});
 
-  const cardBgColor = useColorModeValue("white", "#131A26");
-  const softCardBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const borderColor = useColorModeValue("gray.200", "whiteAlpha.150");
-  const subtleBorderColor = useColorModeValue("gray.100", "whiteAlpha.100");
+  const cardBgColor = useColorModeValue(isSuperadmin ? "#FFFFFF" : "white", isSuperadmin ? "#111827" : "#131A26");
+  const softCardBg = useColorModeValue(isSuperadmin ? "#F8FAFC" : "gray.50", isSuperadmin ? "rgba(255,255,255,0.035)" : "whiteAlpha.50");
+  const borderColor = useColorModeValue(isSuperadmin ? "#E2E8F0" : "gray.200", isSuperadmin ? "rgba(255,255,255,0.09)" : "whiteAlpha.150");
+  const subtleBorderColor = useColorModeValue(isSuperadmin ? "#F1F5F9" : "gray.100", isSuperadmin ? "rgba(255,255,255,0.06)" : "whiteAlpha.100");
 
   const headerBgGradient = useColorModeValue(
     "linear(to-r, blue.50, purple.50)",
@@ -129,9 +139,9 @@ const PermissionsPage = observer(() => {
   const textSecondaryColor = useColorModeValue("gray.600", "gray.300");
   const textMutedColor = useColorModeValue("gray.500", "gray.400");
 
-  const tableHeaderBg = useColorModeValue("gray.50", "#0E1522");
-  const tableRowHoverBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const categoryHeaderBg = useColorModeValue("gray.50", "#0E1522");
+  const tableHeaderBg = useColorModeValue(isSuperadmin ? "#F8FAFC" : "gray.50", isSuperadmin ? "#0D1320" : "#0E1522");
+  const tableRowHoverBg = useColorModeValue(isSuperadmin ? "#F1F5F9" : "gray.50", isSuperadmin ? "rgba(255,255,255,0.05)" : "whiteAlpha.50");
+  const categoryHeaderBg = useColorModeValue(isSuperadmin ? "#F8FAFC" : "gray.50", isSuperadmin ? "#0D1320" : "#0E1522");
 
   const infoBoxBgGradient = useColorModeValue(
     "linear(to-r, orange.50, yellow.50)",
@@ -747,16 +757,357 @@ const PermissionsPage = observer(() => {
     </VStack>
   );
 
+  const renderSuperadminBentoPermissions = (
+    draft: Record<string, boolean>,
+    onToggle: (key: string, value: boolean) => void,
+    permissionGroups: Record<string, any[]> = groupedCatalog
+  ) => {
+    const categories = Object.entries(permissionGroups);
+    const needle = permissionSearch.trim().toLowerCase();
+    const activeCat =
+      selectedCategory !== "all" && permissionGroups[selectedCategory]
+        ? selectedCategory
+        : "all";
+
+    const visibleCategories = categories
+      .filter(([cat]) => activeCat === "all" || cat === activeCat)
+      .map(([cat, perms]) => {
+        const items = (perms as any[]).filter(
+          (p) =>
+            !needle ||
+            String(p.label || "").toLowerCase().includes(needle) ||
+            String(p.description || "").toLowerCase().includes(needle) ||
+            cat.toLowerCase().includes(needle)
+        );
+        return [cat, items] as [string, any[]];
+      })
+      .filter(([, items]) => items.length > 0);
+
+    const totalFilteredPerms = visibleCategories.reduce(
+      (sum, [, items]) => sum + items.length,
+      0
+    );
+
+    return (
+      <Flex
+        direction={{ base: "column", lg: "row" }}
+        gap={5}
+        align={{ base: "stretch", lg: "flex-start" }}
+        w="full"
+        minW={0}
+      >
+        {/* Left Sticky Category Navigator (Desktop) / Wrapped Pill Rail (Mobile & Tablet) */}
+        <Box
+          w={{ base: "full", lg: "250px" }}
+          flexShrink={0}
+          position={{ lg: "sticky" }}
+          top={{ lg: "88px" }}
+          bg={softCardBg}
+          borderWidth="1px"
+          borderColor={borderColor}
+          borderRadius="18px"
+          p={3}
+        >
+          <Text
+            fontSize="10px"
+            fontWeight="800"
+            color={textMutedColor}
+            textTransform="uppercase"
+            letterSpacing="0.08em"
+            px={2}
+            mb={2}
+          >
+            Modules ({categories.length})
+          </Text>
+
+          <Flex
+            direction={{ base: "row", lg: "column" }}
+            flexWrap={{ base: "wrap", lg: "nowrap" }}
+            gap={1.5}
+            maxH={{ lg: "62vh" }}
+            overflowY={{ lg: "auto" }}
+            className="customScrollBar"
+          >
+            <Flex
+              as="button"
+              type="button"
+              onClick={() => setSelectedCategory("all")}
+              align="center"
+              justify="space-between"
+              gap={2}
+              px={3}
+              py={2}
+              borderRadius="xl"
+              fontSize="xs"
+              fontWeight={activeCat === "all" ? "800" : "600"}
+              bg={activeCat === "all" ? t.pillBg : "transparent"}
+              color={activeCat === "all" ? t.pillColor : textSecondaryColor}
+              _hover={{ bg: activeCat === "all" ? t.pillBg : tableRowHoverBg }}
+              transition="all 0.15s ease"
+              flex={{ base: "0 0 auto", lg: "none" }}
+              w={{ lg: "full" }}
+            >
+              <Text noOfLines={1}>All Modules</Text>
+              <Badge
+                colorScheme={activeCat === "all" ? "blue" : "gray"}
+                variant="subtle"
+                borderRadius="full"
+                fontSize="10px"
+                px={2}
+              >
+                {categories.reduce((s, [, p]) => s + p.length, 0)}
+              </Badge>
+            </Flex>
+
+            {categories.map(([cat, perms]) => {
+              const items = perms as any[];
+              const enabledInCat = items.filter((p) => Boolean(draft?.[p.key])).length;
+              const isSel = activeCat === cat;
+              return (
+                <Flex
+                  key={cat}
+                  as="button"
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  align="center"
+                  justify="space-between"
+                  gap={2}
+                  px={3}
+                  py={2}
+                  borderRadius="xl"
+                  fontSize="xs"
+                  fontWeight={isSel ? "800" : "600"}
+                  bg={isSel ? t.pillBg : "transparent"}
+                  color={isSel ? t.pillColor : textSecondaryColor}
+                  _hover={{ bg: isSel ? t.pillBg : tableRowHoverBg }}
+                  transition="all 0.15s ease"
+                  flex={{ base: "0 0 auto", lg: "none" }}
+                  w={{ lg: "full" }}
+                >
+                  <Text noOfLines={1} textAlign="left">
+                    {cat}
+                  </Text>
+                  <Badge
+                    colorScheme={enabledInCat === items.length ? "green" : enabledInCat > 0 ? "blue" : "gray"}
+                    variant="subtle"
+                    borderRadius="full"
+                    fontSize="10px"
+                    px={2}
+                    flexShrink={0}
+                  >
+                    {enabledInCat}/{items.length}
+                  </Badge>
+                </Flex>
+              );
+            })}
+          </Flex>
+        </Box>
+
+        {/* Right Full-Width Module Cards with Uniform 2-Column Inner Toggle Grid */}
+        <VStack spacing={4} align="stretch" flex="1" minW={0}>
+          <Flex
+            gap={3}
+            align={{ base: "stretch", sm: "center" }}
+            justify="space-between"
+            direction={{ base: "column", sm: "row" }}
+          >
+            <Box position="relative" flex="1" maxW={{ sm: "420px" }}>
+              <Input
+                value={permissionSearch}
+                onChange={(e) => setPermissionSearch(e.target.value)}
+                placeholder="Search permissions by name or description..."
+                bg={selectBgColor}
+                borderColor={selectBorderColor}
+                borderRadius="full"
+                h="40px"
+                pl={10}
+                fontSize="sm"
+              />
+              <Icon
+                as={FiSearch}
+                position="absolute"
+                left={3.5}
+                top="50%"
+                transform="translateY(-50%)"
+                color={textMutedColor}
+                pointerEvents="none"
+              />
+            </Box>
+            <Text fontSize="xs" fontWeight="700" color={textMutedColor}>
+              Showing {totalFilteredPerms} permission{totalFilteredPerms === 1 ? "" : "s"} in {visibleCategories.length} module{visibleCategories.length === 1 ? "" : "s"}
+            </Text>
+          </Flex>
+
+          {visibleCategories.length === 0 ? (
+            <Box
+              p={8}
+              borderRadius="18px"
+              borderWidth="1px"
+              borderStyle="dashed"
+              borderColor={borderColor}
+              bg={softCardBg}
+              textAlign="center"
+            >
+              <Text fontSize="sm" fontWeight="700" color={textSecondaryColor}>
+                No permissions match &ldquo;{permissionSearch}&rdquo;
+              </Text>
+              <Button
+                mt={3}
+                size="xs"
+                variant="outline"
+                borderRadius="full"
+                onClick={() => {
+                  setPermissionSearch("");
+                  setSelectedCategory("all");
+                }}
+              >
+                Reset Filter
+              </Button>
+            </Box>
+          ) : (
+            visibleCategories.map(([category, permissionItems]) => {
+              const { Icon: CategoryIcon, gradient } = getCategoryStyle(category);
+              const enabledInCat = permissionItems.filter((p) => Boolean(draft?.[p.key])).length;
+
+              return (
+                <Box
+                  key={category}
+                  bg={cardBgColor}
+                  borderWidth="1px"
+                  borderColor={borderColor}
+                  borderRadius="20px"
+                  overflow="hidden"
+                  boxShadow={t.cardShadow}
+                  w="full"
+                >
+                  <Flex
+                    px={{ base: 4, md: 5 }}
+                    py={3.5}
+                    bg={softCardBg}
+                    borderBottomWidth="1px"
+                    borderBottomColor={subtleBorderColor}
+                    align="center"
+                    justify="space-between"
+                    gap={3}
+                    flexWrap="wrap"
+                  >
+                    <HStack spacing={3} minW={0}>
+                      <Flex
+                        h="9"
+                        w="9"
+                        flexShrink={0}
+                        alignItems="center"
+                        justifyContent="center"
+                        rounded="xl"
+                        bgGradient={gradient}
+                        color="white"
+                        boxShadow="sm"
+                      >
+                        <Icon as={CategoryIcon} boxSize={4} />
+                      </Flex>
+                      <Box minW={0}>
+                        <Text fontWeight="800" fontSize="sm" color={textColor} noOfLines={1}>
+                          {category}
+                        </Text>
+                        <Text fontSize="11px" color={textMutedColor} fontWeight="600">
+                          {enabledInCat} of {permissionItems.length} enabled
+                        </Text>
+                      </Box>
+                    </HStack>
+
+                    <Badge
+                      colorScheme={enabledInCat === permissionItems.length ? "green" : enabledInCat > 0 ? "blue" : "gray"}
+                      variant="subtle"
+                      borderRadius="full"
+                      px={3}
+                      py={1}
+                      fontSize="11px"
+                      fontWeight="800"
+                      flexShrink={0}
+                    >
+                      {enabledInCat} / {permissionItems.length} Enabled
+                    </Badge>
+                  </Flex>
+
+                  <SimpleGrid
+                    columns={{ base: 1, xl: 2 }}
+                    spacing={3}
+                    p={{ base: 3.5, md: 4 }}
+                  >
+                    {permissionItems.map((permission: any) => {
+                      const isChecked = Boolean(draft?.[permission.key]);
+                      return (
+                        <Flex
+                          key={permission.key}
+                          p={3.5}
+                          borderRadius="14px"
+                          bg={softCardBg}
+                          borderWidth="1px"
+                          borderColor={isChecked ? subtleBorderColor : subtleBorderColor}
+                          align="center"
+                          justify="space-between"
+                          gap={3}
+                          _hover={{ bg: tableRowHoverBg, borderColor: borderColor }}
+                          transition="all 0.15s ease"
+                          h="full"
+                        >
+                          <Box flex="1" minW={0}>
+                            <Text fontSize="sm" fontWeight="700" color={textColor} lineHeight="1.3">
+                              {permission.label}
+                            </Text>
+                            {permission.description ? (
+                              <Text mt={1} fontSize="xs" color={textSecondaryColor} lineHeight="1.4">
+                                {permission.description}
+                              </Text>
+                            ) : null}
+                          </Box>
+                          <HStack spacing={2.5} flexShrink={0}>
+                            <Badge
+                              display={{ base: "none", sm: "inline-flex" }}
+                              colorScheme={isChecked ? "green" : "gray"}
+                              variant="subtle"
+                              borderRadius="full"
+                              px={2.5}
+                              py={0.5}
+                              fontSize="10px"
+                              fontWeight="700"
+                            >
+                              {isChecked ? "Allowed" : "Off"}
+                            </Badge>
+                            <CustomSwitch
+                              compact
+                              checked={isChecked}
+                              onChange={(value) => onToggle(permission.key, value)}
+                              gradient={gradient}
+                              ariaLabel={`Toggle ${permission.label}`}
+                            />
+                          </HStack>
+                        </Flex>
+                      );
+                    })}
+                  </SimpleGrid>
+                </Box>
+              );
+            })
+          )}
+        </VStack>
+      </Flex>
+    );
+  };
+
   const renderPermissions = (
     draft: Record<string, boolean>,
     onToggle: (key: string, value: boolean) => void,
     permissionGroups: Record<string, any[]> = groupedCatalog
-  ) => (
-    <>
-      {renderMobilePermissionCards(draft, onToggle, permissionGroups)}
-      {renderDesktopPermissionTable(draft, onToggle, permissionGroups)}
-    </>
-  );
+  ) =>
+    isSuperadmin ? (
+      renderSuperadminBentoPermissions(draft, onToggle, permissionGroups)
+    ) : (
+      <>
+        {renderMobilePermissionCards(draft, onToggle, permissionGroups)}
+        {renderDesktopPermissionTable(draft, onToggle, permissionGroups)}
+      </>
+    );
 
   const getUserOverrideState = (permissionKey: string) => {
     const explicitValue = userDraft[permissionKey];
@@ -877,9 +1228,37 @@ const PermissionsPage = observer(() => {
       description="You do not have permission to manage access roles or user permission overrides."
       fallbackHref="/dashboard/profile"
     >
-      <Box w="full" maxW="1500px" mx="auto">
+      <Box w="full" maxW={isSuperadmin ? "1520px" : "1500px"} mx="auto" minW={0}>
         <Box>
-          <Stack spacing={{ base: 4, md: 6 }}>
+          <Stack spacing={{ base: 3, md: 3.5 }}>
+            {isSuperadmin ? (
+              <V2PageHeader
+                eyebrow="Access Control"
+                titlePrefix="Permissions"
+                titleHighlight="Matrix"
+                subtitle="Manage company-wide role defaults, operational access roles, and user permission overrides."
+                icon={FiShield}
+                actions={
+                  <HStack
+                    spacing={2}
+                    rounded="full"
+                    bg={softCardBg}
+                    borderWidth="1px"
+                    borderColor={borderColor}
+                    px={3.5}
+                    py={1.5}
+                    fontSize="xs"
+                    fontWeight="800"
+                    color="teal.500"
+                    whiteSpace="nowrap"
+                    flexShrink={0}
+                  >
+                    <Box h="2" w="2" rounded="full" bg="teal.400" />
+                    <Text>LIVE SYNC</Text>
+                  </HStack>
+                }
+              />
+            ) : (
             <Box
               rounded="2xl"
               bg={cardBgColor}
@@ -948,14 +1327,17 @@ const PermissionsPage = observer(() => {
                 </HStack>
               </Flex>
             </Box>
+            )}
 
             <Tabs isLazy variant="unstyled" colorScheme="blue">
               <Box
-                bg={softCardBg}
+                bg={isSuperadmin ? cardBgColor : softCardBg}
                 borderWidth="1px"
                 borderColor={borderColor}
                 borderRadius="2xl"
                 p={1.5}
+                boxShadow={isSuperadmin ? t.cardShadow : undefined}
+                w={{ base: "full", md: isSuperadmin ? "fit-content" : "full" }}
               >
                 <TabList
                   display="flex"
@@ -975,10 +1357,10 @@ const PermissionsPage = observer(() => {
                       color={textSecondaryColor}
                       transition="all 0.2s"
                       _selected={{
-                        bg: cardBgColor,
-                        color: "blue.500",
+                        bg: isSuperadmin ? t.pillBg : cardBgColor,
+                        color: isSuperadmin ? t.pillColor : "blue.500",
                         fontWeight: "700",
-                        boxShadow: "sm",
+                        boxShadow: isSuperadmin ? "none" : "sm",
                       }}
                     >
                       Role permissions
@@ -995,10 +1377,10 @@ const PermissionsPage = observer(() => {
                     color={textSecondaryColor}
                     transition="all 0.2s"
                     _selected={{
-                      bg: cardBgColor,
-                      color: "blue.500",
+                      bg: isSuperadmin ? t.pillBg : cardBgColor,
+                      color: isSuperadmin ? t.pillColor : "blue.500",
                       fontWeight: "700",
-                      boxShadow: "sm",
+                      boxShadow: isSuperadmin ? "none" : "sm",
                     }}
                   >
                     Role assignment
@@ -1014,28 +1396,28 @@ const PermissionsPage = observer(() => {
                     color={textSecondaryColor}
                     transition="all 0.2s"
                     _selected={{
-                      bg: cardBgColor,
-                      color: "blue.500",
+                      bg: isSuperadmin ? t.pillBg : cardBgColor,
+                      color: isSuperadmin ? t.pillColor : "blue.500",
                       fontWeight: "700",
-                      boxShadow: "sm",
+                      boxShadow: isSuperadmin ? "none" : "sm",
                     }}
                   >
                     User overrides
                   </Tab>
                 </TabList>
               </Box>
-              <TabPanels mt={4}>
+              <TabPanels mt={3}>
                 {canEditRoleDefaults ? (
-                  <TabPanel px={0} pb={0}>
+                  <TabPanel px={0} pt={0} pb={0}>
             <Box
-              borderRadius="2xl"
+              borderRadius="20px"
               bg={cardBgColor}
               borderWidth="1px"
               borderColor={borderColor}
-              p={{ base: 4, md: 6 }}
-              shadow="sm"
+              p={{ base: 4, md: 5 }}
+              boxShadow={isSuperadmin ? t.cardShadow : "sm"}
             >
-              <Stack spacing={{ base: 4, md: 6 }}>
+              <Stack spacing={{ base: 3.5, md: 4 }}>
                 <HStack align="center" justify="space-between" spacing={3} flexWrap="wrap">
                   <HStack spacing={3}>
                     <Heading size={{ base: "sm", md: "md" }} color={textColor}>
@@ -1058,7 +1440,7 @@ const PermissionsPage = observer(() => {
                   </Text>
                 </HStack>
 
-                <SimpleGrid columns={{ base: 1, md: 2 }} spacing={{ base: 3, md: 5 }}>
+                <SimpleGrid columns={{ base: 1, md: 2 }} spacing={{ base: 3, md: 5 }} alignItems="end">
                   <FormControl>
                     <FormLabel
                       fontSize={{ base: "xs", md: "sm" }}
@@ -1087,6 +1469,39 @@ const PermissionsPage = observer(() => {
                       ))}
                     </AppSelect>
                   </FormControl>
+
+                  {isSuperadmin ? (
+                    <Box
+                      p={3}
+                      borderRadius="xl"
+                      bg={softCardBg}
+                      borderWidth="1px"
+                      borderColor={subtleBorderColor}
+                    >
+                      <Flex justify="space-between" align="center" mb={1.5}>
+                        <Text fontSize="xs" fontWeight="700" color={textSecondaryColor}>
+                          Role Permission Coverage
+                        </Text>
+                        <Text fontSize="xs" fontWeight="800" color={textColor}>
+                          {(() => {
+                            const total = Object.values(roleGroupedCatalog).reduce((s, list) => s + list.length, 0);
+                            const enabled = Object.values(roleDraft).filter(Boolean).length;
+                            return total > 0 ? `${Math.round((enabled / total) * 100)}%` : "0%";
+                          })()}
+                        </Text>
+                      </Flex>
+                      <Progress
+                        size="xs"
+                        colorScheme="blue"
+                        borderRadius="full"
+                        value={(() => {
+                          const total = Object.values(roleGroupedCatalog).reduce((s, list) => s + list.length, 0);
+                          const enabled = Object.values(roleDraft).filter(Boolean).length;
+                          return total > 0 ? Math.round((enabled / total) * 100) : 0;
+                        })()}
+                      />
+                    </Box>
+                  ) : null}
                 </SimpleGrid>
 
                 {userStore.permissionLoading ? (
@@ -1106,13 +1521,14 @@ const PermissionsPage = observer(() => {
                   position="sticky"
                   bottom={3}
                   zIndex={10}
-                  bg={cardBgColor}
+                  bg={isSuperadmin ? t.headerGlassBg : cardBgColor}
+                  backdropFilter={isSuperadmin ? "blur(12px)" : undefined}
                   borderWidth="1px"
                   borderColor={borderColor}
-                  borderRadius="xl"
+                  borderRadius="16px"
                   px={4}
                   py={3}
-                  boxShadow="md"
+                  boxShadow={isSuperadmin ? t.hoverShadow : "md"}
                 >
                   <Flex justify="space-between" align="center" gap={3} flexWrap="wrap">
                     <Text fontSize="xs" color={textSecondaryColor} fontWeight="600">
@@ -1140,16 +1556,16 @@ const PermissionsPage = observer(() => {
                   </TabPanel>
                 ) : null}
 
-                <TabPanel px={0} pb={0}>
+                <TabPanel px={0} pt={0} pb={0}>
                   <Box
-                    borderRadius={{ base: "2xl", md: "3xl" }}
+                    borderRadius={{ base: "2xl", md: "20px" }}
                     bg={cardBgColor}
                     borderWidth="1px"
                     borderColor={borderColor}
-                    p={{ base: 4, md: 6 }}
-                    shadow="sm"
+                    p={{ base: 4, md: 5 }}
+                    boxShadow={isSuperadmin ? t.cardShadow : "sm"}
                   >
-                    <Stack spacing={{ base: 4, md: 6 }}>
+                    <Stack spacing={{ base: 3.5, md: 4 }}>
                       <HStack justify="space-between" align="start" spacing={3}>
                         <Box>
                           <HStack spacing={2}>
@@ -1301,17 +1717,17 @@ const PermissionsPage = observer(() => {
                   </Box>
                 </TabPanel>
 
-                <TabPanel px={0} pb={0}>
+                <TabPanel px={0} pt={0} pb={0}>
 
             <Box
-              borderRadius={{ base: "2xl", md: "3xl" }}
+              borderRadius={{ base: "2xl", md: "20px" }}
               bg={cardBgColor}
               borderWidth="1px"
               borderColor={borderColor}
-              p={{ base: 4, md: 7 }}
-              shadow="sm"
+              p={{ base: 4, md: 5 }}
+              boxShadow={isSuperadmin ? t.cardShadow : "sm"}
             >
-              <Stack spacing={{ base: 4, md: 7 }}>
+              <Stack spacing={{ base: 3.5, md: 4 }}>
                 <HStack align="center" justify="space-between" spacing={3}>
                   <HStack spacing={{ base: 2, md: 3 }}>
                     <Icon as={FiUsers} display={{ base: "none", md: "block" }} boxSize={6} color="teal.500" />

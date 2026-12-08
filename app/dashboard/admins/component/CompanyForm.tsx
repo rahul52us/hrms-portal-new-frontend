@@ -34,25 +34,25 @@ import { SITE_URL } from "../../../config/utils/variables";
 import { DEFAULT_LEARNER_PRIMARY_COLOR, normalizeHexColor } from "../../../theme/theme";
 
 const SectionCard = ({ title, icon, children }: any) => {
-  const cardBg = useColorModeValue("gray.50", "gray.900");
-  const cardBorder = useColorModeValue("gray.200", "gray.700");
+  const cardBg = useColorModeValue("#F8FAFC", "rgba(255, 255, 255, 0.03)");
+  const cardBorder = useColorModeValue("#E2E8F0", "rgba(255, 255, 255, 0.09)");
   const iconBg = useColorModeValue("blue.50", "whiteAlpha.100");
   const iconColor = useColorModeValue("blue.600", "blue.300");
-  const titleColor = useColorModeValue("gray.700", "gray.200");
+  const titleColor = useColorModeValue("#0F172A", "#F8FAFC");
 
   return (
     <Box
       p={{ base: 4, md: 5 }}
-      borderRadius="2xl"
+      borderRadius="20px"
       bg={cardBg}
       borderWidth="1px"
       borderColor={cardBorder}
     >
       <Flex align="center" mb={4} gap={2.5}>
-        <Flex w="28px" h="28px" borderRadius="lg" bg={iconBg} color={iconColor} align="center" justify="center" flexShrink={0}>
+        <Flex w="32px" h="32px" borderRadius="10px" bg={iconBg} color={iconColor} align="center" justify="center" flexShrink={0}>
           <Icon as={icon} boxSize={4} />
         </Flex>
-        <Text fontSize="xs" fontWeight="800" color={titleColor} textTransform="uppercase" letterSpacing="wider">
+        <Text fontSize="xs" fontWeight="800" color={titleColor} textTransform="uppercase" letterSpacing="0.08em">
           {title}
         </Text>
       </Flex>

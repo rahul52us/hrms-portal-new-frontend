@@ -17,7 +17,7 @@ const NotificationsPage = observer(() => {
       description="Only Super Admins can send company email notifications."
       fallbackHref="/dashboard"
     >
-      <Box w="full" maxW="1500px" mx="auto" minW={0}>
+      <Box w="full" maxW="1520px" mx="auto" minW={0}>
         <NotificationWorkspace currentUser={auth.user} />
       </Box>
     </PermissionGate>
