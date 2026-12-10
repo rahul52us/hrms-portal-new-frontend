@@ -37,12 +37,12 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
   const isSuperadmin = String(user?.role || '').trim().toLowerCase() === 'superadmin';
   const customDarkBg = themeConfig.colors?.custom?.dark?.primary;
   const pageBgColor = useColorModeValue(
-    isSuperadmin ? "#F1F5F9" : "#F8FAFC",
-    customDarkBg && customDarkBg !== "#1A202C" ? customDarkBg : isSuperadmin ? "#060A14" : "#0B111C"
+    "#F1F5F9",
+    customDarkBg && customDarkBg !== "#1A202C" ? customDarkBg : "#060A14"
   );
   const headerSurfaceBg = useColorModeValue(
-    isSuperadmin ? "rgba(255, 255, 255, 0.88)" : "#ffffff",
-    isSuperadmin ? "rgba(10, 15, 28, 0.88)" : "#0F1722"
+    "rgba(255, 255, 255, 0.88)",
+    "rgba(10, 15, 28, 0.88)"
   );
 
   const handleSidebarItemClick = (item: any) => {
@@ -98,7 +98,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
             $sidebarOffset={sidebarOffset}
             $backgroundColor={brandScale[500] || themeConfig.colors.custom.light.primary}
             $headerBg={headerSurfaceBg}
-            $glass={isSuperadmin}
+            $glass={true}
           >
             <HeaderLayout />
           </HeaderContainer>
@@ -186,7 +186,7 @@ const HeaderContainer = styled.div<{
 `;
 
 const ContentContainer = styled.div<{ $isSuperadmin?: boolean }>`
-  padding: ${({ $isSuperadmin }) => ($isSuperadmin ? '10px 12px' : '12px')};
+  padding: 10px 12px;
   padding-bottom: max(env(safe-area-inset-bottom, 0px), 20px);
   width: 100%;
   max-width: 100%;
@@ -198,11 +198,11 @@ const ContentContainer = styled.div<{ $isSuperadmin?: boolean }>`
   box-sizing: border-box;
 
   @media (min-width: 768px) {
-    padding: ${({ $isSuperadmin }) => ($isSuperadmin ? '14px 16px' : '12px 14px')};
+    padding: 14px 16px;
   }
 
   @media (min-width: 1280px) {
-    padding: ${({ $isSuperadmin }) => ($isSuperadmin ? '14px 18px' : '16px 20px')};
+    padding: 14px 18px;
     padding-bottom: 24px;
   }
 `;

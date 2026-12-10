@@ -31,6 +31,7 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import stores from "../../../store/stores";
 import { getApiErrorMessage } from "../../../config/utils/apiError";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type Props = {
   isOpen: boolean;
@@ -180,16 +181,13 @@ const ProfileDetailsDrawer = observer(({ isOpen, onClose, user, onRefresh }: Pro
   };
 
   const isMobile = useBreakpointValue({ base: true, md: false });
+  const t = useWorkspaceV2Tokens();
   const skeletonStartColor = useColorModeValue("gray.100", "whiteAlpha.100");
   const skeletonEndColor = useColorModeValue("gray.300", "whiteAlpha.300");
-  const dividerColor = useColorModeValue("gray.200", "whiteAlpha.100");
-  const cardBgColor = useColorModeValue("white", "whiteAlpha.50");
-  const tabsBorderColor = useColorModeValue("gray.200", "gray.700");
-  const tabColorActive = useColorModeValue("blue.600", "blue.300");
-  const tabBgActive = useColorModeValue("blue.50", "rgba(66, 153, 225, 0.15)");
-  const tabColorHover = useColorModeValue("blue.500", "blue.400");
-  const tabBgHover = useColorModeValue("gray.50", "whiteAlpha.50");
-  const tabColorNormal = useColorModeValue("gray.500", "gray.400");
+  const dividerColor = t.subtleBorderColor;
+  const cardBgColor = t.surfaceBg;
+  const tabsBorderColor = t.borderColor;
+  const tabColorNormal = t.mutedColor;
 
   return (
     <DashboardDrawer
@@ -266,42 +264,48 @@ const ProfileDetailsDrawer = observer(({ isOpen, onClose, user, onRefresh }: Pro
           </VStack>
         ) : (
           <Tabs variant="unstyled" isLazy>
-            <Box mb={8} overflowX="auto" css={{ "&::-webkit-scrollbar": { display: "none" } }}>
+            <Box
+              mb={4}
+              bg={t.subtleSurfaceBg}
+              borderWidth="1px"
+              borderColor={tabsBorderColor}
+              borderRadius="16px"
+              p={1}
+              overflowX="auto"
+              css={{ "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}
+            >
               <TabList
                 display="flex"
-                w="full"
-                borderBottom="1px solid"
-                borderColor={tabsBorderColor}
-                gap={2}
+                w={{ base: "max-content", sm: "full" }}
+                gap={1}
               >
                 {[
-                  { name: "Personal", icon: <FiUser size={18} /> },
-                  { name: "Family", icon: <FiUsers size={18} /> },
-                  { name: "Skills", icon: <FiStar size={18} /> },
-                  { name: "Statutory", icon: <FiShield size={18} /> },
-                  { name: "Documents", icon: <FiFolder size={18} /> }
+                  { name: "Personal", icon: <FiUser size={16} /> },
+                  { name: "Family", icon: <FiUsers size={16} /> },
+                  { name: "Skills", icon: <FiStar size={16} /> },
+                  { name: "Statutory", icon: <FiShield size={16} /> },
+                  { name: "Documents", icon: <FiFolder size={16} /> }
                 ].map((tab) => (
                   <Tab
                     key={tab.name}
+                    flex={{ base: "0 0 auto", sm: "1" }}
                     _selected={{
-                      color: tabColorActive,
-                      borderColor: tabColorActive,
-                      bg: tabBgActive,
-                      fontWeight: "600",
+                      color: t.pillColor,
+                      bg: t.pillBg,
+                      fontWeight: "700",
                     }}
                     _hover={{
-                      color: tabColorHover,
-                      bg: tabBgHover,
+                      color: t.headingColor,
+                      bg: t.hoverSurfaceBg,
                     }}
                     color={tabColorNormal}
-                    fontSize="sm"
-                    fontWeight="500"
-                    px={5}
-                    py={3}
-                    borderBottom="3px solid transparent"
-                    borderTopRadius="md"
+                    fontSize="xs"
+                    fontWeight="600"
+                    px={3.5}
+                    py={2}
+                    borderRadius="xl"
+                    whiteSpace="nowrap"
                     transition="all 0.2s"
-                    mb="-1px"
                   >
                     <HStack spacing={2}>
                       {tab.icon}

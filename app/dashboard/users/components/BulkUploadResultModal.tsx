@@ -27,6 +27,7 @@ import {
   StatNumber,
   StatGroup,
 } from "@chakra-ui/react";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type Props = {
   isOpen: boolean;
@@ -45,6 +46,8 @@ const BulkUploadResultModal = ({
   tableHeadBg,
   muted,
 }: Props) => {
+  const t = useWorkspaceV2Tokens();
+
   if (!results) return null;
 
   const { totalRows, createdCount, failedCount, results: items = [] } = results;
@@ -52,18 +55,17 @@ const BulkUploadResultModal = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="4xl" scrollBehavior="inside">
       <ModalOverlay backdropFilter="blur(6px)" />
-      <ModalContent borderRadius="2xl">
-        <ModalHeader>Upload Results</ModalHeader>
+      <ModalContent bg={t.surfaceBg} borderWidth="1px" borderColor={t.borderColor} borderRadius="20px" boxShadow={t.hoverShadow}>
+        <ModalHeader borderBottomWidth="1px" borderColor={t.subtleBorderColor}>Upload Results</ModalHeader>
         <ModalCloseButton />
         <ModalBody>
-          <VStack align="stretch" spacing={6}>
+          <VStack align="stretch" spacing={5}>
             <StatGroup
               borderWidth="1px"
-              borderColor={borderColor}
+              borderColor={t.borderColor}
               p={4}
-              borderRadius="xl"
-              bg="gray.50"
-              _dark={{ bg: "whiteAlpha.50" }}
+              borderRadius="16px"
+              bg={t.subtleSurfaceBg}
             >
               <Stat>
                 <StatLabel>Total Rows</StatLabel>

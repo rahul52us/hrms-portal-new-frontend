@@ -26,6 +26,7 @@ import { useEffect } from "react";
 import EmployeePolicyTab from "./EmployeePolicyTab";
 import Link from "next/link";
 import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 const getUserStatusMeta = (user: any) => {
   if (user?.status === "INACTIVE" || user?.isEnabled === false || user?.is_enabled === false) {
@@ -40,15 +41,20 @@ const getUserStatusMeta = (user: any) => {
 };
 
 const DetailCard = ({ label, value }: { label: string; value?: string | null }) => {
-  const cardBg = useColorModeValue("gray.50", "gray.800");
-  const muted = useColorModeValue("gray.500", "gray.400");
+  const t = useWorkspaceV2Tokens();
 
   return (
-    <Box p={4} borderRadius="xl" bg={cardBg} borderWidth="1px" borderColor="blackAlpha.100">
-      <Text fontSize="xs" textTransform="uppercase" letterSpacing="0.08em" color={muted} fontWeight="700" mb={1.5}>
+    <Box
+      p={3.5}
+      borderRadius="14px"
+      bg={t.subtleSurfaceBg}
+      borderWidth="1px"
+      borderColor={t.subtleBorderColor}
+    >
+      <Text fontSize="10px" textTransform="uppercase" letterSpacing="0.08em" color={t.mutedColor} fontWeight="800" mb={1}>
         {label}
       </Text>
-      <Text fontWeight="600" noOfLines={2}>
+      <Text fontSize="sm" fontWeight="700" color={t.headingColor} noOfLines={2}>
         {value || "--"}
       </Text>
     </Box>
@@ -88,8 +94,9 @@ const UserDetailsModal = ({
   onEditReportingManager?: (_user: any) => void;
 }) => {
   const { userStore } = stores;
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const sectionBg = useColorModeValue("white", "gray.900");
+  const t = useWorkspaceV2Tokens();
+  const muted = t.mutedColor;
+  const sectionBg = t.surfaceBg;
   const statusMeta = getUserStatusMeta(user);
   const isWorkforceEmployee = /^(user|manager|departmenthead|department head|department-head|l\d+[-\s]?manager)$/i.test(
     String(user?.role || "")
@@ -134,25 +141,48 @@ const UserDetailsModal = ({
     >
       <Box pb={6}>
         {hasPermission(stores.auth.user, PERMISSION_KEYS.VIEW_ONBOARDING) && user?._id ? <Flex justify="end" mb={3}><Button as={Link} href={`/dashboard/onboarding?employeeId=${encodeURIComponent(String(user._id))}`} size="sm" variant="outline">Open onboarding</Button></Flex> : null}
-        <Tabs colorScheme="blue" isLazy>
-            <TabList>
-              <Tab flex="1" whiteSpace="nowrap">Overview</Tab>
-              <Tab flex="1" whiteSpace="nowrap">
-                <Text as="span" display={{ base: "none", md: "inline" }}>Employment History</Text>
-                <Text as="span" display={{ base: "inline", md: "none" }}>History</Text>
-              </Tab>
-              {isWorkforceEmployee ? (
-                <Tab flex="1" whiteSpace="nowrap">
-                  <Text as="span" display={{ base: "none", md: "inline" }}>Policy &amp; Schedule</Text>
-                  <Text as="span" display={{ base: "inline", md: "none" }}>Policies</Text>
+        <Tabs variant="unstyled" isLazy>
+          <Box
+            bg={t.subtleSurfaceBg}
+            borderWidth="1px"
+            borderColor={t.borderColor}
+            borderRadius="16px"
+            p={1}
+            mb={3.5}
+          >
+            <TabList display="flex" gap={1}>
+              {[
+                { key: "overview", desktop: "Overview", mobile: "Overview" },
+                { key: "history", desktop: "Employment History", mobile: "History" },
+                ...(isWorkforceEmployee ? [{ key: "policies", desktop: "Policy & Schedule", mobile: "Policies" }] : []),
+              ].map((tabItem) => (
+                <Tab
+                  key={tabItem.key}
+                  flex="1"
+                  whiteSpace="nowrap"
+                  borderRadius="xl"
+                  py={2}
+                  px={3}
+                  fontSize={{ base: "xs", sm: "sm" }}
+                  fontWeight="600"
+                  color={t.mutedColor}
+                  _selected={{
+                    bg: t.pillBg,
+                    color: t.pillColor,
+                    fontWeight: "700",
+                  }}
+                >
+                  <Text as="span" display={{ base: "none", md: "inline" }}>{tabItem.desktop}</Text>
+                  <Text as="span" display={{ base: "inline", md: "none" }}>{tabItem.mobile}</Text>
                 </Tab>
-              ) : null}
+              ))}
             </TabList>
+          </Box>
             <TabPanels>
-              <TabPanel px={0} pt={5}>
-                <VStack align="stretch" spacing={5}>
+              <TabPanel px={0} pt={0} pb={0}>
+                <VStack align="stretch" spacing={3.5}>
             <Box bg={sectionBg}>
-              <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={4}>
+              <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={3}>
                 <DetailCard label="Employee Number" value={user?.employeeNumber} />
                 <DetailCard label="Employee Code" value={user?.code} />
                 <DetailCard label="Mobile" value={user?.mobileNumber} />
@@ -177,7 +207,7 @@ const UserDetailsModal = ({
               </SimpleGrid>
             </Box>
 
-            <Box borderWidth="1px" borderColor="blackAlpha.100" borderRadius="2xl" p={5}>
+            <Box borderWidth="1px" borderColor={t.borderColor} bg={t.surfaceBg} borderRadius="16px" p={4} boxShadow={t.cardShadow}>
               <Flex
                 direction={{ base: "column", sm: "row" }}
                 justify="space-between"
@@ -223,7 +253,7 @@ const UserDetailsModal = ({
             </Box>
                 </VStack>
               </TabPanel>
-              <TabPanel px={0} pt={5}>
+              <TabPanel px={0} pt={0} pb={0}>
                 {userStore.assignmentHistoryLoading ? (
                   <Flex justify="center" py={10}>
                     <Spinner color="blue.500" />
@@ -234,7 +264,7 @@ const UserDetailsModal = ({
                     borderColor="red.200"
                     bg="red.50"
                     color="red.700"
-                    borderRadius="md"
+                    borderRadius="16px"
                     p={4}
                   >
                     {userStore.assignmentHistoryError}
@@ -242,12 +272,13 @@ const UserDetailsModal = ({
                 ) : userStore.assignmentHistory.length === 0 ? (
                   <Box
                     borderWidth="1px"
-                    borderColor="blackAlpha.100"
-                    borderRadius="md"
+                    borderColor={t.borderColor}
+                    bg={t.subtleSurfaceBg}
+                    borderRadius="16px"
                     p={6}
                     textAlign="center"
                   >
-                    <Text fontWeight="700">No employment history recorded.</Text>
+                    <Text fontWeight="700" color={t.headingColor}>No employment history recorded.</Text>
                   </Box>
                 ) : (
                   <VStack align="stretch" spacing={3}>
@@ -261,9 +292,11 @@ const UserDetailsModal = ({
                         <Box
                           key={assignment._id}
                           borderWidth="1px"
-                          borderColor="blackAlpha.200"
-                          borderRadius="md"
+                          borderColor={t.borderColor}
+                          bg={t.surfaceBg}
+                          borderRadius="16px"
                           p={4}
+                          boxShadow={t.cardShadow}
                         >
                           <Flex
                             justify="space-between"
@@ -331,7 +364,7 @@ const UserDetailsModal = ({
                 )}
               </TabPanel>
               {isWorkforceEmployee ? (
-                <TabPanel px={0} pt={5}>
+                <TabPanel px={0} pt={0} pb={0}>
                   <EmployeePolicyTab
                     employeeId={String(user?._id || "")}
                     assignmentHistory={userStore.assignmentHistory}

@@ -6,6 +6,7 @@ import {
   Box,
   Divider,
   Flex,
+  Heading,
   HStack,
   Icon,
   Skeleton,
@@ -37,7 +38,7 @@ import SkillsMappingForm from "../users/components/ProfileTabs/SkillsMappingForm
 import StatutoryDetailsForm from "../users/components/ProfileTabs/StatutoryDetailsForm";
 import DocumentsForm from "../users/components/ProfileTabs/DocumentsForm";
 import CompensationProfilePanel, { CompensationProfileData } from "./CompensationProfilePanel";
-import { useSuperadminV2Tokens } from "@/app/component/superadmin/SuperadminV2Primitives";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 const ProfilePage: React.FC = observer(() => {
   const { userStore, auth } = stores;
@@ -53,8 +54,7 @@ const ProfilePage: React.FC = observer(() => {
 
 
   const showCompensation = String(user?.role || "").trim().toLowerCase() !== "superadmin";
-  const isSuperadmin = !showCompensation;
-  const t = useSuperadminV2Tokens();
+  const t = useWorkspaceV2Tokens();
 
   useEffect(() => {
     if (user?._id) {
@@ -168,23 +168,21 @@ const ProfilePage: React.FC = observer(() => {
     }
   };
 
-  const cardBg = useColorModeValue(isSuperadmin ? "#FFFFFF" : "white", isSuperadmin ? "#111827" : "#131A26");
-  const cardBorder = useColorModeValue(isSuperadmin ? "#E2E8F0" : "gray.200", isSuperadmin ? "rgba(255,255,255,0.09)" : "whiteAlpha.150");
-  const muted = useColorModeValue(isSuperadmin ? "#64748B" : "gray.500", isSuperadmin ? "#94A3B8" : "gray.400");
-  const tabBaseBg = useColorModeValue("blackAlpha.50", "whiteAlpha.100");
-  const tabSelectedBg = useColorModeValue("blue.500", "blue.500");
-  const tabHoverBg = useColorModeValue("gray.100", "whiteAlpha.200");
-  const tabSelectedHoverBg = useColorModeValue("blue.600", "blue.600");
+  const cardBg = t.surfaceBg;
+  const cardBorder = t.borderColor;
+  const muted = t.mutedColor;
+  const tabBaseBg = t.subtleSurfaceBg;
+  const tabHoverBg = t.hoverSurfaceBg;
   const tabOrientation = useBreakpointValue<"horizontal" | "vertical">({ base: "horizontal", lg: "vertical" }) ?? "vertical";
   const tabInactiveBg = useBreakpointValue({ base: tabBaseBg, lg: "transparent" }) ?? "transparent";
 
   const avatarUrl = user?.pic?.url || "";
   const fullName = user?.name || "User";
   const roleLabel = user?.role ? formatRoleLabel(user.role) : "Employee";
-  const designation = user?.designation || roleLabel;
+  const designation = user?.designation || "";
 
   return (
-    <Box w="full" maxW={isSuperadmin ? "1520px" : "1500px"} mx="auto" minW={0}>
+    <Box w="full" maxW="1520px" mx="auto" minW={0}>
       <VStack align="stretch" spacing={{ base: 3, md: 3.5 }}>
 
         {/* Profile Header */}
@@ -196,27 +194,25 @@ const ProfilePage: React.FC = observer(() => {
           textAlign={{ base: "center", md: "left" }}
           justify="space-between"
           bg={cardBg}
-          backgroundImage={isSuperadmin ? t.heroMeshBg : undefined}
+          backgroundImage={t.heroMeshBg}
           p={{ base: 4, md: 5 }}
-          borderRadius={isSuperadmin ? "18px" : "2xl"}
+          borderRadius="18px"
           borderWidth="1px"
           borderColor={cardBorder}
-          boxShadow={isSuperadmin ? t.cardShadow : "sm"}
+          boxShadow={t.cardShadow}
           gap={4}
         >
-          {isSuperadmin && (
-            <Box
-              position="absolute"
-              top={0}
-              left={0}
-              right={0}
-              h="3px"
-              bgGradient={`linear(to-r, ${t.accentHex}, #7C3AED)`}
-            />
-          )}
+          <Box
+            position="absolute"
+            top={0}
+            left={0}
+            right={0}
+            h="3px"
+            bgGradient={`linear(to-r, ${t.accentHex}, #7C3AED)`}
+          />
           <Flex direction={{ base: "column", md: "row" }} align="center" gap={{ base: 3.5, md: 5 }} w="full" minW={0}>
             <Avatar
-              size={isSuperadmin ? "lg" : "xl"}
+              size="lg"
               name={fullName}
               src={avatarUrl}
               boxShadow="md"
@@ -225,12 +221,14 @@ const ProfilePage: React.FC = observer(() => {
             <VStack align={{ base: "center", md: "start" }} spacing={1} flex="1" minW={0}>
               <Flex direction={{ base: "column", sm: "row" }} align="center" gap={2} flexWrap="wrap">
                 <HStack>
-                  <Text fontSize={{ base: "lg", md: "xl" }} fontWeight="800">{fullName}</Text>
+                  <Heading as="h1" fontSize={{ base: "lg", md: "xl" }} fontWeight="800" color={t.headingColor}>
+                    {fullName}
+                  </Heading>
                   <Icon as={MdOutlineVerified} color="blue.400" boxSize={5} />
                 </HStack>
                 <Badge
-                  colorScheme="blue"
-                  variant="subtle"
+                  bg={t.pillBg}
+                  color={t.pillColor}
                   px={3}
                   py={0.5}
                   borderRadius="full"
@@ -240,7 +238,9 @@ const ProfilePage: React.FC = observer(() => {
                   {roleLabel}
                 </Badge>
               </Flex>
-              <Text color={muted} fontSize="sm" fontWeight="500">{designation}</Text>
+              {designation && designation.toLowerCase() !== roleLabel.toLowerCase() ? (
+                <Text color={muted} fontSize="sm" fontWeight="500">{designation}</Text>
+              ) : null}
 
               <Flex
                 direction="row"
@@ -298,29 +298,31 @@ const ProfilePage: React.FC = observer(() => {
           <Tabs orientation={tabOrientation} variant="unstyled" isLazy w="full">
             <Flex direction={{ base: "column", lg: "row" }} w="full" gap={{ base: 3.5, lg: 4 }} align="flex-start">
 
-              {/* Left Sidebar / Top Pill Nav - Sticky on Desktop, Wrapped Pills on Tablet/Mobile */}
+              {/* Left Sidebar / Top Pill Nav - Sticky on Desktop, Horizontally Scrollable Pills on Tablet/Mobile */}
               <Box
-                w={{ base: "full", lg: "260px" }}
+                w={{ base: "full", lg: "250px" }}
                 bg={cardBg}
-                borderRadius="2xl"
+                borderRadius="18px"
                 borderWidth="1px"
                 borderColor={cardBorder}
-                boxShadow="sm"
-                p={{ base: 2.5, lg: 4 }}
+                boxShadow={t.cardShadow}
+                p={{ base: 2, lg: 3.5 }}
                 flexShrink={0}
                 alignSelf={{ base: "stretch", lg: "flex-start" }}
                 position={{ lg: "sticky" }}
-                top={{ lg: "84px" }}
+                top={{ lg: "78px" }}
               >
-                <Text display={{ base: "none", lg: "block" }} fontSize="xs" fontWeight="bold" color={muted} textTransform="uppercase" letterSpacing="wider" mb={4} px={2}>
+                <Text display={{ base: "none", lg: "block" }} fontSize="10px" fontWeight="800" color={muted} textTransform="uppercase" letterSpacing="0.08em" mb={3} px={2}>
                   Profile Settings
                 </Text>
 
                 <TabList
                   display="flex"
                   flexDirection={{ base: "row", lg: "column" }}
-                  flexWrap={{ base: "wrap", lg: "nowrap" }}
-                  gap={2}
+                  flexWrap="nowrap"
+                  overflowX={{ base: "auto", lg: "visible" }}
+                  gap={1.5}
+                  sx={{ "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}
                 >
                   {[
                     { name: "Personal Details", icon: <FiUser size={16} /> },
@@ -333,33 +335,28 @@ const ProfilePage: React.FC = observer(() => {
                     <Tab
                       key={tab.name}
                       justifyContent={{ base: "center", lg: "flex-start" }}
-                      px={{ base: 3, lg: 4 }}
+                      px={{ base: 3.5, lg: 3.5 }}
                       py={{ base: 2, lg: 2.5 }}
                       borderRadius="xl"
                       whiteSpace="nowrap"
-                      flex={{ base: "1 1 auto", sm: "0 0 auto", lg: "none" }}
+                      flexShrink={0}
                       bg={tabInactiveBg}
-                      color={muted}
+                      color={t.bodyColor}
                       fontSize={{ base: "xs", md: "sm" }}
-                      fontWeight="500"
+                      fontWeight="600"
                       transition="all 0.2s"
                       _hover={{
                         bg: tabHoverBg,
                       }}
                       sx={{
                         "&[aria-selected='true']": {
-                          bg: tabSelectedBg,
-                          color: "white",
-                          fontWeight: "600",
-                          boxShadow: "md",
-                        },
-                        "&[aria-selected='true']:hover": {
-                          bg: tabSelectedHoverBg,
-                          color: "white",
+                          bg: t.pillBg,
+                          color: t.pillColor,
+                          fontWeight: "700",
                         },
                       }}
                     >
-                      <HStack spacing={2}>
+                      <HStack spacing={2.5}>
                         {tab.icon}
                         <Text>{tab.name}</Text>
                       </HStack>

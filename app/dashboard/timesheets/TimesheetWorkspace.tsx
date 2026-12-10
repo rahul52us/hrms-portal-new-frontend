@@ -1,4 +1,5 @@
 "use client";
+
 import {
   Box,
   Tab,
@@ -6,11 +7,11 @@ import {
   TabPanel,
   TabPanels,
   Tabs,
-  useColorModeValue,
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import stores from "@/app/store/stores";
 import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import TimesheetOperationsWorkspace from "./TimesheetOperationsWorkspace";
 import {
   TimesheetAutomationPanel,
@@ -19,15 +20,11 @@ import {
 } from "./TimesheetManagementPanels";
 
 function Workspace() {
-  const user = stores.auth.user,
-    payroll = hasPermission(user, PERMISSION_KEYS.MANAGE_PAYROLL_RUNS),
-    automation = ["admin", "hradmin"].includes(String(user?.role));
+  const user = stores.auth.user;
+  const payroll = hasPermission(user, PERMISSION_KEYS.MANAGE_PAYROLL_RUNS);
+  const automation = ["admin", "hradmin"].includes(String(user?.role));
   const reports = Boolean(user?.timesheetAccess?.scopes?.length);
-  const tabBg = useColorModeValue("white", "gray.800");
-  const tabBorder = useColorModeValue("gray.200", "gray.700");
-  const tabMuted = useColorModeValue("gray.600", "gray.300");
-  const tabHoverBg = useColorModeValue("gray.100", "whiteAlpha.100");
-  const activeTabBg = useColorModeValue("blue.500", "blue.500");
+  const t = useWorkspaceV2Tokens();
 
   if (!payroll && !automation) return <TimesheetOperationsWorkspace />;
 
@@ -43,44 +40,47 @@ function Workspace() {
   ];
 
   return (
-    <Box maxW="1600px" mx="auto" w="full" minW={0} overflowX="hidden">
+    <Box maxW="1520px" mx="auto" w="full" minW={0} overflowX="hidden">
       <Tabs isLazy variant="unstyled">
         <Box
-          bg={tabBg}
+          bg={t.surfaceBg}
           borderWidth="1px"
-          borderColor={tabBorder}
-          borderRadius="2xl"
+          borderColor={t.borderColor}
+          borderRadius="16px"
           p={1.5}
-          mb={4}
-          boxShadow="xs"
-          overflow="hidden"
+          mb={3}
+          boxShadow={t.cardShadow}
+          w={{ base: "full", sm: "fit-content" }}
+          maxW="full"
+          overflowX="auto"
+          css={{ "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}
         >
           <TabList
             display={{ base: "grid", sm: "flex" }}
             gridTemplateColumns={{ base: "repeat(2, minmax(0, 1fr))" }}
-            flexWrap="wrap"
-            gap={1.5}
+            flexWrap="nowrap"
+            gap={1}
           >
             {panels.map((panel) => (
               <Tab
                 key={panel.key}
                 flex={{ sm: "0 0 auto" }}
                 minW={0}
-                px={{ base: 2.5, md: 4 }}
+                px={{ base: 3, md: 4 }}
                 py={2}
                 borderRadius="xl"
                 fontSize={{ base: "xs", sm: "sm" }}
                 fontWeight="600"
-                color={tabMuted}
+                color={t.mutedColor}
                 whiteSpace="nowrap"
                 overflow="hidden"
                 textOverflow="ellipsis"
                 transition="all 0.2s ease"
-                _hover={{ bg: tabHoverBg }}
+                _hover={{ bg: t.hoverSurfaceBg, color: t.headingColor }}
                 _selected={{
-                  bg: activeTabBg,
-                  color: "white",
-                  boxShadow: "sm",
+                  bg: t.pillBg,
+                  color: t.pillColor,
+                  fontWeight: "700",
                 }}
               >
                 {panel.title}
@@ -90,7 +90,7 @@ function Workspace() {
         </Box>
         <TabPanels>
           {panels.map((panel) => (
-            <TabPanel key={panel.key} p={0}>
+            <TabPanel key={panel.key} p={0} cursor="default">
               {panel.content}
             </TabPanel>
           ))}

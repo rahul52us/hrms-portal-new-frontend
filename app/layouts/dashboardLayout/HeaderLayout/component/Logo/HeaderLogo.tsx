@@ -1,13 +1,13 @@
 "use client";
 
-import { Box, Flex, IconButton, Text, useColorModeValue } from "@chakra-ui/react";
+import { Box, Flex, IconButton, Text, useColorModeValue, useTheme } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import { usePathname } from "next/navigation";
 import { BiLeftArrowAlt, BiRightArrowAlt } from "react-icons/bi";
 import stores from "../../../../../store/stores";
 import SearchBar from "../HeaderNavbar/SearchBar/SearchBar";
 
-const SUPERADMIN_ROUTE_LABELS: Record<string, string> = {
+const ROUTE_LABELS: Record<string, string> = {
   "/dashboard": "Platform Overview",
   "/dashboard/companies": "Companies Directory",
   "/dashboard/admins": "Companies Directory",
@@ -15,99 +15,125 @@ const SUPERADMIN_ROUTE_LABELS: Record<string, string> = {
   "/dashboard/notifications": "Notifications Studio",
   "/dashboard/profile": "Theme Settings",
   "/dashboard/user-profile": "Account Profile",
+  "/dashboard/hr": "HR Dashboard",
+  "/dashboard/users": "Employee Directory",
+  "/dashboard/timesheets": "Timesheets",
+  "/dashboard/organization": "Organization",
+  "/dashboard/onboarding": "Onboarding",
+  "/dashboard/assets": "Assets",
+  "/dashboard/departments": "Departments",
+  "/dashboard/locations": "Locations",
+  "/dashboard/shifts": "Shifts",
+  "/dashboard/workforce-policies": "Workforce Policies",
+  "/dashboard/requests": "Requests",
+  "/dashboard/my-attendance": "My Attendance",
+  "/dashboard/my-leave": "My Leave",
+  "/dashboard/my-payslips": "My Payslips",
+  "/dashboard/payroll": "Payroll",
+};
+
+const formatRouteFallback = (pathname?: string | null) => {
+  if (!pathname) return "Workspace";
+  const last = pathname.split("/").filter(Boolean).pop();
+  if (!last || last === "dashboard") return "Dashboard";
+  return last
+    .replace(/[-_]+/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
 };
 
 const HeaderLogo = observer(() => {
   const pathname = usePathname();
+  const theme = useTheme();
+  const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
+  const brandDotColor = brandScale[500] || "#2563EB";
   const toggleBg = useColorModeValue("gray.100", "whiteAlpha.100");
   const toggleColor = useColorModeValue("gray.700", "gray.100");
   const toggleBorder = useColorModeValue("gray.200", "whiteAlpha.200");
   const toggleHoverBg = useColorModeValue("blue.50", "whiteAlpha.200");
   const toggleHoverColor = useColorModeValue("blue.600", "blue.300");
-  const contextBg = useColorModeValue("slate.100", "whiteAlpha.100");
-  const contextColor = useColorModeValue("slate.700", "gray.200");
+  const contextBg = useColorModeValue("gray.100", "whiteAlpha.100");
+  const contextColor = useColorModeValue("gray.700", "gray.200");
   const contextBorder = useColorModeValue("gray.200", "whiteAlpha.150");
 
   const {
-    auth: { user },
     layout: { fullScreenMode, openDashSidebarFun, isCallapse },
   } = stores;
-  const isSuperadmin = String(user?.role || "").trim().toLowerCase() === "superadmin";
-  const routeLabel = pathname ? SUPERADMIN_ROUTE_LABELS[pathname] || "Super Admin" : "Super Admin";
+  const routeLabel =
+    (pathname && ROUTE_LABELS[pathname]) || formatRouteFallback(pathname);
 
   return (
     <Flex width="100%" minW={0} alignItems="center" gap={{ base: 2, md: 3 }}>
       <Flex display={{ base: "none", xl: "flex" }} alignItems="center" flexShrink={0}>
-          {/* Sidebar collapse/expand toggle */}
-          <IconButton
-            aria-label="Toggle sidebar"
-            icon={
-              isCallapse ? (
-                <BiRightArrowAlt fontSize={20} />
-              ) : (
-                <BiLeftArrowAlt fontSize={20} />
-              )
-            }
-            onClick={() => openDashSidebarFun()}
-            isRound
-            bg={toggleBg}
-            color={toggleColor}
-            border="1px solid"
-            borderColor={toggleBorder}
-            fontSize="lg"
-            w={{ xl: "38px", "2xl": "40px" }}
-            h={{ xl: "38px", "2xl": "40px" }}
-            minW={{ xl: "38px", "2xl": "40px" }}
-            _hover={{ bg: toggleHoverBg, color: toggleHoverColor, transform: "scale(1.04)" }}
-            _active={{ transform: "scale(0.97)" }}
-            transition="all 0.2s ease"
-            sx={{ marginRight: "0.75rem" }}
-          />
+        {/* Sidebar collapse/expand toggle */}
+        <IconButton
+          aria-label="Toggle sidebar"
+          icon={
+            isCallapse ? (
+              <BiRightArrowAlt fontSize={20} />
+            ) : (
+              <BiLeftArrowAlt fontSize={20} />
+            )
+          }
+          onClick={() => openDashSidebarFun()}
+          isRound
+          bg={toggleBg}
+          color={toggleColor}
+          border="1px solid"
+          borderColor={toggleBorder}
+          fontSize="lg"
+          w={{ xl: "38px", "2xl": "40px" }}
+          h={{ xl: "38px", "2xl": "40px" }}
+          minW={{ xl: "38px", "2xl": "40px" }}
+          _hover={{ bg: toggleHoverBg, color: toggleHoverColor, transform: "scale(1.04)" }}
+          _active={{ transform: "scale(0.97)" }}
+          transition="all 0.2s ease"
+          sx={{ marginRight: "0.75rem" }}
+        />
 
-          {/* Fullscreen toggle — kept hidden as per original */}
-          <IconButton
-            aria-label="open the drawer button"
-            icon={
-              fullScreenMode ? (
-                <BiRightArrowAlt fontSize={20} />
-              ) : (
-                <BiLeftArrowAlt fontSize={20} />
-              )
-            }
-            onClick={() => openDashSidebarFun()}
-            isRound
-            bg="gray.700"
-            color="white"
-            fontSize="xl"
-            w="40px"
-            h="40px"
-            minW="40px"
-            _hover={{ bg: "blue.500", transform: "scale(1.05)" }}
-            _active={{ bg: "blue.600", transform: "scale(0.97)" }}
-            transition="all 0.2s ease"
-            sx={{ marginRight: "1rem", marginTop: "2px" }}
-            display="none"
-          />
-        </Flex>
-      {isSuperadmin && (
-        <Box
-          display={{ base: "none", lg: "flex" }}
-          alignItems="center"
-          gap={2}
-          px={3.5}
-          py={1.5}
-          borderRadius="full"
-          bg={contextBg}
-          borderWidth="1px"
-          borderColor={contextBorder}
-          flexShrink={0}
-        >
-          <Box w="7px" h="7px" borderRadius="full" bg="blue.500" />
-          <Text fontSize="xs" fontWeight="700" color={contextColor} whiteSpace="nowrap">
-            {routeLabel}
-          </Text>
-        </Box>
-      )}
+        {/* Fullscreen toggle — kept hidden as per original */}
+        <IconButton
+          aria-label="open the drawer button"
+          icon={
+            fullScreenMode ? (
+              <BiRightArrowAlt fontSize={20} />
+            ) : (
+              <BiLeftArrowAlt fontSize={20} />
+            )
+          }
+          onClick={() => openDashSidebarFun()}
+          isRound
+          bg="gray.700"
+          color="white"
+          fontSize="xl"
+          w="40px"
+          h="40px"
+          minW="40px"
+          _hover={{ bg: "blue.500", transform: "scale(1.05)" }}
+          _active={{ bg: "blue.600", transform: "scale(0.97)" }}
+          transition="all 0.2s ease"
+          sx={{ marginRight: "1rem", marginTop: "2px" }}
+          display="none"
+        />
+      </Flex>
+
+      <Box
+        display={{ base: "none", lg: "flex" }}
+        alignItems="center"
+        gap={2}
+        px={3.5}
+        py={1.5}
+        borderRadius="full"
+        bg={contextBg}
+        borderWidth="1px"
+        borderColor={contextBorder}
+        flexShrink={0}
+      >
+        <Box w="7px" h="7px" borderRadius="full" bg={brandDotColor} />
+        <Text fontSize="xs" fontWeight="700" color={contextColor} whiteSpace="nowrap">
+          {routeLabel}
+        </Text>
+      </Box>
+
       <SearchBar />
     </Flex>
   );

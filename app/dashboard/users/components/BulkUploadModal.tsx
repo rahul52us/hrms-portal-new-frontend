@@ -26,6 +26,7 @@ import {
 } from "@chakra-ui/react";
 import ReactSelect from "react-select";
 import CreationOnboardingFields from "../../onboarding/CreationOnboardingFields";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type Props = {
   isOpen: boolean;
@@ -79,8 +80,9 @@ const BulkUploadModal = ({
   onDownloadTemplate,
   onUpload,
 }: Props) => {
-  const dropzoneHoverBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const emptyStateBg = useColorModeValue("gray.50", "whiteAlpha.50");
+  const t = useWorkspaceV2Tokens();
+  const dropzoneHoverBg = t.hoverSurfaceBg;
+  const emptyStateBg = t.subtleSurfaceBg;
   const selectStyles = {
     control: (base: any) => ({
       ...base,
@@ -128,8 +130,8 @@ const BulkUploadModal = ({
     <Modal isOpen={isOpen} onClose={onClose} size="6xl">
       <ModalOverlay backdropFilter="blur(6px)" />
 
-      <ModalContent borderRadius="2xl">
-        <ModalHeader>Bulk Upload Employees</ModalHeader>
+      <ModalContent bg={t.surfaceBg} borderWidth="1px" borderColor={t.borderColor} borderRadius="20px" boxShadow={t.hoverShadow}>
+        <ModalHeader borderBottomWidth="1px" borderColor={t.subtleBorderColor}>Bulk Upload Employees</ModalHeader>
         <ModalCloseButton />
 
         <ModalBody>

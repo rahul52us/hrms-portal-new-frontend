@@ -18,6 +18,7 @@ import {
 import AppSelect from "@/app/component/common/AppSelect/AppSelect";
 import { useState, useEffect } from "react";
 import { Trash, Plus, User, Users, Phone, MapPin, Calendar, Heart, Shield, Briefcase, FileText } from "lucide-react";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type Props = {
   data: any;
@@ -28,24 +29,25 @@ type Props = {
 const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
   const [contacts, setContacts] = useState<any[]>([]);
 
-  // Premium color tokens
-  const cardBg = useColorModeValue("white", "whiteAlpha.50");
-  const cardBorder = useColorModeValue("gray.200", "whiteAlpha.100");
-  const inputBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const inputHoverBg = useColorModeValue("gray.100", "whiteAlpha.100");
-  const labelColor = useColorModeValue("gray.800", "gray.300");
-  const headerGradient = useColorModeValue("linear(to-r, blue.600, purple.600)", "linear(to-r, blue.300, purple.300)");
-  const sectionTitleColor = useColorModeValue("blue.600", "blue.300");
-  const mutedTextColor = useColorModeValue("gray.500", "gray.400");
-  const emptyIconBg = useColorModeValue("blue.50", "rgba(49, 130, 206, 0.16)");
-  const emptyTitleColor = useColorModeValue("gray.800", "white");
-  const contactCardShadow = useColorModeValue("0 4px 20px rgba(0,0,0,0.03)", "0 4px 20px rgba(0,0,0,0.2)");
-  const contactIconBg = useColorModeValue("blue.50", "rgba(49, 130, 206, 0.16)");
-  const contactLabelColor = useColorModeValue("blue.600", "blue.300");
-  const contactTitleColor = useColorModeValue("gray.800", "white");
+  // Premium V2 color tokens
+  const t = useWorkspaceV2Tokens();
+  const cardBg = t.surfaceBg;
+  const cardBorder = t.borderColor;
+  const inputBg = t.subtleSurfaceBg;
+  const inputHoverBg = t.hoverSurfaceBg;
+  const labelColor = t.bodyColor;
+  const headerGradient = `linear(to-r, ${t.accentHex}, #7C3AED)`;
+  const sectionTitleColor = t.pillColor;
+  const mutedTextColor = t.mutedColor;
+  const emptyIconBg = t.pillBg;
+  const emptyTitleColor = t.headingColor;
+  const contactCardShadow = t.cardShadow;
+  const contactIconBg = t.pillBg;
+  const contactLabelColor = t.pillColor;
+  const contactTitleColor = t.headingColor;
   const removeHoverBg = useColorModeValue("red.50", "rgba(229, 62, 62, 0.18)");
-  const declarationsBg = useColorModeValue("white", "blackAlpha.300");
-  const switchTileBg = useColorModeValue("gray.50", "whiteAlpha.50");
+  const declarationsBg = t.subtleSurfaceBg;
+  const switchTileBg = t.subtleSurfaceBg;
 
   useEffect(() => {
     if (data?.familyContacts && Array.isArray(data.familyContacts)) {
@@ -106,22 +108,28 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
 
   return (
     <Box>
-      <VStack spacing={8} align="stretch">
+      <VStack spacing={4} align="stretch">
         <Flex 
           direction={{ base: "column", sm: "row" }} 
           justify="space-between" 
           align={{ base: "stretch", sm: "center" }} 
-          gap={4}
+          gap={3}
+          bg={cardBg}
+          borderWidth="1px"
+          borderColor={cardBorder}
+          borderRadius="18px"
+          p={{ base: 4, md: 5 }}
+          boxShadow={t.cardShadow}
         >
-          <HStack spacing={4} align="center">
-            <Box display="inline-flex" p={2.5} borderRadius="lg" bg={emptyIconBg} color={sectionTitleColor} boxShadow="sm">
-              <Users size={20} />
+          <HStack spacing={3} align="center">
+            <Box display="inline-flex" p={2} borderRadius="10px" bg={emptyIconBg} color={sectionTitleColor}>
+              <Users size={18} />
             </Box>
             <Box>
-              <Text fontSize="lg" fontWeight="800" bgGradient={headerGradient} bgClip="text" letterSpacing="tight">
+              <Text fontSize="md" fontWeight="800" color={emptyTitleColor} letterSpacing="tight">
                 Family & Emergency Contacts
               </Text>
-              <Text fontSize="xs" color={mutedTextColor} fontWeight="600" mt={0.5}>
+              <Text fontSize="xs" color={mutedTextColor} fontWeight="500">
                 Manage family details, emergency numbers, and nominations.
               </Text>
             </Box>
@@ -129,14 +137,17 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
           {contacts.length > 0 && (
             <Button
               colorScheme="blue"
-              leftIcon={<Plus size={18} />}
+              size="sm"
+              h="36px"
+              bgGradient={headerGradient}
+              leftIcon={<Plus size={16} />}
               onClick={handleAddContact}
               borderRadius="full"
-              px={6}
-              fontWeight="bold"
+              px={4}
+              fontWeight="700"
               w={{ base: "full", sm: "auto" }}
-              boxShadow="0 4px 14px 0 rgba(0, 118, 255, 0.39)"
-              _hover={{ transform: "translateY(-2px)", boxShadow: "0 6px 20px rgba(0, 118, 255, 0.23)" }}
+              boxShadow={t.heroIconShadow}
+              _hover={{ opacity: 0.94, transform: "translateY(-1px)" }}
               transition="all 0.2s"
             >
               Add Contact
@@ -145,7 +156,7 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
         </Flex>
 
         {contacts.length === 0 ? (
-          <Box py={16} textAlign="center" bg={cardBg} borderRadius="3xl" borderWidth="1px" borderColor={cardBorder} borderStyle="dashed">
+          <Box py={12} px={4} textAlign="center" bg={cardBg} borderRadius="18px" borderWidth="1px" borderColor={cardBorder} borderStyle="dashed" boxShadow={t.cardShadow}>
             <Box display="inline-flex" p={4} borderRadius="full" bg={emptyIconBg} color="blue.500" mb={4}>
               <Heart size={32} />
             </Box>
@@ -160,7 +171,7 @@ const FamilyContactsForm = ({ data, onSave, isSaving }: Props) => {
             </Button>
           </Box>
         ) : (
-          <VStack spacing={8} align="stretch">
+          <VStack spacing={4} align="stretch">
             {contacts.map((contact, index) => (
               <Box 
                 key={index} 

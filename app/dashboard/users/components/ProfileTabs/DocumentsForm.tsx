@@ -31,6 +31,7 @@ import { Folder, Upload, FileText, Download, Trash2, ChevronDown } from "lucide-
 import CustomInput from "../../../../component/config/component/customInput/CustomInput";
 import DocumentDownloadButton from "@/app/component/common/DocumentDownloadButton";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type Props = {
   userId: string;
@@ -49,18 +50,18 @@ const DocumentsForm = observer(({ userId }: Props) => {
   const [selectedType, setSelectedType] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
-  const cardBorder = useColorModeValue("gray.200", "whiteAlpha.100");
-  const headerGradient = useColorModeValue("linear(to-r, blue.600, purple.600)", "linear(to-r, blue.300, purple.300)");
-  const sectionTitleColor = useColorModeValue("blue.600", "blue.300");
-  const tableBg = useColorModeValue("white", "whiteAlpha.50");
-  const labelColor = useColorModeValue("gray.800", "gray.300");
-  const blueSurface = useColorModeValue("blue.50", "rgba(49, 130, 206, 0.16)");
-  const muted = useColorModeValue("gray.500", "gray.400");
-  const panelShadow = useColorModeValue("0 4px 20px rgba(0,0,0,0.03)", "0 4px 20px rgba(0,0,0,0.2)");
-  const uploadSurface = useColorModeValue("gray.50", "whiteAlpha.100");
-  const fileLabel = useColorModeValue("gray.600", "gray.400");
-  const selectedName = useColorModeValue("gray.800", "white");
-  const tableHeader = useColorModeValue("gray.50", "whiteAlpha.50");
+  const t = useWorkspaceV2Tokens();
+  const cardBorder = t.borderColor;
+  const sectionTitleColor = t.pillColor;
+  const tableBg = t.surfaceBg;
+  const labelColor = t.bodyColor;
+  const blueSurface = t.pillBg;
+  const muted = t.mutedColor;
+  const panelShadow = t.cardShadow;
+  const uploadSurface = t.subtleSurfaceBg;
+  const fileLabel = t.mutedColor;
+  const selectedName = t.headingColor;
+  const tableHeader = t.tableHeadBg;
 
   useEffect(() => {
     loadMasterData();
@@ -167,30 +168,28 @@ const DocumentsForm = observer(({ userId }: Props) => {
   return (
     <Box>
       <VStack spacing={{ base: 5, md: 8 }} align="stretch">
-        {/* Header */}
-        <HStack spacing={4} align="center">
-          <Box display="inline-flex" p={2.5} borderRadius="lg" bg={blueSurface} color={sectionTitleColor} boxShadow="sm">
-            <Folder size={20} />
-          </Box>
-          <Box>
-            <Text fontSize="lg" fontWeight="800" bgGradient={headerGradient} bgClip="text" letterSpacing="tight">
-              Documents
-            </Text>
-            <Text fontSize="xs" color={muted} fontWeight="600" mt={0.5}>
-              Manage and upload employee documents.
-            </Text>
-          </Box>
-        </HStack>
-
         <Box 
-          p={{ base: 0, sm: 4, md: 8 }} 
-          borderWidth={{ base: "0", md: "1px" }} 
+          p={{ base: 4, md: 5 }} 
+          borderWidth="1px" 
           borderColor={cardBorder} 
-          borderRadius={{ base: "none", md: "3xl" }}
-          bg={{ base: "transparent", md: tableBg }}
-          boxShadow={{ base: "none", md: panelShadow }}
+          borderRadius="18px" 
+          bg={tableBg}
+          boxShadow={panelShadow}
         >
-          <VStack spacing={6} align="stretch">
+          <HStack spacing={3} align="center" mb={4} pb={3.5} borderBottomWidth="1px" borderColor={t.subtleBorderColor}>
+            <Box display="inline-flex" p={2} borderRadius="10px" bg={blueSurface} color={sectionTitleColor}>
+              <Folder size={18} />
+            </Box>
+            <Box>
+              <Text fontSize="md" fontWeight="800" color={t.headingColor} letterSpacing="tight">
+                Documents
+              </Text>
+              <Text fontSize="xs" color={muted} fontWeight="500">
+                Manage and upload employee documents.
+              </Text>
+            </Box>
+          </HStack>
+          <VStack spacing={5} align="stretch">
             {/* Upload Section */}
             <Box p={{ base: 4, md: 6 }} borderRadius="2xl" bg={uploadSurface} borderWidth="1px" borderColor={cardBorder} position="relative" overflow="hidden">
               <Box position="absolute" top="-20px" right="-20px" w="100px" h="100px" bg="blue.200" filter="blur(50px)" opacity={0.4} borderRadius="full" zIndex={0} pointerEvents="none" />

@@ -4,45 +4,51 @@ import {
   Badge,
   Box,
   Button,
+  Divider,
   Flex,
   HStack,
+  Icon,
+  IconButton,
   Input,
   InputGroup,
   InputLeftElement,
-  Tab,
-  TabList,
-  Tabs,
-  Text,
-  Tooltip,
-  VStack,
-  Icon,
-  IconButton,
-  Stat,
-  StatLabel,
-  StatNumber,
-  StatHelpText,
-  SimpleGrid,
+  Spinner,
   Stack,
-  useBreakpointValue,
-  useColorModeValue,
+  Table,
+  TableContainer,
+  Tbody,
+  Td,
+  Text,
+  Th,
+  Thead,
+  Tooltip,
+  Tr,
+  VStack,
 } from "@chakra-ui/react";
 import { PrivateAvatar as Avatar } from "@/app/component/common/PrivateImage";
-import { 
-  FiBriefcase, 
-  FiMapPin, 
-  FiUsers, 
-  FiMail, 
+import {
+  FiBriefcase,
+  FiChevronLeft,
+  FiChevronRight,
+  FiEdit2,
+  FiEye,
+  FiFileText,
+  FiList,
+  FiMail,
+  FiMapPin,
+  FiSearch,
   FiShield,
-  FiTrendingUp,
-  FiCheckCircle,
-  FiClock,
-  FiSearch
+  FiTable,
+  FiTrash2,
+  FiUserCheck,
+  FiUserPlus,
+  FiUsers,
+  FiX,
 } from "react-icons/fi";
-import AppSelect from "../../../component/common/AppSelect/AppSelect";
-import CustomTable from "../../../component/config/component/CustomTable/CustomTable";
-import { FiEdit2, FiTrash2, FiEye, FiFileText, FiUserPlus } from "react-icons/fi";
 import { observer } from "mobx-react-lite";
-import stores from "@/app/store/stores";
+import { useState } from "react";
+import AppSelect from "../../../component/common/AppSelect/AppSelect";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type Props = {
   users: any[];
@@ -83,29 +89,12 @@ type Props = {
 
 const getUserStatusMeta = (user: any) => {
   if (user?.status === "INACTIVE" || user?.isEnabled === false || user?.is_enabled === false) {
-    return {
-      label: "Inactive",
-      colorScheme: "red",
-      dotColor: "red.500",
-      helperText: "Login blocked",
-    };
+    return { label: "Inactive", colorScheme: "red", dotColor: "red.400" };
   }
-
   if (user?.status === "ACTIVE") {
-    return {
-      label: "Active",
-      colorScheme: "green",
-      dotColor: "green.500",
-      helperText: "Can access portal",
-    };
+    return { label: "Active", colorScheme: "green", dotColor: "green.400" };
   }
-
-  return {
-    label: "Pending",
-    colorScheme: "orange",
-    dotColor: "orange.500",
-    helperText: "Setup incomplete",
-  };
+  return { label: "Pending", colorScheme: "orange", dotColor: "orange.400" };
 };
 
 const getOfficeLocationDisplay = (user: any) =>
@@ -113,10 +102,16 @@ const getOfficeLocationDisplay = (user: any) =>
 
 const getOfficeLocationPlace = (user: any) => {
   const location = user?.officeLocation || {};
-  return [location.city || user?.city, location.state || user?.state]
-    .filter(Boolean)
-    .join(", ");
+  return [location.city || user?.city, location.state || user?.state].filter(Boolean).join(", ");
 };
+
+const getDepartmentLabel = (user: any) =>
+  (typeof user?.department === "string"
+    ? user.department.trim()
+    : user?.department?.departmentName) || "--";
+
+const getTeamLabel = (user: any) =>
+  (typeof user?.team === "string" ? user.team.trim() : user?.team?.name) || "";
 
 const UsersTable = observer(({
   users,
@@ -151,636 +146,702 @@ const UsersTable = observer(({
   setUserSourceTab,
   isPublicEnrolledUser,
 }: Props) => {
-  const { departmentStore } = stores;
+  const t = useWorkspaceV2Tokens();
+  const [viewMode, setViewMode] = useState<"table" | "list">("table");
+  const totalCount = Number(pagination?.total ?? users.length ?? 0);
+  const totalPages = Math.max(1, Number(pagination?.totalPages || 1));
 
-  const cardBg = useColorModeValue("white", "gray.800");
-  const borderColorLight = useColorModeValue("gray.100", "gray.700");
-  const tabListBg = useColorModeValue("gray.50", "gray.700");
-  const tabTextColor = useColorModeValue("gray.600", "gray.300");
-  const statsBg = useColorModeValue("blue.50", "blue.900");
-  const statsTextColor = useColorModeValue("blue.700", "blue.200");
-  const employeeNameColor = useColorModeValue("gray.800", "white");
-  const departmentTextColor = useColorModeValue("gray.700", "gray.200");
-  const externalNoticeBg = useColorModeValue("purple.50", "purple.900");
-  const externalNoticeTextColor = useColorModeValue("purple.700", "purple.200");
-  const isCompact = useBreakpointValue({ base: true, lg: false }) ?? false;
-
-  const columns = [
-    {
-      headerName: "Employee",
-      key: "name",
-      type: "component",
-      width: "310px",
-      metaData: {
-        component: (user: any) => (
-          <HStack spacing={2.5} maxW={{ lg: "240px", xl: "265px", "2xl": "310px" }}>
-            <Avatar
-              size="sm"
-              name={user.name || "Employee"}
-              src={user?.pic?.url || (typeof user?.pic === 'string' ? user.pic : undefined)}
-              bgGradient="linear(to-br, blue.400, purple.500)"
-              color="white"
-              fontWeight="bold"
-              fontSize="sm"
-              flexShrink={0}
-            />
-            <VStack align="start" spacing={0} minW={0}>
-              <Text fontWeight="semibold" fontSize="sm" color={employeeNameColor} noOfLines={1}>
-                {user.name || "--"}
-              </Text>
-              <HStack spacing={1} minW={0} maxW="full">
-                <Icon as={FiMail} boxSize={3} color={muted} flexShrink={0} />
-                <Text fontSize="xs" color={muted} noOfLines={1}>
-                  {user.username || "No email"}
-                </Text>
-              </HStack>
-            </VStack>
-          </HStack>
-        ),
-      },
-    },
-    {
-      headerName: "Department / Location",
-      key: "department",
-      type: "component",
-      width: "230px",
-      metaData: {
-        component: (user: any) => {
-          const officeLocation = getOfficeLocationDisplay(user);
-          const place = getOfficeLocationPlace(user);
-
-          let departmentName = user.department?.departmentName || (typeof user.department === "string" ? user.department : "--");
-
-          return (
-            <VStack align="start" spacing={0.5} maxW={{ lg: "165px", xl: "175px", "2xl": "230px" }}>
-              <HStack spacing={1} fontSize="sm" minW={0} maxW="full">
-                <Icon as={FiBriefcase} boxSize={3} color="purple.500" flexShrink={0} />
-                <Text fontWeight="medium" color={departmentTextColor} noOfLines={1}>
-                  {departmentName}
-                </Text>
-              </HStack>
-              {user.team ? (
-                <Text fontSize="xs" color={muted} noOfLines={1}>
-                  Team: {user.team?.name || (typeof user.team === "string" ? user.team : "--")}
-                </Text>
-              ) : null}
-              <HStack spacing={1} minW={0} maxW="full">
-                <Icon as={FiMapPin} boxSize={3} color={muted} flexShrink={0} />
-                <Text fontSize="xs" color={muted} noOfLines={1}>
-                  {officeLocation || place || "No office location"}
-                </Text>
-              </HStack>
-              {officeLocation && place ? (
-                <Text fontSize="10px" color={muted} noOfLines={1}>
-                  {place}
-                </Text>
-              ) : null}
-            </VStack>
-          );
-        },
-      },
-    },
-
-    {
-      headerName: "Role",
-      key: "role",
-      type: "component",
-      width: "125px",
-      metaData: {
-        component: (user: any) => (
-          <Badge
-            variant="solid"
-            bgGradient="linear(to-r, blue.500, purple.600)"
-            color="white"
-            px={3}
-            py={1.5}
-            borderRadius="full"
-            fontWeight="medium"
-            fontSize="xs"
-            textTransform="capitalize"
-          >
-            {formatRoleLabel(user.role)}
-          </Badge>
-        ),
-      },
-    },
-    {
-      headerName: "Reporting Manager",
-      key: "reportingManager",
-      type: "component",
-      width: "200px",
-      metaData: {
-        component: (user: any) => {
-          const manager = user.reportingManager;
-          if (!manager) {
-            return (
-              <HStack spacing={1}>
-                <Icon as={FiUsers} boxSize={3} color={muted} />
-                <Text fontSize="xs" color={muted} fontStyle="italic">
-                  Not assigned
-                </Text>
-              </HStack>
-            );
-          }
-
-          return (
-            <Box minW={0} maxW={{ lg: "145px", xl: "160px", "2xl": "210px" }}>
-              <Text fontSize="sm" fontWeight="semibold" noOfLines={1}>
-                {manager.name || manager.username || "Manager"}
-              </Text>
-              <Text fontSize="xs" color={muted} noOfLines={1}>
-                {manager.username || ""}
-              </Text>
-            </Box>
-          );
-        },
-      },
-    },
-    {
-      headerName: "Status",
-      key: "status",
-      type: "component",
-      width: "110px",
-      metaData: {
-        component: (user: any) => {
-          const statusMeta = getUserStatusMeta(user);
-          const shadowColor =
-            statusMeta.colorScheme === "green"
-              ? "rgba(72, 187, 120, 0.2)"
-              : statusMeta.colorScheme === "red"
-                ? "rgba(245, 101, 101, 0.2)"
-                : "rgba(237, 137, 54, 0.2)";
-
-          return (
-            <VStack align="start" spacing={1}>
-              <HStack spacing={1}>
-                <Box
-                  w="2"
-                  h="2"
-                  borderRadius="full"
-                  bg={statusMeta.dotColor}
-                  boxShadow={`0 0 0 2px ${shadowColor}`}
-                />
-                <Badge
-                  variant="subtle"
-                  colorScheme={statusMeta.colorScheme}
-                  px={2.5}
-                  py={1}
-                  borderRadius="full"
-                  fontSize="xs"
-                >
-                  {statusMeta.label}
-                </Badge>
-              </HStack>
-            </VStack>
-          );
-        },
-      },
-    },
-
-
-    {
-      headerName: "Actions",
-      key: "actions",
-      type: "component",
-      width: "160px",
-      metaData: {
-        component: (user: any) => (
-            <HStack spacing={0.5} justify="center">
-              <Tooltip label="Extended Profile" hasArrow>
-                <IconButton
-                  aria-label="Profile"
-                  icon={<Icon as={FiFileText} />}
-                  size="xs"
-                  w="26px"
-                  h="26px"
-                  minW="26px"
-                  variant="ghost"
-                  borderRadius="lg"
-                  colorScheme="purple"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onProfileDetails(user);
-                  }}
-                />
-              </Tooltip>
-              <Tooltip label="View" hasArrow>
-                <IconButton
-                  aria-label="View"
-                  icon={<Icon as={FiEye} />}
-                  size="xs"
-                  w="26px"
-                  h="26px"
-                  minW="26px"
-                  variant="ghost"
-                  borderRadius="lg"
-                  colorScheme="blue"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onView(user);
-                  }}
-                />
-              </Tooltip>
-              {canEdit && !isPublicEnrolledUser?.(user) && (
-                <Tooltip label="Edit Employee" hasArrow>
-                  <IconButton
-                    aria-label="Edit"
-                    icon={<Icon as={FiEdit2} />}
-                    size="xs"
-                    w="26px"
-                    h="26px"
-                    minW="26px"
-                    variant="ghost"
-                    borderRadius="lg"
-                    colorScheme="blue"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEdit(user);
-                    }}
-                  />
-                </Tooltip>
-              )}
-              {onChangeManager && !isPublicEnrolledUser?.(user) && (
-                <Tooltip label="Change Manager" hasArrow>
-                  <IconButton
-                    aria-label="Change Manager"
-                    icon={<Icon as={FiUserPlus} />}
-                    size="xs"
-                    w="26px"
-                    h="26px"
-                    minW="26px"
-                    variant="ghost"
-                    borderRadius="lg"
-                    colorScheme="orange"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onChangeManager(user);
-                    }}
-                  />
-                </Tooltip>
-              )}
-              {canDelete && !isPublicEnrolledUser?.(user) && (
-                <Tooltip label="Delete" hasArrow>
-                  <IconButton
-                    aria-label="Delete"
-                    icon={<Icon as={FiTrash2} />} 
-                    size="xs"
-                    w="26px"
-                    h="26px"
-                    minW="26px"
-                    variant="ghost"
-                    borderRadius="lg"
-                    colorScheme="red"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDelete?.(user);
-                    }}
-                  />
-                </Tooltip>
-              )}
-            </HStack>
-        ),
-      },
-    },
-  ];
+  const clearAll = () => {
+    setSearch("");
+    setLocationFilter?.("");
+    onResetFilters?.();
+    setPage(1);
+  };
 
   return (
-    <VStack spacing={{ base: 4, md: 5 }} align="stretch">
-      {/* Tabs & Filters Section */}
-      <Box>
+    <Box
+      bg={t.surfaceBg}
+      borderWidth="1px"
+      borderColor={t.borderColor}
+      borderRadius="18px"
+      overflow="hidden"
+      boxShadow={t.cardShadow}
+      minW={0}
+    >
+      {/* Unified Enterprise Directory Toolbar (Matches Super Admin Companies Directory) */}
+      <Box px={{ base: 3.5, md: 5 }} py={3.5} borderBottomWidth="1px" borderColor={t.borderColor}>
         <Flex
           justify="space-between"
-          align={{ base: "start", lg: "center" }}
-          direction={{ base: "column", lg: "row" }}
-          gap={4}
+          align={{ base: "stretch", xl: "center" }}
+          gap={3}
+          direction={{ base: "column", xl: "row" }}
         >
-          <Box flex={1} w="100%" maxW="100%" overflowX="auto" pr={2} css={{ "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}>
-            <Tabs
-              variant="soft-rounded"
-              colorScheme="blue"
-              size="sm"
-              index={activeTabIndex}
-              onChange={(index) => {
-                setListTab(listTabs[index]?.value || "user");
-                setPage(1);
-              }}
-            >
-              <TabList gap={1.5} flexWrap={{ base: "wrap", lg: "nowrap" }} w={{ base: "full", lg: "max-content" }} bg={tabListBg} p={1.5} borderRadius={{ base: "2xl", lg: "full" }}>
-                {listTabs.map((tab) => (
-                  <Tab
-                    key={tab.value}
-                    _selected={{
-                      bgGradient: "linear(to-r, blue.500, purple.600)",
-                      color: "white",
-                      boxShadow: "md",
-                    }}
-                    borderRadius="full"
-                    px={{ base: 4, md: 6 }}
-                    fontSize="sm"
-                    fontWeight="medium"
-                    transition="all 0.2s"
-                    color={tabTextColor}
-                    whiteSpace="nowrap"
-                  >
-                    {tab.label}
-                  </Tab>
-                ))}
-              </TabList>
-            </Tabs>
-          </Box>
-
-          <Flex 
-            align="center" 
-            gap={3} 
+          <Flex
+            gap={2.5}
+            direction={{ base: "column", md: "row" }}
+            align={{ base: "stretch", md: "center" }}
+            flex="1"
+            minW={0}
             wrap="wrap"
-            w={{ base: "100%", lg: "auto" }}
-            maxW="100%"
           >
+            <InputGroup size="sm" maxW={{ base: "100%", md: "260px" }}>
+              <InputLeftElement pointerEvents="none" h="36px">
+                <Icon as={FiSearch} color={t.mutedColor} />
+              </InputLeftElement>
+              <Input
+                h="36px"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search name, email, role..."
+                borderRadius="full"
+                bg={t.subtleSurfaceBg}
+                border="1px solid"
+                borderColor={t.borderColor}
+                _hover={{ borderColor: "blue.400" }}
+                _focus={{
+                  bg: t.surfaceBg,
+                  borderColor: "blue.500",
+                  boxShadow: "0 0 0 3px rgba(59,130,246,0.16)",
+                }}
+                transition="all 0.2s"
+              />
+            </InputGroup>
+
+            {/* Role Filter Capsule */}
+            <Box
+              overflowX="auto"
+              maxW="100%"
+              css={{ "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}
+            >
+              <HStack
+                spacing={1}
+                bg={t.subtleSurfaceBg}
+                p={1}
+                borderRadius="full"
+                borderWidth="1px"
+                borderColor={t.borderColor}
+                w="max-content"
+              >
+                {listTabs.map((tab, index) => {
+                  const isActive = index === activeTabIndex;
+                  return (
+                    <Button
+                      key={tab.value}
+                      size="xs"
+                      h="26px"
+                      borderRadius="full"
+                      px={3}
+                      variant={isActive ? "solid" : "ghost"}
+                      colorScheme={isActive ? "blue" : "gray"}
+                      onClick={() => {
+                        setListTab(tab.value || "user");
+                        setPage(1);
+                      }}
+                    >
+                      {tab.label}
+                    </Button>
+                  );
+                })}
+              </HStack>
+            </Box>
+
             {showUserSourceTabs && (
-              <Box w="100%" overflowX="auto" css={{ "&::-webkit-scrollbar": { display: "none" } }}>
-                <HStack spacing={2} w="max-content" pb={1}>
-                  {([
+              <HStack
+                spacing={1}
+                bg={t.subtleSurfaceBg}
+                p={1}
+                borderRadius="full"
+                borderWidth="1px"
+                borderColor={t.borderColor}
+                w="max-content"
+              >
+                {(
+                  [
                     { value: "all", label: "All" },
                     { value: "manual", label: "Manual" },
                     { value: "public_enrolled", label: "Linked" },
-                  ] as const).map((opt) => (
+                  ] as const
+                ).map((opt) => (
                   <Button
                     key={opt.value}
-                    size="sm"
+                    size="xs"
+                    h="26px"
                     borderRadius="full"
-                    variant={userSourceTab === opt.value ? "solid" : "outline"}
-                    colorScheme={opt.value === "public_enrolled" ? "purple" : "blue"}
+                    px={3}
+                    variant={userSourceTab === opt.value ? "solid" : "ghost"}
+                    colorScheme={userSourceTab === opt.value ? (opt.value === "public_enrolled" ? "purple" : "blue") : "gray"}
                     onClick={() => {
                       setUserSourceTab?.(opt.value);
                       setPage(1);
                     }}
-                    px={4}
-                    flexShrink={0}
                   >
                     {opt.label}
                   </Button>
                 ))}
               </HStack>
-            </Box>
             )}
 
-            <Flex gap={3} w={{ base: "100%", sm: "auto" }} align="center">
-              <AppSelect
-                size="sm"
-                value={locationFilter}
-                onChange={(event) => {
-                  setLocationFilter?.(event.target.value);
-                  setPage(1);
-                }}
-                borderRadius="full"
-                isDisabled={officeLocationOptions.length === 0}
-                minW="150px"
-                flex={1}
-                bg={cardBg}
-                borderColor={borderColorLight}
-              >
-                <option value="">All Locations</option>
-                {officeLocationOptions.map((location) => (
-                  <option key={location.value} value={location.value} disabled={location.isDisabled}>
-                    {location.label}
-                  </option>
-                ))}
-              </AppSelect>
+            <AppSelect
+              size="sm"
+              h="36px"
+              value={locationFilter}
+              onChange={(event) => {
+                setLocationFilter?.(event.target.value);
+                setPage(1);
+              }}
+              borderRadius="full"
+              isDisabled={officeLocationOptions.length === 0}
+              w={{ base: "full", md: "168px" }}
+              bg={t.subtleSurfaceBg}
+              borderColor={t.borderColor}
+            >
+              <option value="">All Locations</option>
+              {officeLocationOptions.map((location) => (
+                <option key={location.value} value={location.value} disabled={location.isDisabled}>
+                  {location.label}
+                </option>
+              ))}
+            </AppSelect>
 
-              <Box
-                bg={statsBg}
-                px={4}
-                py={1.5}
+            {(search || locationFilter) && (
+              <Button
+                size="xs"
+                h="30px"
+                variant="ghost"
                 borderRadius="full"
-                whiteSpace="nowrap"
-                textAlign="center"
-                flexShrink={0}
+                leftIcon={<FiX />}
+                color={t.mutedColor}
+                onClick={clearAll}
               >
-                <Text fontSize="sm" fontWeight="semibold" color={statsTextColor}>
-                  {pagination.total} {activeTabLabel.toLowerCase()}
-                  {pagination.total !== 1 && !activeTabLabel.toLowerCase().endsWith('s') ? "s" : ""}
-                </Text>
-              </Box>
-            </Flex>
+                Clear
+              </Button>
+            )}
           </Flex>
+
+          <HStack spacing={3} justify={{ base: "space-between", xl: "flex-end" }} flexShrink={0}>
+            <Text fontSize="xs" color={t.mutedColor} fontWeight="700" whiteSpace="nowrap">
+              {totalCount} {activeTabLabel.toLowerCase()}
+              {totalCount !== 1 && !activeTabLabel.toLowerCase().endsWith("s") ? "s" : ""}
+            </Text>
+
+            <HStack
+              display={{ base: "none", lg: "flex" }}
+              spacing={1}
+              bg={t.subtleSurfaceBg}
+              p={1}
+              borderRadius="full"
+              borderWidth="1px"
+              borderColor={t.borderColor}
+            >
+              <Button
+                size="xs"
+                h="26px"
+                borderRadius="full"
+                px={3}
+                leftIcon={<FiTable />}
+                variant={viewMode === "table" ? "solid" : "ghost"}
+                colorScheme={viewMode === "table" ? "blue" : "gray"}
+                onClick={() => setViewMode("table")}
+              >
+                Table
+              </Button>
+              <Button
+                size="xs"
+                h="26px"
+                borderRadius="full"
+                px={3}
+                leftIcon={<FiList />}
+                variant={viewMode === "list" ? "solid" : "ghost"}
+                colorScheme={viewMode === "list" ? "blue" : "gray"}
+                onClick={() => setViewMode("list")}
+              >
+                Compact
+              </Button>
+            </HStack>
+          </HStack>
         </Flex>
 
         {showUserSourceTabs && userSourceTab === "public_enrolled" && (
-          <Box mt={3} px={4} py={2.5} bg={externalNoticeBg} borderRadius="xl" borderLeft="3px solid" borderColor="purple.400">
-            <Text fontSize="xs" color={externalNoticeTextColor} fontWeight="500">
-              ⚠️ These employees self-enrolled via public course access. You can view their profiles but cannot edit or delete them.
+          <Box
+            mt={3}
+            px={3.5}
+            py={2}
+            bg={t.subtleSurfaceBg}
+            borderRadius="12px"
+            borderWidth="1px"
+            borderColor="purple.400"
+          >
+            <Text fontSize="xs" color={t.bodyColor} fontWeight="500">
+              These employees self-enrolled via public course access. You can view their profiles but cannot edit or delete them.
             </Text>
           </Box>
         )}
       </Box>
 
-        {!isCompact ? (
-          <CustomTable
-            data={users}
-            columns={columns}
-            loading={loading}
-            actions={{
-              actionBtn: {
-                addKey: {
-                  showAddButton: false,
-                },
-                editKey: {
-                  showEditButton: canEdit,
-                  title: "Edit Employee",
-                  function: (user: any) => {
-                    // Block edit for public-enrolled employees
-                    if (isPublicEnrolledUser?.(user)) return;
-                    onEdit(user);
-                  },
-                },
-                viewKey: {
-                  showViewButton: true,
-                  title: "View Employee",
-                  function: (user: any) => onView(user),
-                },
-                deleteKey: {
-                  showDeleteButton: canDelete,
-                  title: "Delete Employee",
-                  function: (user: any) => {
-                    // Block delete for public-enrolled employees
-                    if (isPublicEnrolledUser?.(user)) return;
-                    onDelete?.(user);
-                  },
-                },
-              },
-              search: {
-                show: true,
-                placeholder: "Search name, email, or role...",
-                searchValue: search,
-                onSearchChange: (event: any) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                },
-              },
-              resetData: {
-                show: true,
-                text: "Clear Filters",
-                function: () => {
-                  setSearch("");
-                  setLocationFilter?.("");
-                  onResetFilters?.();
-                  setPage(1);
-                },
-              },
-              pagination: {
-                show: true,
-                currentPage: page,
-                totalPages: pagination.totalPages || 1,
-                onClick: (nextPage: number) => setPage(nextPage),
-              },
-            }}
-          />
-        ) : (
-          <Stack spacing={3}>
-            <Flex gap={2} direction={{ base: "column", sm: "row" }} align={{ base: "stretch", sm: "center" }}>
-              <InputGroup flex="1">
-                <InputLeftElement pointerEvents="none">
-                  <Icon as={FiSearch} color={muted} />
-                </InputLeftElement>
-                <Input
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="Search employees"
-                  bg={cardBg}
-                  borderColor={borderColorLight}
-                  borderRadius="xl"
-                />
-              </InputGroup>
-              {(search || locationFilter) && (
-                <Button
-                  size="md"
-                  variant="outline"
-                  borderRadius="xl"
-                  flexShrink={0}
-                  onClick={() => {
-                    setSearch("");
-                    setLocationFilter?.("");
-                    onResetFilters?.();
-                    setPage(1);
-                  }}
-                >
-                  Clear Filters
-                </Button>
-              )}
-            </Flex>
+      {/* Body: Loading / Empty / Table or Compact List */}
+      {loading ? (
+        <Flex py={14} justify="center" align="center" direction="column" gap={3}>
+          <Spinner size="lg" thickness="3px" speed="0.65s" color="blue.500" />
+          <Text color={t.mutedColor} fontSize="sm" fontWeight="600">
+            Loading employees...
+          </Text>
+        </Flex>
+      ) : users.length === 0 ? (
+        <Flex direction="column" align="center" justify="center" p={10} textAlign="center" minH="240px">
+          <Flex w="56px" h="56px" bg={t.pillBg} color={t.pillColor} borderRadius="18px" align="center" justify="center" mb={4}>
+            <Icon as={FiSearch} boxSize={6} />
+          </Flex>
+          <Text fontWeight="800" fontSize="lg" color={t.headingColor}>
+            No employees found
+          </Text>
+          <Text mt={1.5} color={t.mutedColor} maxW="md" fontSize="sm">
+            No employees match the current search, role tab, or location filter.
+          </Text>
+          {(search || locationFilter) && (
+            <Button mt={4} size="sm" colorScheme="blue" variant="outline" borderRadius="full" onClick={clearAll} leftIcon={<FiSearch />}>
+              Clear Filters
+            </Button>
+          )}
+        </Flex>
+      ) : (
+        <>
+          {/* Desktop Table Mode (lg+ when Table selected) */}
+          {viewMode === "table" && (
+            <Box display={{ base: "none", lg: "block" }}>
+              <TableContainer overflowX="auto" className="customScrollBar">
+                <Table size="md">
+                  <Thead bg={t.tableHeadBg}>
+                    <Tr>
+                      <Th fontSize="11px" color={t.mutedColor} py={3.5} letterSpacing="0.06em">Employee</Th>
+                      <Th fontSize="11px" color={t.mutedColor} py={3.5} letterSpacing="0.06em">Organization</Th>
+                      <Th fontSize="11px" color={t.mutedColor} py={3.5} letterSpacing="0.06em">Role</Th>
+                      <Th fontSize="11px" color={t.mutedColor} py={3.5} letterSpacing="0.06em">Reporting Manager</Th>
+                      <Th fontSize="11px" color={t.mutedColor} py={3.5} letterSpacing="0.06em">Status</Th>
+                      <Th fontSize="11px" color={t.mutedColor} py={3.5} letterSpacing="0.06em" textAlign="right">Actions</Th>
+                    </Tr>
+                  </Thead>
+                  <Tbody>
+                    {users.map((user: any) => {
+                      const statusMeta = getUserStatusMeta(user);
+                      const manager = user.reportingManager;
+                      const deptName = getDepartmentLabel(user);
+                      const teamName = getTeamLabel(user);
+                      const officeLoc = getOfficeLocationDisplay(user) || getOfficeLocationPlace(user);
+                      const restricted = Boolean(isPublicEnrolledUser?.(user));
 
-            {loading ? (
-              <Box bg={cardBg} borderWidth="1px" borderColor={borderColorLight} borderRadius="xl" p={5}>
-                <Text fontSize="sm" color={muted}>Loading employees...</Text>
-              </Box>
-            ) : users.length === 0 ? (
-              <Box bg={cardBg} borderWidth="1px" borderColor={borderColorLight} borderRadius="xl" p={5}>
-                <Text fontSize="sm" color={muted}>No employees found for this filter.</Text>
-              </Box>
-            ) : (
-              users.map((user: any) => {
-                const statusMeta = getUserStatusMeta(user);
-                const reportingManager = user.reportingManager;
-                return (
-                  <Box key={user._id} bg={cardBg} borderWidth="1px" borderColor={borderColorLight} borderRadius="xl" p={4} boxShadow="sm">
-                    <HStack align="start" spacing={3} mb={3}>
-                      <Avatar
-                        size="sm"
-                        name={user.name || "Employee"}
-                        bgGradient="linear(to-br, blue.400, purple.500)"
-                        color="white"
-                      />
-                      <Box flex="1" minW={0}>
-                        <Text fontWeight="semibold" fontSize="sm" noOfLines={1}>{user.name || "--"}</Text>
-                        <Text fontSize="xs" color={muted} noOfLines={1}>{user.username || "No email"}</Text>
-                      </Box>
-                      <Badge colorScheme={statusMeta.colorScheme} variant="subtle" borderRadius="full">
-                        {statusMeta.label}
-                      </Badge>
-                    </HStack>
-
-                    <SimpleGrid columns={2} spacing={3} mb={3}>
-                      <Box>
-                        <Text fontSize="10px" textTransform="uppercase" color={muted}>Role</Text>
-                        <Text fontSize="xs" fontWeight="medium">{formatRoleLabel(user.role)}</Text>
-                      </Box>
-                      <Box>
-                        <Text fontSize="10px" textTransform="uppercase" color={muted}>Company</Text>
-                        <Text fontSize="xs" fontWeight="medium" noOfLines={1}>{user.company?.name || user.company?.company_name || "Unassigned"}</Text>
-                      </Box>
-                      <Box>
-                        <Text fontSize="10px" textTransform="uppercase" color={muted}>Department</Text>
-                        <Text fontSize="xs" fontWeight="medium" noOfLines={1}>{(typeof user.department === "string" ? user.department.trim() : user.department?.departmentName) || "--"}</Text>
-                      </Box>
-                      <Box>
-                        <Text fontSize="10px" textTransform="uppercase" color={muted}>Team</Text>
-                        <Text fontSize="xs" fontWeight="medium" noOfLines={1}>{(typeof user.team === "string" ? user.team.trim() : user.team?.name) || "--"}</Text>
-                      </Box>
-                      <Box>
-                        <Text fontSize="10px" textTransform="uppercase" color={muted}>Office Location</Text>
-                        <Text fontSize="xs" fontWeight="medium" noOfLines={1}>
-                          {getOfficeLocationDisplay(user) || getOfficeLocationPlace(user) || "--"}
-                        </Text>
-                      </Box>
-                      <Box>
-                        <Text fontSize="10px" textTransform="uppercase" color={muted}>Security</Text>
-                        <Text fontSize="xs" fontWeight="medium">
-                          {user.passwordStatus === "SET" ? "Password" : "Setup Pending"}
-                        </Text>
-                      </Box>
-                    </SimpleGrid>
-
-                    <Text fontSize="xs" color={muted} mb={3} noOfLines={1}>
-                      Reporting manager: {reportingManager?.name || reportingManager?.username || "Not assigned"}
-                    </Text>
-
-                    <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={2}>
-                      <Button size="sm" w="full" variant="outline" borderRadius="lg" colorScheme="purple" onClick={() => onProfileDetails(user)}>Profile</Button>
-                      <Button size="sm" w="full" variant="outline" borderRadius="lg" onClick={() => onView(user)}>View</Button>
-                      {canEdit ? <Button size="sm" w="full" variant="outline" borderRadius="lg" colorScheme="blue" onClick={() => onEdit(user)}>Edit</Button> : null}
-                      {onChangeManager && !isPublicEnrolledUser?.(user) ? <Button size="sm" w="full" variant="outline" borderRadius="lg" colorScheme="orange" onClick={() => onChangeManager(user)}>Change Manager</Button> : null}
-                      {canToggleStatus ? (
-                        <Button
-                          size="sm"
-                          w="full"
-                          borderRadius="lg"
-                          colorScheme={statusMeta.label !== "Inactive" ? "red" : "green"}
-                          variant={statusMeta.label !== "Inactive" ? "outline" : "solid"}
-                          onClick={() => onToggleStatus?.(user)}
-                          isLoading={statusUpdatingId === user._id}
+                      return (
+                        <Tr
+                          key={user._id}
+                          _hover={{ bg: t.hoverSurfaceBg }}
+                          transition="background 0.15s ease"
                         >
-                          {statusMeta.label !== "Inactive" ? "Deactivate" : "Activate"}
-                        </Button>
-                      ) : null}
-                      {canDelete ? <Button size="sm" w="full" variant="outline" borderRadius="lg" colorScheme="red" onClick={() => onDelete?.(user)}>Delete</Button> : null}
-                    </SimpleGrid>
-                  </Box>
-                );
-              })
-            )}
+                          <Td py={3.5} borderColor={t.subtleBorderColor}>
+                            <HStack spacing={3}>
+                              <Box w="3.5px" h="36px" borderRadius="full" bg={t.accentHex} flexShrink={0} />
+                              <Avatar
+                                size="sm"
+                                name={user.name || "Employee"}
+                                src={user?.pic?.url || (typeof user?.pic === "string" ? user.pic : undefined)}
+                                bgGradient={`linear(135deg, ${t.accentHex}, #7C3AED)`}
+                                color="white"
+                                borderRadius="10px"
+                                fontWeight="700"
+                              />
+                              <Box minW={0} maxW="230px">
+                                <Text fontWeight="700" fontSize="sm" color={t.headingColor} noOfLines={1}>
+                                  {user.name || "--"}
+                                </Text>
+                                <HStack spacing={1.5} mt={0.5} minW={0}>
+                                  <Text fontSize="xs" color={muted} noOfLines={1}>
+                                    {user.username || "No email"}
+                                  </Text>
+                                  {user.code ? (
+                                    <Text fontSize="11px" color={t.mutedColor} fontFamily="mono" fontWeight="600" flexShrink={0}>
+                                      #{user.code}
+                                    </Text>
+                                  ) : null}
+                                </HStack>
+                              </Box>
+                            </HStack>
+                          </Td>
+                          <Td py={3.5} borderColor={t.subtleBorderColor}>
+                            <Box maxW="210px">
+                              <HStack spacing={1.5} color={t.bodyColor}>
+                                <Icon as={FiBriefcase} color="purple.400" boxSize="12px" flexShrink={0} />
+                                <Text fontSize="xs" fontWeight="600" noOfLines={1}>
+                                  {deptName}
+                                  {teamName ? ` • ${teamName}` : ""}
+                                </Text>
+                              </HStack>
+                              <HStack spacing={1.5} color={muted} mt={0.5}>
+                                <Icon as={FiMapPin} boxSize="11px" flexShrink={0} />
+                                <Text fontSize="11px" noOfLines={1}>
+                                  {officeLoc || "No office location"}
+                                </Text>
+                              </HStack>
+                            </Box>
+                          </Td>
+                          <Td py={3.5} borderColor={t.subtleBorderColor}>
+                            <Badge
+                              bg={t.pillBg}
+                              color={t.pillColor}
+                              borderRadius="full"
+                              px={2.5}
+                              py={0.5}
+                              fontSize="11px"
+                              fontWeight="700"
+                              textTransform="capitalize"
+                            >
+                              {formatRoleLabel(user.role)}
+                            </Badge>
+                          </Td>
+                          <Td py={3.5} borderColor={t.subtleBorderColor}>
+                            {manager ? (
+                              <Box maxW="190px">
+                                <Text fontSize="xs" fontWeight="700" color={t.headingColor} noOfLines={1}>
+                                  {manager.name || manager.username || "Manager"}
+                                </Text>
+                                {manager.username ? (
+                                  <Text fontSize="11px" color={muted} noOfLines={1}>
+                                    {manager.username}
+                                  </Text>
+                                ) : null}
+                              </Box>
+                            ) : (
+                              <Text fontSize="xs" color={muted} fontStyle="italic">
+                                Not assigned
+                              </Text>
+                            )}
+                          </Td>
+                          <Td py={3.5} borderColor={t.subtleBorderColor}>
+                            <Badge
+                              colorScheme={statusMeta.colorScheme}
+                              variant="subtle"
+                              borderRadius="full"
+                              px={2.5}
+                              py={0.5}
+                              fontSize="xs"
+                              display="inline-flex"
+                              alignItems="center"
+                              gap={1.5}
+                            >
+                              <Box w="6px" h="6px" borderRadius="full" bg={statusMeta.dotColor} />
+                              {statusMeta.label}
+                            </Badge>
+                          </Td>
+                          <Td py={3.5} textAlign="right" borderColor={t.subtleBorderColor}>
+                            <HStack spacing={1} justify="flex-end">
+                              <Tooltip label="Extended Profile" hasArrow>
+                                <IconButton
+                                  aria-label="Profile"
+                                  icon={<FiFileText />}
+                                  size="xs"
+                                  w="28px"
+                                  h="28px"
+                                  borderRadius="lg"
+                                  variant="ghost"
+                                  colorScheme="purple"
+                                  onClick={() => onProfileDetails(user)}
+                                />
+                              </Tooltip>
+                              <Tooltip label="View Details" hasArrow>
+                                <IconButton
+                                  aria-label="View"
+                                  icon={<FiEye />}
+                                  size="xs"
+                                  w="28px"
+                                  h="28px"
+                                  borderRadius="lg"
+                                  variant="ghost"
+                                  colorScheme="blue"
+                                  onClick={() => onView(user)}
+                                />
+                              </Tooltip>
+                              {canEdit && !restricted && (
+                                <Tooltip label="Edit Employee" hasArrow>
+                                  <IconButton
+                                    aria-label="Edit"
+                                    icon={<FiEdit2 />}
+                                    size="xs"
+                                    w="28px"
+                                    h="28px"
+                                    borderRadius="lg"
+                                    variant="ghost"
+                                    colorScheme="blue"
+                                    onClick={() => onEdit(user)}
+                                  />
+                                </Tooltip>
+                              )}
+                              {onChangeManager && !restricted && (
+                                <Tooltip label="Change Manager" hasArrow>
+                                  <IconButton
+                                    aria-label="Change Manager"
+                                    icon={<FiUserPlus />}
+                                    size="xs"
+                                    w="28px"
+                                    h="28px"
+                                    borderRadius="lg"
+                                    variant="ghost"
+                                    colorScheme="orange"
+                                    onClick={() => onChangeManager(user)}
+                                  />
+                                </Tooltip>
+                              )}
+                              {canToggleStatus && (
+                                <Tooltip label={statusMeta.label !== "Inactive" ? "Deactivate" : "Activate"} hasArrow>
+                                  <IconButton
+                                    aria-label={statusMeta.label !== "Inactive" ? "Deactivate" : "Activate"}
+                                    icon={<FiShield />}
+                                    size="xs"
+                                    w="28px"
+                                    h="28px"
+                                    borderRadius="lg"
+                                    variant="ghost"
+                                    colorScheme={statusMeta.label !== "Inactive" ? "orange" : "green"}
+                                    isLoading={statusUpdatingId === user._id}
+                                    onClick={() => onToggleStatus?.(user)}
+                                  />
+                                </Tooltip>
+                              )}
+                              {canDelete && !restricted && (
+                                <Tooltip label="Delete" hasArrow>
+                                  <IconButton
+                                    aria-label="Delete"
+                                    icon={<FiTrash2 />}
+                                    size="xs"
+                                    w="28px"
+                                    h="28px"
+                                    borderRadius="lg"
+                                    variant="ghost"
+                                    colorScheme="red"
+                                    onClick={() => onDelete?.(user)}
+                                  />
+                                </Tooltip>
+                              )}
+                            </HStack>
+                          </Td>
+                        </Tr>
+                      );
+                    })}
+                  </Tbody>
+                </Table>
+              </TableContainer>
+            </Box>
+          )}
 
-            <HStack justify="space-between">
-              <Button size="sm" variant="outline" onClick={() => setPage(Math.max(1, page - 1))} isDisabled={page <= 1}>
+          {/* Compact List View (Compact selected on Desktop OR always on Tablet/Mobile < lg) */}
+          <VStack
+            display={viewMode === "list" ? "flex" : { base: "flex", lg: "none" }}
+            spacing={0}
+            align="stretch"
+            divider={<Divider borderColor={t.subtleBorderColor} />}
+          >
+            {users.map((user: any) => {
+              const statusMeta = getUserStatusMeta(user);
+              const manager = user.reportingManager;
+              const deptName = getDepartmentLabel(user);
+              const teamName = getTeamLabel(user);
+              const officeLoc = getOfficeLocationDisplay(user) || getOfficeLocationPlace(user);
+              const restricted = Boolean(isPublicEnrolledUser?.(user));
+
+              return (
+                <Flex
+                  key={user._id}
+                  px={{ base: 3.5, md: 5 }}
+                  py={3.5}
+                  align={{ base: "flex-start", md: "center" }}
+                  justify="space-between"
+                  direction={{ base: "column", md: "row" }}
+                  gap={3}
+                  borderLeftWidth="4px"
+                  borderLeftColor={t.accentHex}
+                  _hover={{ bg: t.hoverSurfaceBg }}
+                  transition="background 0.15s ease"
+                  minW={0}
+                >
+                  <HStack spacing={3} minW={0} flex="1" w="full">
+                    <Avatar
+                      size="md"
+                      name={user.name || "Employee"}
+                      src={user?.pic?.url || (typeof user?.pic === "string" ? user.pic : undefined)}
+                      bgGradient={`linear(135deg, ${t.accentHex}, #7C3AED)`}
+                      color="white"
+                      borderRadius="12px"
+                      fontWeight="bold"
+                      flexShrink={0}
+                    />
+                    <Box minW={0} flex="1">
+                      <HStack spacing={2} wrap="wrap">
+                        <Text fontWeight="800" fontSize="sm" color={t.headingColor} noOfLines={1}>
+                          {user.name || "--"}
+                        </Text>
+                        <Badge
+                          bg={t.pillBg}
+                          color={t.pillColor}
+                          borderRadius="full"
+                          px={2}
+                          py={0.5}
+                          fontSize="10px"
+                          textTransform="capitalize"
+                        >
+                          {formatRoleLabel(user.role)}
+                        </Badge>
+                        {user.code ? (
+                          <Text fontSize="11px" color={t.mutedColor} fontFamily="mono" fontWeight="600">
+                            #{user.code}
+                          </Text>
+                        ) : null}
+                      </HStack>
+                      <HStack spacing={3} mt={1} fontSize="xs" color={t.mutedColor} flexWrap="wrap">
+                        <HStack spacing={1} maxW={{ base: "220px", sm: "240px" }}>
+                          <Icon as={FiMail} boxSize="11px" flexShrink={0} />
+                          <Text isTruncated>{user.username || "No email"}</Text>
+                        </HStack>
+                        <HStack spacing={1}>
+                          <Icon as={FiBriefcase} boxSize="11px" flexShrink={0} />
+                          <Text noOfLines={1}>
+                            {deptName}
+                            {teamName ? ` • ${teamName}` : ""}
+                          </Text>
+                        </HStack>
+                        {officeLoc ? (
+                          <HStack spacing={1}>
+                            <Icon as={FiMapPin} boxSize="11px" flexShrink={0} />
+                            <Text noOfLines={1}>{officeLoc}</Text>
+                          </HStack>
+                        ) : null}
+                        <HStack spacing={1}>
+                          <Icon as={FiUserCheck} boxSize="11px" flexShrink={0} />
+                          <Text noOfLines={1}>
+                            {manager?.name || manager?.username || "No manager"}
+                          </Text>
+                        </HStack>
+                      </HStack>
+                    </Box>
+                  </HStack>
+
+                  <Flex
+                    align="center"
+                    gap={1.5}
+                    flexShrink={0}
+                    wrap="wrap"
+                    w={{ base: "full", md: "auto" }}
+                    justify={{ base: "flex-start", md: "flex-end" }}
+                  >
+                    <Badge
+                      colorScheme={statusMeta.colorScheme}
+                      variant="subtle"
+                      borderRadius="full"
+                      px={2.5}
+                      py={0.5}
+                      fontSize="10px"
+                      fontWeight="700"
+                      display="inline-flex"
+                      alignItems="center"
+                      gap={1}
+                    >
+                      <Box w="5px" h="5px" borderRadius="full" bg={statusMeta.dotColor} />
+                      {statusMeta.label}
+                    </Badge>
+                    <Badge
+                      variant="subtle"
+                      colorScheme={user.passwordStatus === "SET" ? "blue" : "orange"}
+                      borderRadius="full"
+                      px={2}
+                      py={0.5}
+                      fontSize="10px"
+                    >
+                      {user.passwordStatus === "SET" ? "Password" : "Setup"}
+                    </Badge>
+                    <Button size="xs" h="28px" borderRadius="full" variant="outline" borderColor={t.borderColor} onClick={() => onProfileDetails(user)}>
+                      Profile
+                    </Button>
+                    <Button size="xs" h="28px" borderRadius="full" variant="outline" borderColor={t.borderColor} onClick={() => onView(user)}>
+                      View
+                    </Button>
+                    {canEdit && !restricted ? (
+                      <Button size="xs" h="28px" borderRadius="full" variant="outline" colorScheme="blue" onClick={() => onEdit(user)}>
+                        Edit
+                      </Button>
+                    ) : null}
+                    {onChangeManager && !restricted ? (
+                      <Button size="xs" h="28px" borderRadius="full" variant="outline" colorScheme="orange" onClick={() => onChangeManager(user)}>
+                        Manager
+                      </Button>
+                    ) : null}
+                    {canToggleStatus ? (
+                      <Button
+                        size="xs"
+                        h="28px"
+                        borderRadius="full"
+                        colorScheme={statusMeta.label !== "Inactive" ? "orange" : "green"}
+                        variant={statusMeta.label !== "Inactive" ? "outline" : "solid"}
+                        isLoading={statusUpdatingId === user._id}
+                        onClick={() => onToggleStatus?.(user)}
+                      >
+                        {statusMeta.label !== "Inactive" ? "Deactivate" : "Activate"}
+                      </Button>
+                    ) : null}
+                    {canDelete && !restricted ? (
+                      <Button size="xs" h="28px" borderRadius="full" variant="outline" colorScheme="red" onClick={() => onDelete?.(user)}>
+                        Delete
+                      </Button>
+                    ) : null}
+                  </Flex>
+                </Flex>
+              );
+            })}
+          </VStack>
+
+          {/* Integrated Pagination Footer */}
+          <Flex
+            px={{ base: 4, md: 5 }}
+            py={3}
+            borderTopWidth="1px"
+            borderColor={t.subtleBorderColor}
+            justify="space-between"
+            align="center"
+            gap={3}
+            wrap="wrap"
+          >
+            <Text fontSize="xs" color={t.mutedColor} fontWeight="600">
+              Page {page} of {totalPages} • {totalCount} total
+            </Text>
+            <HStack spacing={2}>
+              <Button
+                size="xs"
+                h="30px"
+                px={3}
+                variant="outline"
+                borderColor={t.borderColor}
+                borderRadius="full"
+                leftIcon={<FiChevronLeft />}
+                isDisabled={page <= 1}
+                onClick={() => setPage(Math.max(1, page - 1))}
+              >
                 Prev
               </Button>
-              <Text fontSize="xs" color={muted}>
-                Page {page} of {pagination.totalPages || 1}
-              </Text>
               <Button
-                size="sm"
+                size="xs"
+                h="30px"
+                px={3}
                 variant="outline"
-                onClick={() => setPage(Math.min(pagination.totalPages || 1, page + 1))}
-                isDisabled={page >= (pagination.totalPages || 1)}
+                borderColor={t.borderColor}
+                borderRadius="full"
+                rightIcon={<FiChevronRight />}
+                isDisabled={page >= totalPages}
+                onClick={() => setPage(Math.min(totalPages, page + 1))}
               >
                 Next
               </Button>
             </HStack>
-          </Stack>
-        )}
-    </VStack>
+          </Flex>
+        </>
+      )}
+    </Box>
   );
 });
 

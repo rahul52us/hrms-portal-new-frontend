@@ -24,8 +24,8 @@ import {
   Thead,
   Tr,
   Skeleton,
-  useColorModeValue,
 } from "@chakra-ui/react";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type CompensationComponent = {
   code: string;
@@ -79,10 +79,11 @@ function formatDate(value: string | null) {
 }
 
 function ComponentsTable({ assignment }: { assignment: CompensationAssignment }) {
-  const headingBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
-  const cardBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const muted = useColorModeValue("gray.600", "gray.400");
+  const t = useWorkspaceV2Tokens();
+  const headingBg = t.tableHeadBg;
+  const borderColor = t.borderColor;
+  const cardBg = t.subtleSurfaceBg;
+  const muted = t.mutedColor;
 
   return (
     <>
@@ -149,17 +150,18 @@ function ComponentsTable({ assignment }: { assignment: CompensationAssignment })
 }
 
 export default function CompensationProfilePanel({ data, loading = false, error = "" }: Props) {
-  const surface = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
+  const t = useWorkspaceV2Tokens();
+  const surface = t.surfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
 
   if (loading) {
-    return <Stack spacing={4}><Skeleton h="110px" borderRadius="md" /><Skeleton h="260px" borderRadius="md" /></Stack>;
+    return <Stack spacing={3.5}><Skeleton h="110px" borderRadius="18px" /><Skeleton h="260px" borderRadius="18px" /></Stack>;
   }
 
   if (error) {
     return (
-      <Alert status="error" borderRadius="md" alignItems="flex-start">
+      <Alert status="error" borderRadius="16px" alignItems="flex-start">
         <AlertIcon mt={1} />
         <Box>
           <Text fontWeight="800">Unable to load compensation</Text>
@@ -171,8 +173,8 @@ export default function CompensationProfilePanel({ data, loading = false, error 
 
   if (!data || data.visibility === "hidden") {
     return (
-      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={6}>
-        <Text fontWeight="800">Compensation details are hidden</Text>
+      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={5} boxShadow={t.cardShadow}>
+        <Text fontWeight="800" color={t.headingColor}>Compensation details are hidden</Text>
         <Text mt={1} fontSize="sm" color={muted}>Your company has not enabled compensation visibility for employee profiles.</Text>
       </Box>
     );
@@ -182,37 +184,55 @@ export default function CompensationProfilePanel({ data, loading = false, error 
 
   if (!current) {
     return (
-      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={6}>
-        <Text fontWeight="800">No current compensation assignment</Text>
+      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={5} boxShadow={t.cardShadow}>
+        <Text fontWeight="800" color={t.headingColor}>No current compensation assignment</Text>
         <Text mt={1} fontSize="sm" color={muted}>A published compensation package has not been assigned for the current date.</Text>
       </Box>
     );
   }
 
   return (
-    <Stack spacing={5}>
-      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="2xl" p={{ base: 4, md: 6 }}>
-        <Stack spacing={5}>
+    <Stack spacing={3.5}>
+      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 4, md: 5 }} boxShadow={t.cardShadow}>
+        <Stack spacing={4}>
           <Box>
-            <Text fontSize="lg" fontWeight="800">Current compensation</Text>
-            <Text mt={1} fontSize="sm" color={muted}>
+            <Text fontSize="md" fontWeight="800" color={t.headingColor}>Current compensation</Text>
+            <Text mt={0.5} fontSize="xs" color={muted}>
               {current.structureName} ({current.structureCode}) | Version {current.versionNumber} | Effective {formatDate(current.effectiveFrom)}
             </Text>
           </Box>
-          <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={5}>
-            <Box><Text fontSize="xs" color={muted}>Monthly gross</Text><Text fontWeight="800">{formatMoney(current.totals.monthlyGrossMinor, current)}</Text></Box>
-            <Box><Text fontSize="xs" color={muted}>Monthly deductions</Text><Text fontWeight="800">{formatMoney(current.totals.monthlyDeductionsMinor, current)}</Text></Box>
-            <Box><Text fontSize="xs" color={muted}>Monthly net</Text><Text fontWeight="800">{formatMoney(current.totals.monthlyNetMinor, current)}</Text></Box>
-            <Box><Text fontSize="xs" color={muted}>Annual gross</Text><Text fontWeight="800">{formatMoney(current.totals.annualGrossMinor, current)}</Text></Box>
+          <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={3}>
+            {[
+              { label: "Monthly gross", val: formatMoney(current.totals.monthlyGrossMinor, current) },
+              { label: "Monthly deductions", val: formatMoney(current.totals.monthlyDeductionsMinor, current) },
+              { label: "Monthly net", val: formatMoney(current.totals.monthlyNetMinor, current) },
+              { label: "Annual gross", val: formatMoney(current.totals.annualGrossMinor, current) },
+            ].map((item) => (
+              <Box
+                key={item.label}
+                p={3.5}
+                borderRadius="14px"
+                bg={t.subtleSurfaceBg}
+                borderWidth="1px"
+                borderColor={t.subtleBorderColor}
+              >
+                <Text fontSize="10px" fontWeight="800" textTransform="uppercase" letterSpacing="0.06em" color={muted}>
+                  {item.label}
+                </Text>
+                <Text mt={1} fontSize={{ base: "sm", md: "md" }} fontWeight="800" color={t.headingColor} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                  {item.val}
+                </Text>
+              </Box>
+            ))}
           </SimpleGrid>
           <ComponentsTable assignment={current} />
         </Stack>
       </Box>
 
       {data.visibility === "history" ? (
-        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="2xl" p={{ base: 4, md: 6 }}>
-          <Text fontSize="lg" fontWeight="800">Compensation history</Text>
-          <Text mt={1} mb={4} fontSize="sm" color={muted}>Previous effective packages only. Future and cancelled assignments are excluded.</Text>
+        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 4, md: 5 }} boxShadow={t.cardShadow}>
+          <Text fontSize="md" fontWeight="800" color={t.headingColor}>Compensation history</Text>
+          <Text mt={0.5} mb={3} fontSize="xs" color={muted}>Previous effective packages only. Future and cancelled assignments are excluded.</Text>
           {data.history.length ? (
             <Accordion allowMultiple>
               {data.history.map((assignment) => (

@@ -27,7 +27,6 @@ import {
   Thead,
   Tooltip,
   Tr,
-  useColorModeValue,
 } from "@chakra-ui/react";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -37,9 +36,11 @@ import {
   FiChevronUp,
   FiClock,
   FiDownload,
+  FiList,
   FiRefreshCw,
   FiSearch,
   FiSliders,
+  FiTable,
 } from "react-icons/fi";
 import { format } from "date-fns";
 import stores from "@/app/store/stores";
@@ -47,7 +48,10 @@ import { observer } from "mobx-react-lite";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import AppSelect from "@/app/component/common/AppSelect/AppSelect";
 import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
-import { PageBanner } from "@/app/component/common/PageBanner/PageBanner";
+import {
+  V2PageHeader,
+  useWorkspaceV2Tokens,
+} from "@/app/component/common/WorkspaceV2Primitives";
 import { formatMinutes, timesheetColors, timesheetLabels } from "../calendar/timesheetUi.utils";
 import OperationsLookup from "./OperationsLookup";
 import OperationsDayDrawer from "./OperationsDayDrawer";
@@ -115,13 +119,14 @@ const statuses: Record<string, string> = {
 };
 
 function Workspace() {
-  const cardBg = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const labelColor = useColorModeValue("gray.700", "gray.300");
-  const head = useColorModeValue("gray.50", "gray.900");
-  const subtleBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const rowHoverBg = useColorModeValue("blue.50", "whiteAlpha.50");
+  const t = useWorkspaceV2Tokens();
+  const cardBg = t.surfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
+  const labelColor = t.bodyColor;
+  const head = t.tableHeadBg;
+  const subtleBg = t.subtleSurfaceBg;
+  const rowHoverBg = t.hoverSurfaceBg;
 
   const [options, setOptions] = useState<{ scopes: Scope[]; canExport: boolean } | null>(null),
     [scope, setScope] = useState<Scope>("organization"),
@@ -146,6 +151,7 @@ function Workspace() {
     [exportError, setExportError] = useState("");
   const [day, setDay] = useState<{ employeeId: string; date: string } | null>(null),
     [monthlyDetail, setMonthlyDetail] = useState<MonthRow | null>(null);
+  const [viewMode, setViewMode] = useState<"table" | "compact">("table");
   const ready = stores.auth.sessionReady && Boolean(stores.auth.user),
     actorId = stores.auth.user?._id;
 
@@ -359,71 +365,80 @@ function Workspace() {
 
   return (
     <Box minW={0} w="full">
-      <Stack spacing={5} maxW="1600px" mx="auto">
-        <PageBanner
-          title="Timesheets"
+      <Stack spacing={{ base: 3, md: 3.5 }} maxW="1520px" mx="auto">
+        <V2PageHeader
+          eyebrow="Time Tracking"
+          titlePrefix="Timesheet"
+          titleHighlight="Operations"
           subtitle="Track daily logs, monthly summaries, and project effort across your scope."
           icon={FiClock}
-          showBackButton={false}
-          colorScheme="blue"
-        >
-          <Flex gap={2.5} align="center" wrap="wrap" w={{ base: "full", sm: "auto" }}>
-            <Tooltip label="Refresh timesheets" hasArrow>
-              <IconButton
-                aria-label="Refresh timesheets"
-                icon={<FiRefreshCw />}
-                variant="outline"
-                borderRadius="xl"
-                h="40px"
-                w="40px"
-                isDisabled={!options}
-                isLoading={loading && Boolean(options)}
-                onClick={() => setRevision((r) => r + 1)}
-              />
-            </Tooltip>
-            {options?.canExport ? (
-              <HStack spacing={2} flex={{ base: "1", sm: "initial" }}>
-                <AppSelect
-                  aria-label="Timesheet export format"
-                  w={{ base: "full", sm: "110px" }}
-                  h="40px"
-                  value={exportFormat}
-                  onChange={(e) => setExportFormat(e.target.value)}
-                >
-                  <option value="csv">CSV</option>
-                  <option value="xlsx">XLSX</option>
-                </AppSelect>
-                <Tooltip
-                  label={
-                    total > 5000 ? "Narrow filters to at most 5,000 rows" : "Export filtered report"
-                  }
-                  hasArrow
-                >
-                  <IconButton
-                    aria-label="Export timesheet report"
-                    icon={<FiDownload />}
-                    colorScheme="blue"
-                    borderRadius="xl"
-                    h="40px"
-                    w="40px"
-                    isLoading={exporting}
-                    isDisabled={loading || !result || !total || total > 5000}
-                    onClick={download}
-                  />
-                </Tooltip>
-              </HStack>
-            ) : null}
-          </Flex>
-        </PageBanner>
+          actions={
+            <Flex gap={2} align="center" wrap="wrap" w={{ base: "full", sm: "auto" }}>
+              <Tooltip label="Refresh timesheets" hasArrow>
+                <IconButton
+                  aria-label="Refresh timesheets"
+                  icon={<FiRefreshCw />}
+                  variant="outline"
+                  borderColor={border}
+                  bg={cardBg}
+                  borderRadius="full"
+                  h="36px"
+                  w="36px"
+                  isDisabled={!options}
+                  isLoading={loading && Boolean(options)}
+                  onClick={() => setRevision((r) => r + 1)}
+                />
+              </Tooltip>
+              {options?.canExport ? (
+                <HStack spacing={2} flex={{ base: "1", sm: "initial" }}>
+                  <AppSelect
+                    aria-label="Timesheet export format"
+                    w={{ base: "full", sm: "104px" }}
+                    h="36px"
+                    borderRadius="full"
+                    value={exportFormat}
+                    onChange={(e) => setExportFormat(e.target.value)}
+                  >
+                    <option value="csv">CSV</option>
+                    <option value="xlsx">XLSX</option>
+                  </AppSelect>
+                  <Tooltip
+                    label={
+                      total > 5000 ? "Narrow filters to at most 5,000 rows" : "Export filtered report"
+                    }
+                    hasArrow
+                  >
+                    <Button
+                      aria-label="Export timesheet report"
+                      leftIcon={<FiDownload />}
+                      colorScheme="blue"
+                      bgGradient={`linear(to-r, ${t.accentHex}, #7C3AED)`}
+                      color="white"
+                      borderRadius="full"
+                      h="36px"
+                      px={4}
+                      size="sm"
+                      isLoading={exporting}
+                      isDisabled={loading || !result || !total || total > 5000}
+                      onClick={download}
+                    >
+                      Export
+                    </Button>
+                  </Tooltip>
+                </HStack>
+              ) : null}
+            </Flex>
+          }
+        />
 
         {options ? (
           <Box
             bg={cardBg}
             borderWidth="1px"
             borderColor={border}
-            borderRadius="2xl"
+            borderRadius="18px"
             p={{ base: 4, md: 5 }}
-            boxShadow="sm"
+            boxShadow={t.cardShadow}
           >
             <Stack spacing={4}>
               <SimpleGrid columns={{ base: 1, sm: 2, lg: view === "effort" ? 4 : 3 }} spacing={3.5} alignItems="end">
@@ -704,33 +719,33 @@ function Workspace() {
 
               {result ? (
                 <>
-                  <Divider borderColor={border} />
+                  <Divider borderColor={t.subtleBorderColor} />
                   <Box>
                     <Text
-                      fontSize="xs"
-                      fontWeight="700"
+                      fontSize="10px"
+                      fontWeight="800"
                       textTransform="uppercase"
-                      letterSpacing="wider"
+                      letterSpacing="0.08em"
                       color={muted}
                       mb={2.5}
                     >
                       {result.summaryScope === "page" ? "Page totals" : "Filtered totals"}
                     </Text>
-                    <SimpleGrid columns={{ base: 2, sm: 3, xl: 6 }} spacing={3}>
+                    <SimpleGrid columns={{ base: 2, sm: 3, xl: 6 }} spacing={2.5}>
                       {summaryMetrics.map(([label, value]) => (
                         <Box
                           key={label as string}
                           bg={subtleBg}
                           borderWidth="1px"
-                          borderColor={border}
-                          borderRadius="xl"
+                          borderColor={t.subtleBorderColor}
+                          borderRadius="14px"
                           px={3.5}
                           py={2.5}
                         >
-                          <Text fontSize="xs" color={muted} fontWeight="600" noOfLines={1}>
+                          <Text fontSize="10px" textTransform="uppercase" letterSpacing="0.06em" color={muted} fontWeight="800" noOfLines={1}>
                             {label}
                           </Text>
-                          <Text fontSize={{ base: "lg", md: "xl" }} fontWeight="800" mt={0.5}>
+                          <Text fontSize={{ base: "md", md: "lg" }} fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
                             {value ?? 0}
                           </Text>
                         </Box>
@@ -757,18 +772,74 @@ function Workspace() {
         ) : null}
 
         {loading ? (
-          <Skeleton h="350px" borderRadius="2xl" />
+          <Skeleton h="350px" borderRadius="18px" />
         ) : result ? (
           <Box
             minW={0}
             bg={cardBg}
             borderWidth="1px"
             borderColor={border}
-            borderRadius="2xl"
+            borderRadius="18px"
             overflow="hidden"
-            boxShadow="sm"
+            boxShadow={t.cardShadow}
           >
+            {/* Unified Table / Compact View Toolbar (Super Admin Parity) */}
+            <Flex
+              px={{ base: 4, md: 5 }}
+              py={3}
+              borderBottomWidth="1px"
+              borderColor={border}
+              justify="space-between"
+              align="center"
+              gap={3}
+              wrap="wrap"
+            >
+              <HStack spacing={2}>
+                <Text fontSize="xs" fontWeight="800" color={t.headingColor} textTransform="uppercase" letterSpacing="0.06em">
+                  {view === "monthly" ? "Monthly Summary" : view === "effort" ? "Project Effort" : "Daily Register"}
+                </Text>
+                <Badge bg={t.pillBg} color={t.pillColor} borderRadius="full" px={2.5} py={0.5} fontSize="11px" fontWeight="700">
+                  {total} {view === "monthly" ? "employees" : view === "effort" ? "groups" : "rows"}
+                </Badge>
+              </HStack>
+              <HStack
+                display={{ base: "none", lg: "flex" }}
+                spacing={1}
+                bg={subtleBg}
+                p={1}
+                borderRadius="full"
+                borderWidth="1px"
+                borderColor={border}
+              >
+                <Button
+                  size="xs"
+                  h="26px"
+                  borderRadius="full"
+                  px={3}
+                  leftIcon={<FiTable />}
+                  variant={viewMode === "table" ? "solid" : "ghost"}
+                  colorScheme={viewMode === "table" ? "blue" : "gray"}
+                  onClick={() => setViewMode("table")}
+                >
+                  Table
+                </Button>
+                <Button
+                  size="xs"
+                  h="26px"
+                  borderRadius="full"
+                  px={3}
+                  leftIcon={<FiList />}
+                  variant={viewMode === "compact" ? "solid" : "ghost"}
+                  colorScheme={viewMode === "compact" ? "blue" : "gray"}
+                  onClick={() => setViewMode("compact")}
+                >
+                  Compact
+                </Button>
+              </HStack>
+            </Flex>
+
             {/* Desktop Table View */}
+            {viewMode === "table" && (
             <Box display={{ base: "none", lg: "block" }}>
               <TableContainer overflowX="auto" className="customScrollBar">
                 <Table size="sm" variant="simple">
@@ -923,9 +994,10 @@ function Workspace() {
                 </Table>
               </TableContainer>
             </Box>
+            )}
 
-            {/* Mobile & Tablet Card View */}
-            <Box display={{ base: "block", lg: "none" }} p={3}>
+            {/* Compact Card View (Desktop when Compact selected, plus Mobile/Tablet cards) */}
+            <Box display={viewMode === "compact" ? "block" : { base: "block", lg: "none" }} p={{ base: 3, lg: 4 }}>
               {!result.data.length ? (
                 <Text py={8} textAlign="center" color={muted} fontSize="sm">
                   No timesheets match these filters.

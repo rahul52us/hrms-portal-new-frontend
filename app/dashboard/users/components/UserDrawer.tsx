@@ -28,18 +28,20 @@ import { genderOptions } from "../../../config/constant";
 import ManagerHierarchy from "./ManagerHierarchy";
 import { PrivateImage } from "@/app/component/common/PrivateImage";
 import CreationOnboardingFields from "../../onboarding/CreationOnboardingFields";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 const SectionCard = ({ title, icon, children }: any) => {
-  const cardBg = useColorModeValue("gray.50", "gray.900");
-  const cardBorder = useColorModeValue("gray.200", "gray.700");
-  const iconBg = useColorModeValue("blue.50", "whiteAlpha.100");
-  const iconColor = useColorModeValue("blue.600", "blue.300");
-  const titleColor = useColorModeValue("gray.700", "gray.200");
+  const t = useWorkspaceV2Tokens();
+  const cardBg = t.subtleSurfaceBg;
+  const cardBorder = t.borderColor;
+  const iconBg = t.pillBg;
+  const iconColor = t.pillColor;
+  const titleColor = t.headingColor;
 
   return (
     <Box
       p={{ base: 4, md: 5 }}
-      borderRadius="2xl"
+      borderRadius="16px"
       bg={cardBg}
       borderWidth="1px"
       borderColor={cardBorder}

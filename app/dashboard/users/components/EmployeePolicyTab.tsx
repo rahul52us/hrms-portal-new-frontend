@@ -25,6 +25,7 @@ import {
   workforcePolicyStore,
 } from "@/app/store/workforcePolicyStore/workforcePolicyStore";
 import { useEffect, useRef, useState } from "react";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 const getLocalDateValue = () => {
   const date = new Date();
@@ -88,15 +89,24 @@ const PolicyCard = ({
   resolved: ResolvedPolicyResource | null;
   kind: "attendance" | "schedule" | "holiday" | "leave" | "remote";
 }) => {
-  const borderColor = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
+  const t = useWorkspaceV2Tokens();
+  const borderColor = t.borderColor;
+  const muted = t.mutedColor;
 
   if (!resolved) {
     return (
-      <Box borderWidth="1px" borderColor="red.200" borderRadius="md" p={4} minH={{ base: "auto", lg: "210px" }}>
+      <Box
+        bg={t.surfaceBg}
+        borderWidth="1px"
+        borderColor="red.300"
+        borderRadius="16px"
+        p={4}
+        boxShadow={t.cardShadow}
+        minH={{ base: "auto", lg: "210px" }}
+      >
         <HStack justify="space-between">
-          <Text fontWeight="700">{title}</Text>
-          <Badge colorScheme="red">Missing</Badge>
+          <Text fontWeight="700" color={t.headingColor}>{title}</Text>
+          <Badge colorScheme="red" borderRadius="full" px={2.5}>Missing</Badge>
         </HStack>
         <Text mt={4} fontSize="sm" color={muted}>
           No published configuration is effective for this employee and date.
@@ -114,7 +124,15 @@ const PolicyCard = ({
   const remoteRules = kind === "remote" && !Array.isArray(version.rules) ? version.rules as any : null;
 
   return (
-    <Box borderWidth="1px" borderColor={borderColor} borderRadius="md" p={4} minH={{ base: "auto", lg: "210px" }}>
+    <Box
+      bg={t.surfaceBg}
+      borderWidth="1px"
+      borderColor={borderColor}
+      borderRadius="16px"
+      p={4}
+      boxShadow={t.cardShadow}
+      minH={{ base: "auto", lg: "210px" }}
+    >
       <Flex justify="space-between" align="start" gap={3}>
         <Box minW={0}>
           <Text fontSize="xs" color={muted} fontWeight="700">
@@ -194,8 +212,9 @@ export default function EmployeePolicyTab({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const requestSequence = useRef(0);
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
+  const t = useWorkspaceV2Tokens();
+  const muted = t.mutedColor;
+  const borderColor = t.borderColor;
 
   useEffect(() => {
     if (!employeeId || !asOfDate) return;
@@ -264,7 +283,7 @@ export default function EmployeePolicyTab({
             </Alert>
           ) : null}
 
-          <SimpleGrid columns={{ base: 1, lg: 2, xl: 5 }} spacing={4}>
+          <SimpleGrid columns={{ base: 1, lg: 2, xl: 3 }} spacing={3.5}>
             <PolicyCard title="Attendance policy" resolved={resolution.attendancePolicy} kind="attendance" />
             <PolicyCard title="Work schedule" resolved={resolution.workSchedule} kind="schedule" />
             <PolicyCard title="Holiday calendar" resolved={resolution.holidayCalendar} kind="holiday" />
@@ -272,8 +291,8 @@ export default function EmployeePolicyTab({
             <PolicyCard title="WFH policy" resolved={resolution.remoteWorkPolicy} kind="remote" />
           </SimpleGrid>
 
-          <Box borderWidth="1px" borderColor={borderColor} borderRadius="md" p={4}>
-            <Text fontWeight="700">Organization context on {formatDate(resolution.at)}</Text>
+          <Box bg={t.surfaceBg} borderWidth="1px" borderColor={borderColor} borderRadius="16px" p={4} boxShadow={t.cardShadow}>
+            <Text fontWeight="700" color={t.headingColor}>Organization context on {formatDate(resolution.at)}</Text>
             <SimpleGrid mt={3} columns={{ base: 1, md: 3 }} spacing={3} fontSize="sm">
               <Text><strong>Department:</strong> {resolution.organizationAssignment?.departmentNameSnapshot || "--"}</Text>
               <Text><strong>Team:</strong> {resolution.organizationAssignment?.teamNameSnapshot || "--"}</Text>
@@ -283,7 +302,7 @@ export default function EmployeePolicyTab({
         </>
       ) : null}
 
-      <Box borderWidth="1px" borderColor={borderColor} borderRadius="md" p={4}>
+      <Box bg={t.surfaceBg} borderWidth="1px" borderColor={borderColor} borderRadius="16px" p={4} boxShadow={t.cardShadow}>
         <Text fontWeight="700">Employment periods</Text>
         <Text mt={1} fontSize="sm" color={muted}>
           Select a period to resolve the policies that applied when that assignment started.

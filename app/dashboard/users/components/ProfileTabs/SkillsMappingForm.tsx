@@ -18,6 +18,7 @@ import { useState, useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import stores from "../../../../store/stores";
 import { Star, Layers, Clock, Plus, Zap, X, Trophy } from "lucide-react";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type Props = {
   data: any;
@@ -64,14 +65,15 @@ const SkillsMappingForm = observer(({ data, onSave, isSaving }: Props) => {
   const [selectedDomain, setSelectedDomain] = useState("");
   const [selectedSkill, setSelectedSkill] = useState("");
 
-  const bg = useColorModeValue("white", "gray.800");
-  const cardBorder = useColorModeValue("gray.200", "whiteAlpha.100");
-  const labelColor = useColorModeValue("gray.800", "gray.300");
-  const headerGradient = useColorModeValue("linear(to-r, blue.600, purple.600)", "linear(to-r, blue.300, purple.300)");
-  const sectionTitleColor = useColorModeValue("blue.600", "blue.300");
-  const cardBg = useColorModeValue("white", "whiteAlpha.50");
-  const inputBg = useColorModeValue("white", "whiteAlpha.50");
-  const inputHoverBg = useColorModeValue("gray.50", "whiteAlpha.100");
+  const t = useWorkspaceV2Tokens();
+  const bg = t.surfaceBg;
+  const cardBorder = t.borderColor;
+  const labelColor = t.bodyColor;
+  const headerGradient = `linear(to-r, ${t.accentHex}, #7C3AED)`;
+  const sectionTitleColor = t.pillColor;
+  const cardBg = t.surfaceBg;
+  const inputBg = t.subtleSurfaceBg;
+  const inputHoverBg = t.hoverSurfaceBg;
 
   // Load master data on mount
   useEffect(() => {
@@ -129,65 +131,66 @@ const SkillsMappingForm = observer(({ data, onSave, isSaving }: Props) => {
 
   return (
     <Box>
-      <VStack spacing={8} align="stretch">
-        
-        {/* Header */}
-        <Flex 
-          direction={{ base: "column", sm: "row" }} 
-          justify="space-between" 
-          align={{ base: "stretch", sm: "center" }} 
-          gap={4}
-        >
-          <HStack spacing={4} align="center">
-            <Box display="inline-flex" p={2.5} borderRadius="lg" bg={useColorModeValue("blue.50", "rgba(49, 130, 206, 0.16)")} color={sectionTitleColor} boxShadow="sm">
-              <Trophy size={20} />
+      <VStack spacing={3.5} align="stretch">
+        {/* Header + Stats Strip */}
+        <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3.5}>
+          <Box
+            bg={cardBg}
+            borderWidth="1px"
+            borderColor={cardBorder}
+            borderRadius="18px"
+            p={{ base: 4, md: 5 }}
+            boxShadow={t.cardShadow}
+            display="flex"
+            alignItems="center"
+            gap={3}
+          >
+            <Box display="inline-flex" p={2.5} borderRadius="12px" bg={t.pillBg} color={t.pillColor} flexShrink={0}>
+              <Trophy size={18} />
             </Box>
-            <Box>
-              <Text fontSize="lg" fontWeight="800" bgGradient={headerGradient} bgClip="text" letterSpacing="tight">
-                Skills & Expertise
+            <Box minW={0}>
+              <Text fontSize="md" fontWeight="800" color={t.headingColor} letterSpacing="tight">
+                Skills &amp; Expertise
               </Text>
-              <Text fontSize="xs" color={useColorModeValue("gray.500", "gray.400")} fontWeight="600" mt={0.5}>
-                Manage technical and soft skills.
+              <Text fontSize="xs" color={t.mutedColor} fontWeight="500">
+                Manage domains &amp; skills.
               </Text>
             </Box>
-          </HStack>
-        </Flex>
+          </Box>
 
-        {/* ── Stat Row ── */}
-        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={5}>
           {/* Domains */}
-          <Box bg={cardBg} borderWidth="1px" borderColor={cardBorder} borderRadius="3xl" p={5} boxShadow="sm" display="flex" flexDirection="column" justifyContent="space-between">
-            <HStack spacing={3} mb={3}>
-              <Flex align="center" justify="center" w={8} h={8} borderRadius="lg" bg={useColorModeValue("blue.50", "blue.900/40")} color="blue.500">
-                <Layers size={16} />
+          <Box bg={cardBg} borderWidth="1px" borderColor={cardBorder} borderRadius="18px" p={4} boxShadow={t.cardShadow} display="flex" flexDirection="column" justifyContent="space-between">
+            <HStack spacing={2.5} mb={2}>
+              <Flex align="center" justify="center" w={7} h={7} borderRadius="lg" bg={t.pillBg} color={t.pillColor}>
+                <Layers size={14} />
               </Flex>
-              <Text fontSize="xs" fontWeight="800" color={useColorModeValue("gray.500", "gray.400")} textTransform="uppercase" letterSpacing="widest">Domains</Text>
+              <Text fontSize="10px" fontWeight="800" color={t.mutedColor} textTransform="uppercase" letterSpacing="0.08em">Domains</Text>
             </HStack>
-            <Text fontSize="3xl" fontWeight="900" color={useColorModeValue("gray.800", "white")} lineHeight="1">{coreDomainAreas.length}</Text>
+            <Text fontSize="2xl" fontWeight="800" color={t.headingColor} lineHeight="1">{coreDomainAreas.length}</Text>
           </Box>
 
           {/* Skills */}
-          <Box bg={cardBg} borderWidth="1px" borderColor={cardBorder} borderRadius="3xl" p={5} boxShadow="sm" display="flex" flexDirection="column" justifyContent="space-between">
-            <HStack spacing={3} mb={3}>
-              <Flex align="center" justify="center" w={8} h={8} borderRadius="lg" bg={useColorModeValue("green.50", "green.900/40")} color="green.500">
-                <Zap size={16} />
+          <Box bg={cardBg} borderWidth="1px" borderColor={cardBorder} borderRadius="18px" p={4} boxShadow={t.cardShadow} display="flex" flexDirection="column" justifyContent="space-between">
+            <HStack spacing={2.5} mb={2}>
+              <Flex align="center" justify="center" w={7} h={7} borderRadius="lg" bg={useColorModeValue("green.50", "rgba(34, 197, 94, 0.16)")} color="green.500">
+                <Zap size={14} />
               </Flex>
-              <Text fontSize="xs" fontWeight="800" color={useColorModeValue("gray.500", "gray.400")} textTransform="uppercase" letterSpacing="widest">Skills</Text>
+              <Text fontSize="10px" fontWeight="800" color={t.mutedColor} textTransform="uppercase" letterSpacing="0.08em">Skills</Text>
             </HStack>
-            <Text fontSize="3xl" fontWeight="900" color={useColorModeValue("gray.800", "white")} lineHeight="1">{skills.length}</Text>
+            <Text fontSize="2xl" fontWeight="800" color={t.headingColor} lineHeight="1">{skills.length}</Text>
           </Box>
         </SimpleGrid>
 
         {/* ── Main Container ── */}
         <Box 
-          p={{ base: 5, md: 8 }} 
+          p={{ base: 4, md: 5 }} 
           borderWidth="1px" 
           borderColor={cardBorder} 
-          borderRadius="3xl" 
+          borderRadius="18px" 
           bg={cardBg} 
-          boxShadow={useColorModeValue("0 4px 20px rgba(0,0,0,0.03)", "0 4px 20px rgba(0,0,0,0.2)")}
+          boxShadow={t.cardShadow}
         >
-          <VStack spacing={8} align="stretch">
+          <VStack spacing={5} align="stretch">
             
             {/* Domain Areas */}
             <Box>

@@ -37,8 +37,11 @@ import UsersHeader from "./components/UsersHeader";
 import UsersTable from "./components/UsersTable";
 import ProfileDetailsDrawer from "./components/ProfileDetailsDrawer";
 import ChangeManagerModal from "./components/ChangeManagerModal";
-import { StatCard } from "../../component/common/StatCard/StatCard";
-import { FiUsers, FiFilter, FiCheckCircle, FiClock, FiShield } from "react-icons/fi";
+import {
+  V2StatCard,
+  useWorkspaceV2Tokens,
+} from "../../component/common/WorkspaceV2Primitives";
+import { FiUsers, FiCheckCircle, FiClock, FiShield } from "react-icons/fi";
 import { creationOnboardingPayload, CreationOnboardingSelection } from "../onboarding/CreationOnboardingFields";
 
 type UsersViewProps = {
@@ -280,6 +283,10 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
   const muted = useColorModeValue("gray.600", "gray.400");
   const borderColor = useColorModeValue("gray.200", "gray.700");
   const tableHeadBg = useColorModeValue("gray.50", "gray.900");
+  const setupBoxBg = useColorModeValue("orange.50", "rgba(234, 88, 12, 0.14)");
+  const setupBoxTextColor = useColorModeValue("orange.900", "orange.100");
+  const setupBoxBorder = useColorModeValue("orange.200", "rgba(234, 88, 12, 0.35)");
+  const t = useWorkspaceV2Tokens();
   const role = normalizeRole(auth.role || auth.user?.role);
   const canViewUsers = hasPermission(auth.user, PERMISSION_KEYS.VIEW_USERS);
   const canCreateUsers = hasPermission(auth.user, PERMISSION_KEYS.CREATE_USERS);
@@ -1437,6 +1444,16 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
     }
   };
 
+  const totalStatsCount = Number(userStore.employeeStats.total || 0);
+  const activeRatePct =
+    totalStatsCount > 0
+      ? Math.round((Number(userStore.employeeStats.active || 0) / totalStatsCount) * 100)
+      : 0;
+  const readyRatePct =
+    totalStatsCount > 0
+      ? Math.round((Number(userStore.employeeStats.passwordReady || 0) / totalStatsCount) * 100)
+      : 0;
+
   return (
     <PermissionGate
       allowed={canViewUsers}
@@ -1444,11 +1461,16 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
       description="This account does not currently have access to the employees workspace."
       fallbackHref="/dashboard/profile"
     >
-    <Box minH="auto">
-      <VStack align="stretch" spacing={5}>
+    <Box w="full" minW={0}>
+      <VStack
+        align="stretch"
+        spacing={{ base: 3, md: 3.5 }}
+        maxW={embedded ? "full" : "1520px"}
+        mx="auto"
+      >
 
         {isManagementBlocked ? (
-          <Alert status="warning" borderRadius="2xl" alignItems="start">
+          <Alert status="warning" borderRadius="16px" alignItems="start" boxShadow={t.cardShadow}>
             <AlertIcon mt={1} />
             <Box>
               <AlertTitle>Company is inactive</AlertTitle>
@@ -1458,7 +1480,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
         ) : null}
 
         {setupNotice?.setupUrl ? (
-          <Alert status="warning" borderRadius="2xl" alignItems="start">
+          <Alert status="warning" borderRadius="16px" alignItems="start" boxShadow={t.cardShadow}>
             <AlertIcon mt={1} />
             <Box flex="1" minW={0}>
               <AlertTitle>Setup email was not sent</AlertTitle>
@@ -1470,16 +1492,16 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
                 mt={3}
                 p={3}
                 borderWidth="1px"
-                borderColor="orange.200"
-                borderRadius="lg"
-                bg="orange.50"
-                color="orange.900"
+                borderColor={setupBoxBorder}
+                borderRadius="12px"
+                bg={setupBoxBg}
+                color={setupBoxTextColor}
                 wordBreak="break-all"
                 fontSize="sm"
               >
                 {setupNotice.setupUrl}
               </Box>
-              <Button mt={3} size="sm" colorScheme="orange" onClick={copySetupLink}>
+              <Button mt={3} size="sm" borderRadius="full" colorScheme="orange" onClick={copySetupLink}>
                 {setupNotice.copied ? "Copy Again" : "Copy Setup Link"}
               </Button>
             </Box>
@@ -1489,10 +1511,11 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
         {issueFilter ? (
           <Alert
             status="info"
-            borderRadius="lg"
+            borderRadius="16px"
             alignItems={{ base: "stretch", sm: "center" }}
             flexDirection={{ base: "column", sm: "row" }}
             gap={3}
+            boxShadow={t.cardShadow}
           >
             <AlertIcon display={{ base: "none", sm: "block" }} />
             <Box flex="1">
@@ -1501,51 +1524,56 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
                 Showing {issueFilterLabel.toLowerCase()}.
               </AlertDescription>
             </Box>
-            <Button size="sm" variant="outline" onClick={clearIssueFilter}>
+            <Button size="sm" variant="outline" borderRadius="full" onClick={clearIssueFilter}>
               Clear Filter
             </Button>
           </Alert>
         ) : null}
 
         <UsersHeader
-  onOpenBulk={openBulkUpload}
-  onOpenCreate={openCreate}
-  borderColor={borderColor}
-  muted={muted}
-  canOpenBulk={canOpenBulk}
-  canOpenCreate={canOpenCreate}
-  totalUsers={userStore.employeeStats.total || userStore.pagination.total || 0}
-/>
+          onOpenBulk={openBulkUpload}
+          onOpenCreate={openCreate}
+          borderColor={borderColor}
+          muted={muted}
+          canOpenBulk={canOpenBulk}
+          canOpenCreate={canOpenCreate}
+          totalUsers={userStore.employeeStats.total || userStore.pagination.total || 0}
+          activeUsers={userStore.employeeStats.active || 0}
+        />
 
-      {/* Modern Compact Stat Cards */}
-      <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={4}>
-        <StatCard
+      {/* Modern Compact Bento KPI Strip */}
+      <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={{ base: 3, md: 3.5 }}>
+        <V2StatCard
           label="Total Employees"
           value={userStore.employeeStats.total}
-          helper="Across all roles"
+          detail="Across all roles"
           icon={FiUsers}
-          color="blue"
+          accent="blue"
         />
-        <StatCard
+        <V2StatCard
           label="Active Employees"
           value={userStore.employeeStats.active}
-          helper={`${userStore.employeeStats.total > 0 ? ((userStore.employeeStats.active / userStore.employeeStats.total) * 100).toFixed(1) : "0"}% active rate`}
+          detail={`${totalStatsCount > 0 ? ((userStore.employeeStats.active / totalStatsCount) * 100).toFixed(1) : "0"}% active rate`}
           icon={FiCheckCircle}
-          color="green"
+          accent="green"
+          progressValue={activeRatePct}
+          badgeText={`${activeRatePct}%`}
         />
-        <StatCard
+        <V2StatCard
           label="Pending / Inactive"
           value={userStore.employeeStats.pending + userStore.employeeStats.inactive}
-          helper={userStore.employeeStats.inactive > 0 ? `${userStore.employeeStats.inactive} deactivated, ${userStore.employeeStats.pending} pending` : "Awaiting activation"}
+          detail={userStore.employeeStats.inactive > 0 ? `${userStore.employeeStats.inactive} deactivated, ${userStore.employeeStats.pending} pending` : "Awaiting activation"}
           icon={FiClock}
-          color="orange"
+          accent="orange"
         />
-        <StatCard
+        <V2StatCard
           label="Password Ready"
           value={userStore.employeeStats.passwordReady}
-          helper={`${userStore.employeeStats.total > 0 ? ((userStore.employeeStats.passwordReady / userStore.employeeStats.total) * 100).toFixed(1) : "0"}% ready`}
+          detail={`${totalStatsCount > 0 ? ((userStore.employeeStats.passwordReady / totalStatsCount) * 100).toFixed(1) : "0"}% configured`}
           icon={FiShield}
-          color="purple"
+          accent="purple"
+          progressValue={readyRatePct}
+          badgeText={`${readyRatePct}%`}
         />
       </SimpleGrid>
 
@@ -1687,8 +1715,14 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
   onClose={() => setStatusDialog(null)}
   isCentered
 >
-  <AlertDialogOverlay />
-  <AlertDialogContent borderRadius="2xl">
+  <AlertDialogOverlay backdropFilter="blur(4px)" />
+  <AlertDialogContent
+    bg={t.surfaceBg}
+    borderWidth="1px"
+    borderColor={t.borderColor}
+    borderRadius="20px"
+    boxShadow={t.hoverShadow}
+  >
     <AlertDialogHeader fontSize="lg" fontWeight="bold">
       {statusDialog?.nextIsEnabled ? "Activate employee?" : "Deactivate employee?"}
     </AlertDialogHeader>

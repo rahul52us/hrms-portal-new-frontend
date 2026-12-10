@@ -15,6 +15,7 @@ import {
 import AppSelect from "@/app/component/common/AppSelect/AppSelect";
 import { useState, useEffect } from "react";
 import { IdCard, Globe, CreditCard, ShieldCheck } from "lucide-react";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type Props = {
   data: any;
@@ -31,11 +32,11 @@ const StatutoryDetailsForm = ({ data, onSave, isSaving }: Props) => {
     nationality: "indian",
   });
 
-  // Premium color tokens
-  const cardBorder = useColorModeValue("gray.200", "whiteAlpha.100");
-  const labelColor = useColorModeValue("gray.800", "gray.300");
-  const headerGradient = useColorModeValue("linear(to-r, blue.600, purple.600)", "linear(to-r, blue.300, purple.300)");
-  const sectionTitleColor = useColorModeValue("blue.600", "blue.300");
+  // Premium V2 color tokens
+  const t = useWorkspaceV2Tokens();
+  const cardBorder = t.borderColor;
+  const labelColor = t.bodyColor;
+  const sectionTitleColor = t.pillColor;
 
   useEffect(() => {
     if (data?.statutoryDetails) {
@@ -71,31 +72,29 @@ const StatutoryDetailsForm = ({ data, onSave, isSaving }: Props) => {
 
   return (
     <Box>
-      <VStack spacing={8} align="stretch">
-        {/* Header */}
-        <HStack spacing={4} align="center">
-          <Box display="inline-flex" p={2.5} borderRadius="lg" bg={useColorModeValue("blue.50", "rgba(49, 130, 206, 0.16)")} color={sectionTitleColor} boxShadow="sm">
-            <ShieldCheck size={20} />
+      <VStack spacing={4} align="stretch">
+        <Box 
+          p={{ base: 4, md: 5 }} 
+          borderWidth="1px" 
+          borderColor={cardBorder} 
+          borderRadius="18px" 
+          bg={t.surfaceBg} 
+          boxShadow={t.cardShadow}
+        >
+        <HStack spacing={3} align="center" mb={4} pb={3.5} borderBottomWidth="1px" borderColor={t.subtleBorderColor}>
+          <Box display="inline-flex" p={2} borderRadius="10px" bg={t.pillBg} color={t.pillColor}>
+            <ShieldCheck size={18} />
           </Box>
           <Box>
-            <Text fontSize="lg" fontWeight="800" bgGradient={headerGradient} bgClip="text" letterSpacing="tight">
+            <Text fontSize="md" fontWeight="800" color={t.headingColor} letterSpacing="tight">
               Statutory Information
             </Text>
-            <Text fontSize="xs" color={useColorModeValue("gray.500", "gray.400")} fontWeight="600" mt={0.5}>
+            <Text fontSize="xs" color={t.mutedColor} fontWeight="500">
               Manage government IDs and legal compliance details.
             </Text>
           </Box>
         </HStack>
-
-        <Box 
-          p={{ base: 5, md: 8 }} 
-          borderWidth="1px" 
-          borderColor={cardBorder} 
-          borderRadius="3xl" 
-          bg={useColorModeValue("white", "whiteAlpha.50")} 
-          boxShadow={useColorModeValue("0 4px 20px rgba(0,0,0,0.03)", "0 4px 20px rgba(0,0,0,0.2)")}
-        >
-          <VStack spacing={6} align="stretch">
+        <VStack spacing={5} align="stretch">
             <Box>
               <Text fontSize="md" fontWeight="800" color={sectionTitleColor} textTransform="uppercase" letterSpacing="widest" mb={4}>
                 Aadhar Details

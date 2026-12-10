@@ -62,6 +62,7 @@ import { listTimesheetSubmissions, TimesheetSubmission } from "@/app/dashboard/c
 import { formatMinutes } from "@/app/dashboard/calendar/timesheetUi.utils";
 import TimesheetReviewDrawer from "@/app/dashboard/calendar/TimesheetReviewDrawer";
 import TimesheetApprovalQueue from "@/app/dashboard/calendar/TimesheetApprovalQueue";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type ApprovalItem =
   | { kind: "leave"; request: LeaveRequest }
@@ -208,9 +209,10 @@ const requestSubmittedAt = (item: ApprovalItem) =>
 export default function ManagerApprovalInbox() {
   const toast = useToast();
   const details = useDisclosure();
-  const surface = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "whiteAlpha.200");
-  const muted = useColorModeValue("gray.600", "gray.400");
+  const t = useWorkspaceV2Tokens();
+  const surface = t.surfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([]);
   const [leaveCancellations, setLeaveCancellations] = useState<LeaveCancellationRequest[]>([]);
   const [leaveEncashments, setLeaveEncashments] = useState<LeaveEncashmentRequest[]>([]);
@@ -347,21 +349,30 @@ export default function ManagerApprovalInbox() {
         bg={surface}
         borderWidth="1px"
         borderColor={border}
-        borderRadius="14px"
-        boxShadow="0 10px 28px rgba(15, 23, 42, 0.06)"
+        borderRadius="18px"
+        boxShadow={t.cardShadow}
         overflow="hidden"
       >
-        <Flex px={{ base: 4, md: 5 }} py={4} justify="space-between" align={{ base: "flex-start", md: "center" }} gap={3} direction={{ base: "column", md: "row" }}>
+        <Flex px={{ base: 4, md: 5 }} py={3.5} justify="space-between" align={{ base: "flex-start", md: "center" }} gap={3} direction={{ base: "column", md: "row" }}>
           <Box>
             <HStack>
-              <Heading size="md">Needs your approval</Heading>
-              <Badge colorScheme="orange" borderRadius="full" px={2.5}>{total}</Badge>
+              <Heading size="sm" color={t.headingColor}>Needs your approval</Heading>
+              <Badge colorScheme="orange" borderRadius="full" px={2.5} fontSize="11px">{total}</Badge>
             </HStack>
-            <Text mt={1} fontSize="sm" color={muted}>Leave, WFH, comp-off, attendance, overtime, and timesheets assigned to you.</Text>
+            <Text mt={0.5} fontSize="xs" color={muted}>Leave, WFH, comp-off, attendance, overtime, and timesheets assigned to you.</Text>
           </Box>
-          <HStack flexWrap="wrap">{timesheetTotal ? <Button size="sm" variant="outline" onClick={() => setTimesheetQueue(true)}>Timesheet approvals ({timesheetTotal})</Button> : null}<Button size="sm" variant="outline" leftIcon={<FiRefreshCw />} onClick={load}>Refresh</Button></HStack>
+          <HStack flexWrap="wrap" spacing={2}>
+            {timesheetTotal ? (
+              <Button size="xs" h="32px" borderRadius="full" variant="outline" borderColor={border} onClick={() => setTimesheetQueue(true)}>
+                Timesheet approvals ({timesheetTotal})
+              </Button>
+            ) : null}
+            <Button size="xs" h="32px" borderRadius="full" variant="outline" borderColor={border} leftIcon={<FiRefreshCw />} onClick={load}>
+              Refresh
+            </Button>
+          </HStack>
         </Flex>
-        <Divider />
+        <Divider borderColor={t.subtleBorderColor} />
         <Stack spacing={0}>
           {items.slice(0, 6).map((item, index) => {
             const employee = requestEmployee(item);
@@ -369,44 +380,46 @@ export default function ManagerApprovalInbox() {
               <Flex
                 key={`${item.kind}-${item.request._id}`}
                 px={{ base: 4, md: 5 }}
-                py={4}
-                gap={4}
+                py={3}
+                gap={3}
                 justify="space-between"
                 align={{ base: "flex-start", md: "center" }}
                 direction={{ base: "column", md: "row" }}
                 borderBottomWidth={index === Math.min(items.length, 6) - 1 ? 0 : "1px"}
-                borderColor={border}
+                borderColor={t.subtleBorderColor}
+                _hover={{ bg: t.hoverSurfaceBg }}
+                transition="background 0.15s ease"
               >
                 <Box minW={0}>
-                  <HStack flexWrap="wrap">
-                    <Text fontWeight="800">{employee.name}</Text>
+                  <HStack flexWrap="wrap" spacing={1.5}>
+                    <Text fontWeight="800" fontSize="sm" color={t.headingColor}>{employee.name}</Text>
                     {employee.code ? <Text fontSize="xs" color={muted}>{employee.code}</Text> : null}
-                    <Badge colorScheme={kindColor(item.kind)} textTransform="none">
+                    <Badge colorScheme={kindColor(item.kind)} textTransform="none" borderRadius="full" px={2}>
                       {kindLabel(item.kind)}
                     </Badge>
-                    {approvalStage(item) ? <Badge colorScheme="orange" textTransform="none">{approvalStage(item)}</Badge> : null}
+                    {approvalStage(item) ? <Badge colorScheme="orange" textTransform="none" borderRadius="full" px={2}>{approvalStage(item)}</Badge> : null}
                   </HStack>
-                  <Text mt={1} fontSize="sm" fontWeight="700">{requestTitle(item)}</Text>
-                  <HStack mt={1} color={muted} fontSize="xs" flexWrap="wrap">
+                  <Text mt={0.5} fontSize="xs" fontWeight="700" color={t.bodyColor}>{requestTitle(item)}</Text>
+                  <HStack mt={0.5} color={muted} fontSize="xs" flexWrap="wrap">
                     <FiClock />
                     <Text>{formatDate(requestDates(item).from)}{requestDates(item).from !== requestDates(item).to ? ` to ${formatDate(requestDates(item).to)}` : ""}</Text>
-                    <Text>|</Text>
+                    <Text>•</Text>
                     <Text>{requestUnits(item)}</Text>
                   </HStack>
                 </Box>
-                <Button size="sm" variant="outline" leftIcon={<FiEye />} onClick={() => open(item)}>Review</Button>
+                <Button size="xs" h="32px" px={3.5} borderRadius="full" variant="outline" borderColor={border} leftIcon={<FiEye />} onClick={() => open(item)}>Review</Button>
               </Flex>
             );
           })}
         </Stack>
-        {items.length > 6 ? <Text px={5} py={3} borderTopWidth="1px" borderColor={border} fontSize="xs" color={muted}>Showing the 6 most recent of {total} pending requests.</Text> : null}
+        {items.length > 6 ? <Text px={5} py={2.5} borderTopWidth="1px" borderColor={t.subtleBorderColor} fontSize="xs" color={muted}>Showing the 6 most recent of {total} pending requests.</Text> : null}
       </Box>
 
       <Drawer isOpen={details.isOpen} placement="right" size="md" onClose={details.onClose}>
-        <DrawerOverlay />
-        <DrawerContent>
+        <DrawerOverlay backdropFilter="blur(4px)" />
+        <DrawerContent bg={surface}>
           <DrawerCloseButton />
-          <DrawerHeader borderBottomWidth="1px">Review request</DrawerHeader>
+          <DrawerHeader borderBottomWidth="1px" borderColor={t.subtleBorderColor}>Review request</DrawerHeader>
           <DrawerBody py={5}>
             {selected ? (
               <Stack spacing={5}>

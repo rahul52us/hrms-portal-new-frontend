@@ -18,6 +18,7 @@ import { useState, useEffect } from "react";
 import ManagerHierarchy from "./ManagerHierarchy";
 import { observer } from "mobx-react-lite";
 import stores from "../../../store/stores";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type Props = {
   isOpen: boolean;
@@ -30,10 +31,11 @@ const ChangeManagerModal = observer(({ isOpen, onClose, user, onRefresh }: Props
   const { userStore, auth } = stores;
   const toast = useToast();
   const [selectedManager, setSelectedManager] = useState<any>(null);
-  
-  const borderColor = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const bg = useColorModeValue("white", "gray.800");
+  const t = useWorkspaceV2Tokens();
+
+  const borderColor = t.borderColor;
+  const muted = t.mutedColor;
+  const bg = t.surfaceBg;
 
   useEffect(() => {
     if (isOpen && user) {
@@ -91,17 +93,26 @@ const ChangeManagerModal = observer(({ isOpen, onClose, user, onRefresh }: Props
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered size="md">
       <ModalOverlay backdropFilter="blur(4px)" />
-      <ModalContent bg={bg} borderRadius="2xl">
+      <ModalContent bg={bg} borderWidth="1px" borderColor={borderColor} borderRadius="20px" boxShadow={t.hoverShadow}>
         <ModalHeader borderBottomWidth="1px" borderColor={borderColor}>
           Change Reporting Manager
         </ModalHeader>
         <ModalCloseButton />
         
-        <ModalBody py={6}>
+        <ModalBody py={5}>
           <VStack align="stretch" spacing={4}>
-            <HStack justify="space-between">
-              <Text fontWeight="medium" fontSize="sm">Employee:</Text>
-              <Badge colorScheme="blue">{user?.name || user?.username}</Badge>
+            <HStack
+              justify="space-between"
+              p={3}
+              borderRadius="14px"
+              bg={t.subtleSurfaceBg}
+              borderWidth="1px"
+              borderColor={t.subtleBorderColor}
+            >
+              <Text fontWeight="600" fontSize="sm" color={muted}>Employee</Text>
+              <Badge bg={t.pillBg} color={t.pillColor} borderRadius="full" px={3} py={0.5} fontSize="xs" fontWeight="700">
+                {user?.name || user?.username}
+              </Badge>
             </HStack>
             
             <ManagerHierarchy
@@ -117,11 +128,14 @@ const ChangeManagerModal = observer(({ isOpen, onClose, user, onRefresh }: Props
         </ModalBody>
 
         <ModalFooter borderTopWidth="1px" borderColor={borderColor} gap={3}>
-          <Button variant="ghost" onClick={onClose} isDisabled={userStore.submitting}>
+          <Button variant="ghost" borderRadius="full" onClick={onClose} isDisabled={userStore.submitting}>
             Cancel
           </Button>
           <Button
             colorScheme="blue"
+            borderRadius="full"
+            px={5}
+            bgGradient={`linear(to-r, ${t.accentHex}, #7C3AED)`}
             onClick={handleSave}
             isLoading={userStore.submitting}
           >

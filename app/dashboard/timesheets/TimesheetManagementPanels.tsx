@@ -31,6 +31,7 @@ import AppSelect from "@/app/component/common/AppSelect/AppSelect";
 import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
 import ConfirmationModal from "@/app/component/common/ConfirmationModal/ConfirmationModal";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import { formatMinutes } from "../calendar/timesheetUi.utils";
 
 function ConfirmAction({ label, description, disabled, busy, onConfirm }: { label: string; description: string; disabled?: boolean; busy?: boolean; onConfirm: () => Promise<void> }) {
@@ -40,11 +41,12 @@ function ConfirmAction({ label, description, disabled, busy, onConfirm }: { labe
 
 const errorMessage = (error: any) => getApiErrorMessage(error?.response?.data || error, "Could not update Timesheets");
 export function TimesheetAutomationPanel() {
-  const cardBg = useColorModeValue("white", "gray.800");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
-  const subtleBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const headBg = useColorModeValue("gray.50", "gray.900");
-  const mutedColor = useColorModeValue("gray.600", "gray.400");
+  const t = useWorkspaceV2Tokens();
+  const cardBg = t.surfaceBg;
+  const borderColor = t.borderColor;
+  const subtleBg = t.subtleSurfaceBg;
+  const headBg = t.tableHeadBg;
+  const mutedColor = t.mutedColor;
   const [result, setResult] = useState<any>(null),
     [page, setPage] = useState(1),
     [refresh, setRefresh] = useState(0),
@@ -81,9 +83,9 @@ export function TimesheetAutomationPanel() {
       bg={cardBg}
       borderWidth="1px"
       borderColor={borderColor}
-      borderRadius="2xl"
-      p={{ base: 4, md: 6 }}
-      boxShadow="sm"
+      borderRadius="18px"
+      p={{ base: 4, md: 5 }}
+      boxShadow={t.cardShadow}
     >
       <Stack spacing={4}>
         <Flex
@@ -284,11 +286,12 @@ export function TimesheetAutomationPanel() {
 }
 
 export function TimesheetPayrollPanel() {
-  const cardBg = useColorModeValue("white", "gray.800");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
-  const subtleBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const headBg = useColorModeValue("gray.50", "gray.900");
-  const mutedColor = useColorModeValue("gray.600", "gray.400");
+  const t = useWorkspaceV2Tokens();
+  const cardBg = t.surfaceBg;
+  const borderColor = t.borderColor;
+  const subtleBg = t.subtleSurfaceBg;
+  const headBg = t.tableHeadBg;
+  const mutedColor = t.mutedColor;
   const [cycles, setCycles] = useState<any[]>([]),
     [period, setPeriod] = useState(""),
     [result, setResult] = useState<any>(null),
@@ -386,9 +389,9 @@ export function TimesheetPayrollPanel() {
       bg={cardBg}
       borderWidth="1px"
       borderColor={borderColor}
-      borderRadius="2xl"
-      p={{ base: 4, md: 6 }}
-      boxShadow="sm"
+      borderRadius="18px"
+      p={{ base: 4, md: 5 }}
+      boxShadow={t.cardShadow}
     >
       <Stack spacing={4}>
         <Box>
@@ -712,11 +715,12 @@ export function TimesheetPayrollPanel() {
 }
 
 export function TimesheetCorrectionsPanel() {
-  const cardBg = useColorModeValue("white", "gray.800");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
-  const subtleBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const headBg = useColorModeValue("gray.50", "gray.900");
-  const mutedColor = useColorModeValue("gray.600", "gray.400");
+  const t = useWorkspaceV2Tokens();
+  const cardBg = t.surfaceBg;
+  const borderColor = t.borderColor;
+  const subtleBg = t.subtleSurfaceBg;
+  const headBg = t.tableHeadBg;
+  const mutedColor = t.mutedColor;
   const [componentSearch, setComponentSearch] = useState("");
   const [rows, setRows] = useState<any>(null),
     [page, setPage] = useState(1),
@@ -795,9 +799,9 @@ export function TimesheetCorrectionsPanel() {
       bg={cardBg}
       borderWidth="1px"
       borderColor={borderColor}
-      borderRadius="2xl"
-      p={{ base: 4, md: 6 }}
-      boxShadow="sm"
+      borderRadius="18px"
+      p={{ base: 4, md: 5 }}
+      boxShadow={t.cardShadow}
     >
       <Stack spacing={4}>
         <Box>

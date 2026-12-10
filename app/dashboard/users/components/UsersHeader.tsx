@@ -1,8 +1,11 @@
 "use client";
 
-import { PageBanner } from "../../../component/common/PageBanner/PageBanner";
-import { Button, Flex, Icon, useColorModeValue } from "@chakra-ui/react";
-import { FiUpload, FiUserPlus, FiUsers } from "react-icons/fi";
+import { Badge, Button, HStack, Icon } from "@chakra-ui/react";
+import { FiCheckCircle, FiUpload, FiUserPlus, FiUsers } from "react-icons/fi";
+import {
+  V2PageHeader,
+  useWorkspaceV2Tokens,
+} from "@/app/component/common/WorkspaceV2Primitives";
 
 type Props = {
   onOpenBulk: () => void;
@@ -21,77 +24,111 @@ const UsersHeader = ({
   canOpenBulk = true,
   canOpenCreate = true,
   totalUsers = 0,
+  activeUsers,
 }: Props) => {
-  const outlineButtonHoverBg = useColorModeValue("purple.50", "gray.700");
-  const gradientFrom = useColorModeValue("blue.600", "blue.400");
-  const gradientTo = useColorModeValue("purple.600", "purple.400");
+  const t = useWorkspaceV2Tokens();
 
   return (
-    <PageBanner
+    <V2PageHeader
+      eyebrow="Workforce"
       titlePrefix="Employee"
       titleHighlight="Directory"
-      subtitle="Manage employees, reporting lines, and onboarding."
+      subtitle="Manage employees, reporting lines, policies, and onboarding in one workspace."
       icon={FiUsers}
-      statLabel={`${totalUsers} ${totalUsers === 1 ? "Employee" : "Employees"}`}
-      statIcon={FiUsers}
-      showBackButton={false}
-      colorScheme="purple"
-    >
-      <Flex
-        gap={3}
-        wrap="wrap"
-        w={{ base: "100%", sm: "auto" }}
-        justify={{ base: "flex-start", sm: "flex-end" }}
-        direction={{ base: "column", sm: "row" }}
-      >
-        {canOpenBulk && (
-          <Button
-            leftIcon={<Icon as={FiUpload} />}
-            variant="outline"
-            onClick={onOpenBulk}
-            size="md"
-            w={{ base: "full", sm: "auto" }}
-            px={5}
+      badges={
+        <HStack spacing={2} flexWrap="wrap">
+          <Badge
+            bg={t.pillBg}
+            color={t.pillColor}
             borderRadius="full"
-            borderWidth="2px"
-            borderColor="purple.400"
-            color="purple.500"
-            _hover={{
-              bg: outlineButtonHoverBg,
-              borderColor: "purple.500",
-              transform: "translateY(-1px)",
-              boxShadow: "sm",
-            }}
-            _active={{ transform: "translateY(0)" }}
-            transition="all 0.2s"
+            px={2.5}
+            py={0.5}
+            fontSize="11px"
+            fontWeight="700"
+            display="inline-flex"
+            alignItems="center"
+            gap={1.5}
           >
-            Excel Upload
-          </Button>
-        )}
+            <Icon as={FiUsers} boxSize={3} />
+            <span>
+              {totalUsers} {totalUsers === 1 ? "Employee" : "Employees"}
+            </span>
+          </Badge>
+          {typeof activeUsers === "number" && (
+            <Badge
+              colorScheme="green"
+              variant="subtle"
+              borderRadius="full"
+              px={2.5}
+              py={0.5}
+              fontSize="11px"
+              fontWeight="700"
+              display="inline-flex"
+              alignItems="center"
+              gap={1.5}
+            >
+              <Icon as={FiCheckCircle} boxSize={3} />
+              <span>{activeUsers} Active</span>
+            </Badge>
+          )}
+        </HStack>
+      }
+      actions={
+        <>
+          {canOpenBulk && (
+            <Button
+              leftIcon={<Icon as={FiUpload} boxSize={3.5} />}
+              variant="outline"
+              onClick={onOpenBulk}
+              size="sm"
+              h="36px"
+              w={{ base: "full", sm: "auto" }}
+              px={4}
+              borderRadius="full"
+              borderColor={t.borderColor}
+              bg={t.surfaceBg}
+              color={t.headingColor}
+              fontWeight="600"
+              whiteSpace="nowrap"
+              _hover={{
+                bg: t.hoverSurfaceBg,
+                transform: "translateY(-1px)",
+              }}
+              _active={{ transform: "translateY(0)" }}
+              transition="all 0.2s"
+            >
+              Excel Upload
+            </Button>
+          )}
 
-        {canOpenCreate && (
-          <Button
-            leftIcon={<Icon as={FiUserPlus} />}
-            onClick={onOpenCreate}
-            size="md"
-            w={{ base: "full", sm: "auto" }}
-            px={5}
-            borderRadius="full"
-            bgGradient={`linear(to-r, ${gradientFrom}, ${gradientTo})`}
-            color="white"
-            _hover={{
-              bgGradient: `linear(to-r, blue.500, purple.500)`,
-              transform: "translateY(-1px)",
-              boxShadow: "md",
-            }}
-            _active={{ transform: "translateY(0)" }}
-            transition="all 0.2s"
-          >
-            Add Employee
-          </Button>
-        )}
-      </Flex>
-    </PageBanner>
+          {canOpenCreate && (
+            <Button
+              leftIcon={<Icon as={FiUserPlus} boxSize={3.5} />}
+              onClick={onOpenCreate}
+              size="sm"
+              h="36px"
+              w={{ base: "full", sm: "auto" }}
+              px={4}
+              borderRadius="full"
+              colorScheme="blue"
+              bgGradient={`linear(to-r, ${t.accentHex}, #7C3AED)`}
+              color="white"
+              fontWeight="700"
+              whiteSpace="nowrap"
+              _hover={{
+                opacity: 0.94,
+                transform: "translateY(-1px)",
+                boxShadow: t.heroIconShadow,
+              }}
+              _active={{ transform: "translateY(0)" }}
+              transition="all 0.2s"
+            >
+              Add Employee
+            </Button>
+          )}
+        </>
+      }
+    />
   );
 };
 

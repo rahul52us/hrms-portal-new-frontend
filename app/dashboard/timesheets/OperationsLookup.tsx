@@ -3,6 +3,7 @@ import { Box, Button, Text, useColorModeValue, useTheme } from "@chakra-ui/react
 import Select from "react-select";
 import { useEffect, useState } from "react";
 import { Choice, operationsLookup } from "./timesheetOperationsApi";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 const PLURAL_LABELS: Record<string, string> = {
   department: "All departments",
@@ -45,14 +46,15 @@ export default function OperationsLookup({
   const brandPrimary = brandScale[500] || "#3182CE";
   const brandSoft = brandScale[50] || "#EBF8FF";
 
-  const controlBg = useColorModeValue("#FFFFFF", "#2D3748");
-  const controlDisabledBg = useColorModeValue("#F7FAFC", "#1A202C");
-  const controlBorder = useColorModeValue("#E2E8F0", "#4A5568");
-  const controlHoverBorder = useColorModeValue("#CBD5E0", "#718096");
-  const textColor = useColorModeValue("#1A202C", "#F7FAFC");
-  const placeholderColor = useColorModeValue("#718096", "#A0AEC0");
-  const menuBg = useColorModeValue("#FFFFFF", "#1F2937");
-  const menuOptionHover = useColorModeValue(brandSoft, "#374151");
+  const t = useWorkspaceV2Tokens();
+  const controlBg = useColorModeValue("#FFFFFF", "#0F172A");
+  const controlDisabledBg = useColorModeValue("#F7FAFC", "#0B1220");
+  const controlBorder = useColorModeValue("#E2E8F0", "rgba(255, 255, 255, 0.14)");
+  const controlHoverBorder = useColorModeValue("#CBD5E0", "rgba(255, 255, 255, 0.28)");
+  const textColor = t.headingColor;
+  const placeholderColor = t.mutedColor;
+  const menuBg = t.surfaceBg;
+  const menuOptionHover = t.hoverSurfaceBg;
   const menuOptionSelected = useColorModeValue(brandPrimary, brandPrimary);
 
   useEffect(() => {

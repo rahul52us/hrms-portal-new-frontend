@@ -23,6 +23,7 @@ import AppSelect from "@/app/component/common/AppSelect/AppSelect";
 import CustomInput from "../../../../component/config/component/customInput/CustomInput";
 import stores from "@/app/store/stores";
 import { PrivateImage } from "@/app/component/common/PrivateImage";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type Props = {
   data: any;
@@ -87,15 +88,16 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
     postalCode: "",
   });
 
-  // Premium color tokens
-  const cardBorder = useColorModeValue("gray.200", "whiteAlpha.100");
-  const labelColor = useColorModeValue("gray.800", "gray.300");
-  const headerGradient = useColorModeValue("linear(to-r, blue.600, purple.600)", "linear(to-r, blue.300, purple.300)");
-  const sectionTitleColor = useColorModeValue("blue.600", "blue.300");
-  const muted = useColorModeValue("gray.500", "gray.400");
-  const photoBackground = useColorModeValue("gray.50", "whiteAlpha.50");
-  const photoFrame = useColorModeValue("white", "gray.700");
-  const photoBorder = useColorModeValue("gray.300", "gray.600");
+  // Premium V2 color tokens
+  const t = useWorkspaceV2Tokens();
+  const cardBorder = t.borderColor;
+  const labelColor = t.bodyColor;
+  const headerGradient = `linear(to-r, ${t.accentHex}, #7C3AED)`;
+  const sectionTitleColor = t.pillColor;
+  const muted = t.mutedColor;
+  const photoBackground = t.subtleSurfaceBg;
+  const photoFrame = t.surfaceBg;
+  const photoBorder = t.borderColor;
   const [previewUrl, setPreviewUrl] = useState("");
   useEffect(() => {
     if (!(formData.pic?.file instanceof File)) { setPreviewUrl(""); return; }
@@ -189,31 +191,29 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
 
   return (
     <Box as="form" onSubmit={handleSubmit} noValidate>
-      <VStack spacing={8} align="stretch">
-        {/* Header */}
-        <HStack spacing={4} align="center">
-          <Box display="inline-flex" p={2.5} borderRadius="lg" bg={useColorModeValue("blue.50", "rgba(49, 130, 206, 0.16)")} color={sectionTitleColor} boxShadow="sm">
-            <User size={20} />
-          </Box>
-          <Box>
-            <Text fontSize="lg" fontWeight="800" bgGradient={headerGradient} bgClip="text" letterSpacing="tight">
-              Personal Information
-            </Text>
-            <Text fontSize="xs" color={useColorModeValue("gray.500", "gray.400")} fontWeight="600" mt={0.5}>
-              Manage basic identity and relationship details.
-            </Text>
-          </Box>
-        </HStack>
-
+      <VStack spacing={4} align="stretch">
         <Box 
-          p={{ base: 4, sm: 5, md: 7 }} 
+          p={{ base: 4, md: 5 }} 
           borderWidth="1px" 
           borderColor={cardBorder} 
-          borderRadius="2xl" 
-          bg={useColorModeValue("white", "gray.800")} 
-          boxShadow={useColorModeValue("0 4px 20px rgba(0,0,0,0.03)", "0 4px 20px rgba(0,0,0,0.2)")}
+          borderRadius="18px" 
+          bg={t.surfaceBg} 
+          boxShadow={t.cardShadow}
         >
-          <VStack spacing={6} align="stretch">
+          <HStack spacing={3} align="center" mb={4} pb={3.5} borderBottomWidth="1px" borderColor={t.subtleBorderColor}>
+            <Box display="inline-flex" p={2} borderRadius="10px" bg={t.pillBg} color={t.pillColor}>
+              <User size={18} />
+            </Box>
+            <Box>
+              <Text fontSize="md" fontWeight="800" color={t.headingColor} letterSpacing="tight">
+                Personal Information
+              </Text>
+              <Text fontSize="xs" color={muted} fontWeight="500">
+                Manage basic identity and relationship details.
+              </Text>
+            </Box>
+          </HStack>
+          <VStack spacing={5} align="stretch">
             <Box>
               {formData.pic?.url || formData.pic?.file ? (
                 <Stack 
