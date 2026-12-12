@@ -1,6 +1,8 @@
 import CustomInput from "@/app/component/config/component/customInput/CustomInput";
 import { departmentStore } from "@/app/store/departmentStore/departmentStore";
 import {
+  Alert,
+  AlertIcon,
   Box,
   Button,
   HStack,
@@ -37,6 +39,7 @@ const AddDepartmentModal = ({
   onSaved,
 }: AddDepartmentModalProps) => {
   const [formData, setFormData] = useState({ name: "", code: "" });
+  const [error, setError] = useState("");
 
   const isEditMode = Boolean(initialData?._id);
 
@@ -50,6 +53,7 @@ const AddDepartmentModal = ({
   const warningText = useColorModeValue("orange.700", "orange.200");
 
   useEffect(() => {
+    setError("");
     if (initialData) {
       setFormData({
         name: initialData.departmentName || "",
@@ -70,6 +74,7 @@ const AddDepartmentModal = ({
 
     const mode = isEditMode ? "update" : "create";
 
+    setError("");
     try {
       if (mode === "update") {
         await departmentStore.updateDepartment(initialData._id, {
@@ -86,8 +91,8 @@ const AddDepartmentModal = ({
 
       await onSaved?.(mode);
       onClose();
-    } catch (error) {
-      console.error("Failed to save department:", error);
+    } catch (error: any) {
+      setError(error?.response?.data?.message || "Failed to save department"); departmentStore.clearError();
     }
   };
 
@@ -159,6 +164,7 @@ const AddDepartmentModal = ({
         <ModalCloseButton top={{ base: 3, md: 4 }} right={{ base: 3, md: 4 }} />
 
         <ModalBody px={{ base: 4, md: 6 }} py={{ base: 4, md: 5 }}>
+          {error ? <Alert status="error" mb={4}><AlertIcon />{error}</Alert> : null}
           <Stack spacing={{ base: 4, md: 5 }}>
             <Box
               p={{ base: 3, md: 4 }}

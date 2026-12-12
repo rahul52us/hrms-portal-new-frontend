@@ -38,9 +38,10 @@ export interface DepartmentArchiveImpact {
     teams: number;
     activeTeams: number;
     hrScopes: number;
+    policyAssignments?: number;
   };
   blockers: {
-    key: "employees" | "departmentHead" | "hrScopes";
+    key: "employees" | "departmentHead" | "hrScopes" | "policyAssignments";
     count: number;
     label: string;
     resolution: string;
@@ -99,6 +100,9 @@ class DepartmentStore {
   error: string | null = null;
   pagination: { page: number; limit: number; total: number } | null = null;
   activeCompanyId = "";
+  scopeNotice = "";
+  private requestSequence = 0;
+  clearError = () => { this.error = null; };
 
   constructor() {
     makeAutoObservable(this);
@@ -108,10 +112,12 @@ class DepartmentStore {
     this.departments = [];
     this.pagination = null;
     this.activeCompanyId = "";
+    this.scopeNotice = "";
+    this.requestSequence += 1;
   };
 
   // ================= GET =================
-  fetchDepartments = async (companyId?: string, page = 1, limit = 5) => {
+  fetchDepartments = async (companyId?: string, page = 1, limit = 20, search = "") => {
     const selectedCompanyId = String(companyId || "").trim();
 
     if (!selectedCompanyId) {
@@ -134,17 +140,21 @@ class DepartmentStore {
       this.activeCompanyId = selectedCompanyId;
     });
 
+    const sequence = ++this.requestSequence;
     try {
       const { data } = await axios.get("/department/list", {
         params: {
           companyId: selectedCompanyId,
           page,
           limit,
+          search: search.trim() || undefined,
         },
       });
 
       runInAction(() => {
+        if (sequence !== this.requestSequence) return;
         this.departments = data.data || [];
+        this.scopeNotice = data.scopeNotice || "";
         this.pagination = data.pagination || {
           page,
           limit,
@@ -153,12 +163,14 @@ class DepartmentStore {
       });
     } catch (err: any) {
       runInAction(() => {
+        if (sequence !== this.requestSequence) return;
         this.error = err?.response?.data?.message || "Failed to fetch departments";
         this.departments = [];
         this.pagination = null;
       });
     } finally {
       runInAction(() => {
+        if (sequence !== this.requestSequence) return;
         this.isLoading = false;
       });
     }

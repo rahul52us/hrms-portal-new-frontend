@@ -5,8 +5,12 @@ import {
 } from "@/app/store/departmentStore/departmentStore";
 import stores from "@/app/store/stores";
 import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
+import ConfirmationModal from "@/app/component/common/ConfirmationModal/ConfirmationModal";
+import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import { AddIcon, ChevronRightIcon } from "@chakra-ui/icons";
 import {
+  Alert,
+  AlertIcon,
   Badge,
   Box,
   Button,
@@ -35,6 +39,7 @@ import {
   Select,
   SimpleGrid,
   Spinner,
+  Switch,
   Stat,
   StatHelpText,
   StatLabel,
@@ -78,9 +83,9 @@ type DepartmentTableProps = {
 const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
   const role = String(
     stores.auth.role || stores.auth.user?.role || ""
-  ).toLowerCase();
+  ).trim().toLowerCase().replace(/^hr[-\s]?admin$/, "hradmin").replace(/^head[-\s]?hr$/, "hradmin");
 
-  const canManageDepartments = role === "superadmin" || role === "admin";
+  const canManageDepartments = ["superadmin", "admin", "hradmin"].includes(role);
 
   const { isOpen, onOpen, onClose } = useDisclosure();
   const {
@@ -117,6 +122,11 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
   const [archiveImpactError, setArchiveImpactError] = useState("");
   const [isArchiveImpactLoading, setIsArchiveImpactLoading] = useState(false);
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [teamError, setTeamError] = useState("");
+  const [headError, setHeadError] = useState("");
+  const [deleteTeamId, setDeleteTeamId] = useState("");
   const [headDept, setHeadDept] = useState<any>(null);
   const [departmentHeadId, setDepartmentHeadId] = useState("");
   const [headCandidates, setHeadCandidates] = useState<any[]>([]);
@@ -136,9 +146,10 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
     name: "",
     code: "",
     description: "",
+    isActive: true,
   });
 
-  const limit = 5;
+  const limit = 20;
   const employeesLimit = 20;
 
   const cardBg = useColorModeValue("white", "gray.800");
@@ -175,13 +186,14 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
   const modalSuccessBorder = useColorModeValue("green.200", "green.700");
   const modalTextColor = useColorModeValue("gray.500", "gray.400");
 
+  useEffect(() => { const timer = window.setTimeout(() => { setSearchTerm(search.trim()); setPage(1); }, 300); return () => window.clearTimeout(timer); }, [search]);
   useEffect(() => {
     if (companyId) {
       departmentStore
-        .fetchDepartments(companyId, page, limit)
+        .fetchDepartments(companyId, page, limit, searchTerm)
         .catch(() => undefined);
     }
-  }, [companyId, page]);
+  }, [companyId, page, searchTerm]);
 
   const normalizeRole = (value: unknown) =>
     String(value || "")
@@ -295,7 +307,7 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
     onArchiveOpen();
 
     if (companyId) {
-      await departmentStore.fetchDepartments(companyId, page, limit);
+      await departmentStore.fetchDepartments(companyId, page, limit, searchTerm);
     }
   };
 
@@ -314,17 +326,19 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
       const users = data?.data?.users || [];
       setHeadCandidates(
         users.filter(
-          (user: any) => !["admin", "superadmin"].includes(normalizeRole(user.role))
+          (user: any) => !["admin", "superadmin", "hradmin"].includes(normalizeRole(user.role))
         )
       );
-    } catch {
+    } catch (err: any) {
       setHeadCandidates([]);
+      setHeadError(getApiErrorMessage(err?.response?.data || err, "Could not load department head candidates"));
     } finally {
       setIsHeadCandidatesLoading(false);
     }
   };
 
   const handleAssignHeadClick = (dept: any) => {
+    setHeadError(""); departmentStore.clearError();
     setHeadDept(dept);
     setDepartmentHeadId(String(dept?.departmentHead?._id || ""));
     setHeadCandidates([]);
@@ -334,14 +348,16 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
 
   const confirmAssignHead = async () => {
     if (!headDept?._id || !companyId) return;
-
+    setHeadError("");
+    try {
     await departmentStore.assignDepartmentHead(headDept._id, {
       departmentHeadId,
     });
-    await departmentStore.fetchDepartments(companyId, page, limit);
+    await departmentStore.fetchDepartments(companyId, page, limit, searchTerm);
     setHeadDept(null);
     setDepartmentHeadId("");
     onHeadClose();
+    } catch (err: any) { setHeadError(getApiErrorMessage(err?.response?.data || err, "Could not assign department head")); departmentStore.clearError(); }
   };
 
   const fetchDepartmentEmployees = async (dept: any, nextPage = 1) => {
@@ -386,34 +402,40 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
       name: "",
       code: "",
       description: "",
+      isActive: true,
     });
 
   const getDepartmentTeams = (dept: any) =>
     Array.isArray(dept?.teams) ? dept.teams : [];
 
   const handleManageTeams = (dept: any) => {
+    setTeamError(""); setDeleteTeamId(""); departmentStore.clearError();
     setTeamsDept(dept);
     resetTeamForm();
     onTeamsOpen();
   };
 
   const handleEditTeam = (team: any) => {
+    setTeamError("");
     setTeamForm({
       id: String(team?._id || ""),
       name: team?.name || "",
       code: team?.code || "",
       description: team?.description || "",
+      isActive: team?.isActive !== false,
     });
   };
 
   const handleSaveTeam = async () => {
     if (!teamsDept?._id || !teamForm.name.trim()) return;
 
+    setTeamError("");
     try {
       const payload = {
         name: teamForm.name.trim(),
         code: teamForm.code.trim(),
         description: teamForm.description.trim(),
+        isActive: teamForm.isActive,
       };
       const response = teamForm.id
         ? await departmentStore.updateDepartmentTeam(teamsDept._id, teamForm.id, payload)
@@ -421,17 +443,19 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
 
       setTeamsDept(response?.data || teamsDept);
       resetTeamForm();
-    } catch {}
+    } catch (err: any) { setTeamError(getApiErrorMessage(err?.response?.data || err, "Could not save team")); departmentStore.clearError(); }
   };
 
   const handleDeleteTeam = async (teamId: string) => {
     if (!teamsDept?._id || !teamId) return;
 
+    setTeamError("");
     try {
       const response = await departmentStore.deleteDepartmentTeam(teamsDept._id, teamId);
       setTeamsDept(response?.data || teamsDept);
       resetTeamForm();
-    } catch {}
+    } catch (err: any) { setTeamError(getApiErrorMessage(err?.response?.data || err, "Could not delete team")); departmentStore.clearError(); }
+    finally { setDeleteTeamId(""); }
   };
 
   const handleSaved = async (mode: "create" | "update") => {
@@ -442,7 +466,7 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
       return;
     }
 
-    await departmentStore.fetchDepartments(companyId, page, limit);
+    await departmentStore.fetchDepartments(companyId, page, limit, searchTerm);
   };
 
   const confirmArchive = async () => {
@@ -471,7 +495,7 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
         return;
       }
 
-      await departmentStore.fetchDepartments(companyId, page, limit);
+      await departmentStore.fetchDepartments(companyId, page, limit, searchTerm);
     } catch (err: any) {
       const latestImpact = err?.response?.data?.data;
       if (latestImpact?.counts && Array.isArray(latestImpact?.blockers)) {
@@ -991,7 +1015,7 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
                 !companyId
                   ? "Please select a company first"
                   : !canManageDepartments
-                    ? "Only Admins and Super Admins can manage departments"
+                    ? "Only company Admins and HR Admins can manage departments"
                     : "Add new department"
               }
               hasArrow
@@ -1015,6 +1039,8 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
             </Tooltip>
           </Flex>
 
+          <FormControl mb={4} maxW="420px"><FormLabel fontSize="sm">Search departments</FormLabel><Input aria-label="Search departments" placeholder="Department name or code" value={search} onChange={event => setSearch(event.target.value)} /></FormControl>
+          {departmentStore.scopeNotice ? <Alert status="info" mb={4}><AlertIcon />{departmentStore.scopeNotice}</Alert> : null}
           {departmentStore.isLoading ? (
             <Flex justify="center" py={{ base: 10, md: 16 }}>
               <Spinner size={{ base: "md", md: "xl" }} color="blue.500" />
@@ -1060,9 +1086,9 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
                 color={emptyStateSubtext}
                 mt={2}
               >
-                {companyName
+                {departmentStore.scopeNotice || (searchTerm ? "No departments match this search." : companyName
                   ? `No departments have been created for ${companyName} yet.`
-                  : "Please select a company to view its departments."}
+                  : "Please select a company to view its departments.")}
               </Text>
 
               {companyId && canManageDepartments ? (
@@ -1132,10 +1158,10 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
                 <Select
                   value={departmentHeadId}
                   onChange={(event) => setDepartmentHeadId(event.target.value)}
-                  placeholder={isHeadCandidatesLoading ? "Loading employees..." : "No department head"}
+                  aria-label="Department head"
                   isDisabled={isHeadCandidatesLoading}
                 >
-                  <option value="">No department head</option>
+                  <option value="">{isHeadCandidatesLoading ? "Loading employees..." : "No department head"}</option>
                   {headCandidates.map((user: any) => (
                     <option key={user._id} value={user._id}>
                       {user.name || user.username} - {user.username} ({formatRoleLabel(user.role)})
@@ -1146,9 +1172,10 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
 
               <Box p={3} borderRadius="xl" bg={softBg} borderWidth="1px" borderColor={subtleBorderColor}>
                 <Text fontSize="xs" color={mutedTextColor}>
-                  The selected employee or manager will be promoted to Department Head and scoped to this department.
+                  This assigns responsibility for the department without changing the person's employee department. Existing HR roles are preserved.
                 </Text>
               </Box>
+              {headError ? <Alert status="error"><AlertIcon />{headError}</Alert> : null}
             </VStack>
           </ModalBody>
           <ModalFooter gap={3}>
@@ -1187,6 +1214,7 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
         maxW={{ base: "100%", md: "60%", lg: "40%" }}
       >
         <VStack align="stretch" spacing={5}>
+              {teamError ? <Alert status="error"><AlertIcon />{teamError}</Alert> : null}
               {canManageDepartments ? (
                 <Box p={4} borderWidth="1px" borderColor={borderColor} borderRadius="xl" bg={softBg}>
                   <Text fontWeight="800" color={textColor} mb={3}>
@@ -1225,7 +1253,8 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
                       }
                     />
                   </FormControl>
-                  <HStack mt={4} justify="flex-end">
+                  <HStack mt={4} justify="flex-end" flexWrap="wrap" gap={2}>
+                    <FormControl w="auto" mr="auto" display="flex" alignItems="center"><FormLabel htmlFor="department-team-active" mb={0} fontSize="sm">Active</FormLabel><Switch id="department-team-active" isChecked={teamForm.isActive} onChange={event => setTeamForm(prev => ({ ...prev, isActive: event.target.checked }))} /></FormControl>
                     <Button size="sm" variant="ghost" onClick={resetTeamForm}>
                       Clear
                     </Button>
@@ -1302,7 +1331,7 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
                               variant="ghost"
                               colorScheme="red"
                               isLoading={departmentStore.isSubmitting}
-                              onClick={() => handleDeleteTeam(String(team._id || ""))}
+                              onClick={() => setDeleteTeamId(String(team._id || ""))}
                             />
                           </HStack>
                         ) : null}
@@ -1313,6 +1342,8 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
               )}
             </VStack>
       </DashboardDrawer>
+
+      <ConfirmationModal isOpen={Boolean(deleteTeamId)} onClose={() => { if (!departmentStore.isSubmitting) setDeleteTeamId(""); }} onConfirm={() => handleDeleteTeam(deleteTeamId)} title="Delete team?" description="Delete this team from the department? Employees, HR scope and policy assignments must be moved or ended first." confirmText="Delete team" isLoading={departmentStore.isSubmitting} tone="danger" />
 
       <DashboardDrawer
         isOpen={isEmployeesOpen}

@@ -124,7 +124,7 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
         expectedPhotoUrl: user?.pic?.url || "",
         employeeNumber: user?.employeeNumber || user?.code || "",
         designation: user?.designation || "",
-        department: (user?.department?._id || user?.department || "").toString(),
+        department: (user?.department?.departmentName || stores.departmentStore.departments?.find((dept: any) => dept._id === String(user?.department?._id || user?.department))?.departmentName || user?.department || "").toString(),
         officeLocation: (user?.officeLocation?._id || user?.officeLocation || "").toString(),
         fullName: user?.name || "",
         knownAs: data?.personalDetails?.knownAs || "",
@@ -161,6 +161,13 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
       setErrors((prev: any) => ({ ...prev, [name]: undefined }));
     }
   };
+
+  useEffect(() => {
+    setFormData(prev => {
+      const department = stores.departmentStore.departments?.find((item: any) => item._id === prev.department);
+      return department ? { ...prev, department: department.departmentName } : prev;
+    });
+  }, [stores.departmentStore.departments]);
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -397,7 +404,7 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                   >
                     <option value="">Select department</option>
                     {stores.departmentStore.departments?.map((dept: any) => (
-                      <option key={dept._id} value={dept._id}>{dept.departmentName}</option>
+                      <option key={dept._id} value={dept.departmentName}>{dept.departmentName}</option>
                     ))}
                   </AppSelect>
                 {errors.department && <FormErrorMessage>{errors.department}</FormErrorMessage>}</FormControl>
