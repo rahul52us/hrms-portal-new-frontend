@@ -1105,7 +1105,7 @@ export default function LeavePolicyDrawer({
                                 <Select value={rule.probationEligibility} onChange={(event) => updateRule(index, { probationEligibility: event.target.value as LeavePolicyRule["probationEligibility"] })}>
                                   <option value="allowed">Allowed</option>
                                   <option value="after_confirmation">After confirmation</option>
-                                  <option value="not_allowed">Not allowed</option>
+                                  <option value="not_allowed">Not allowed during probation</option>
                                 </Select>
                               </FormControl>
                             </SimpleGrid>

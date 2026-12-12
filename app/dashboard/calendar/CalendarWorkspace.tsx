@@ -8,7 +8,7 @@ import { observer } from "mobx-react-lite";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import AsyncSelect from "react-select/async";
 import { FiChevronLeft, FiChevronRight, FiFilter, FiPlus, FiRefreshCw } from "react-icons/fi";
 import CalendarDayDrawer, { displayDate } from "./CalendarDayDrawer";
@@ -21,6 +21,8 @@ const CalendarGrid = dynamic(() => import("./CalendarGrid"), { ssr: false, loadi
 const scopeLabel: Record<CalendarScope, string> = { mine: "My planner", reportees: "Direct Reportees", organization: "Organization" };
 const emptyOptions: CalendarOptions = { scopes: ["mine"], departments: [], locations: [] };
 const today = () => format(new Date(), "yyyy-MM-dd");
+const validDate = (date: string | null): date is string => Boolean(date && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(`${date}T00:00:00Z`)) && new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date);
+const monthRange = (date: string) => ({ fromDate: `${date.slice(0, 7)}-01`, toDate: format(endOfMonth(parseISO(date)), "yyyy-MM-dd") });
 
 function CalendarWorkspace() {
   const workDate = useSearchParams().get("workDate");
@@ -32,6 +34,11 @@ function CalendarWorkspace() {
   const [mode, setMode] = useState<"month" | "week" | "agenda">("month");
   const [scope, setScope] = useState<CalendarScope>("mine");
   const [options, setOptions] = useState<CalendarOptions>(emptyOptions);
+  const [initialized, setInitialized] = useState("");
+  const [initializationError, setInitializationError] = useState("");
+  const [initializationAttempt, setInitializationAttempt] = useState(0);
+  const [optionsRange, setOptionsRange] = useState("");
+  const [serverToday, setServerToday] = useState("");
   const [departmentId, setDepartmentId] = useState("");
   const [teamId, setTeamId] = useState("");
   const [officeLocationId, setOfficeLocationId] = useState("");
@@ -48,16 +55,17 @@ function CalendarWorkspace() {
   const [dayCategory, setDayCategory] = useState<CalendarCategory>("all");
   const [initialPane, setInitialPane] = useState<"details" | "timesheet">("details");
   const [planner, setPlanner] = useState<{ key: string; data: TimesheetPlanner | null; error: string; loading: boolean }>({ key: "", data: null, error: "", loading: false });
-  const resolvedAnchor = useRef(false), userNavigated = useRef(false);
   useEffect(() => {
     const date = workDate;
-    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(`${date}T00:00:00Z`)) && new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date) {
-      resolvedAnchor.current = true; userNavigated.current = true; setScope("mine"); setDepartmentId(""); setTeamId(""); setOfficeLocationId(""); setEmployee(null); setAnchor(date); setSelectedDate(date); setInitialPane("timesheet");
+    if (validDate(date)) {
+      setScope("mine"); setDepartmentId(""); setTeamId(""); setOfficeLocationId(""); setEmployee(null); setAnchor(date); setSelectedDate(date); setInitialPane("timesheet");
     }
   }, [workDate]);
   const [revision, setRevision] = useState(0);
   const ready = stores.auth.sessionReady && Boolean(stores.auth.user);
   const role = String(stores.auth.user?.role || "").toLowerCase();
+  const initializationKey = `${stores.auth.user?._id}:${stores.auth.user?.company}:${workDate || ""}`;
+  const calendarReady = ready && initialized === initializationKey;
   const range = useMemo(() => {
     const date = parseISO(anchor);
     const from = mode === "week" ? startOfWeek(date, { weekStartsOn: 1 }) : startOfMonth(date);
@@ -67,47 +75,63 @@ function CalendarWorkspace() {
   const params = useMemo(() => ({ scope, departmentId: departmentId || undefined, teamId: teamId || undefined, officeLocationId: officeLocationId || undefined, employeeId: employee?.value, includePending: String(includePending) }), [scope, departmentId, teamId, officeLocationId, employee, includePending]);
   const plannerKey = `${stores.auth.user?._id}:${scope}:${range.fromDate}:${range.toDate}:${revision}`;
   const ownPlanner = scope === "mine" && planner.key === plannerKey ? planner.data : null;
-  const plannerLoading = scope === "mine" && (planner.key !== plannerKey || planner.loading);
+  const plannerLoading = calendarReady && scope === "mine" && (planner.key !== plannerKey || planner.loading);
   const plannerError = scope === "mine" && planner.key === plannerKey ? planner.error : "";
   const timesheetDays = useMemo(() => new Map(ownPlanner?.data.map((day) => [day.attendanceDate, day]) || []), [ownPlanner]);
   useEffect(() => {
     if (!ready || role === "superadmin") return;
     const controller = new AbortController();
-    fetchCalendarOptions(range, controller.signal).then((data) => { if (!controller.signal.aborted) setOptions(data); }).catch((err) => { if (!controller.signal.aborted) setError(getApiErrorMessage(err?.response?.data || err, "Could not load calendar access")); });
+    setInitialized(""); setInitializationError(""); setOptions(emptyOptions); setLoading(true);
+    setScope("mine"); setDepartmentId(""); setTeamId(""); setOfficeLocationId(""); setEmployee(null);
+    const requestedRange = validDate(workDate) ? monthRange(workDate) : undefined;
+    // Resolve the effective schedule's date before issuing period requests.
+    fetchCalendarOptions(requestedRange || {}, controller.signal).then((data) => {
+      if (controller.signal.aborted) return;
+      const initialDate = validDate(workDate) ? workDate : data.today || today();
+      const initialRange = requestedRange || data.range || monthRange(initialDate);
+      setAnchor(initialDate); setOptions(data); setOptionsRange(`${initialRange.fromDate}:${initialRange.toDate}`);
+      setServerToday(data.today || ""); setInitialized(initializationKey);
+    }).catch((err) => { if (!controller.signal.aborted) { setInitializationError(getApiErrorMessage(err?.response?.data || err, "Could not initialize calendar")); setLoading(false); } });
     return () => controller.abort();
-  }, [range, ready, role]);
+  }, [initializationKey, initializationAttempt, ready, role, workDate]);
   useEffect(() => {
-    if (!ready || role === "superadmin") return;
+    if (!calendarReady || role === "superadmin" || optionsRange === `${range.fromDate}:${range.toDate}`) return;
+    const controller = new AbortController();
+    fetchCalendarOptions(range, controller.signal).then((data) => { if (!controller.signal.aborted) { setOptions(data); setOptionsRange(`${range.fromDate}:${range.toDate}`); } }).catch((err) => { if (!controller.signal.aborted) setError(getApiErrorMessage(err?.response?.data || err, "Could not load calendar access")); });
+    return () => controller.abort();
+  }, [range, calendarReady, role, optionsRange]);
+  useEffect(() => {
+    if (!calendarReady || role === "superadmin") return;
     const controller = new AbortController();
     setLoading(true); setError(""); setDays([]);
     fetchCalendarSummary({ ...range, ...params }, controller.signal).then((data) => { if (!controller.signal.aborted) { setDays(data.days); setDiagnostics(data.diagnostics); } })
       .catch((err) => { if (!controller.signal.aborted) setError(getApiErrorMessage(err?.response?.data || err, "Could not load calendar")); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [range, params, revision, ready, role]);
+  }, [range, params, revision, calendarReady, role]);
   useEffect(() => {
-    if (!ready || role === "superadmin" || scope !== "mine") return;
+    if (!calendarReady || role === "superadmin" || scope !== "mine") return;
     const controller = new AbortController(); setPlanner({ key: plannerKey, data: null, error: "", loading: true });
     getTimesheetPlanner(range.fromDate, range.toDate, controller.signal).then((data) => {
       if (controller.signal.aborted) return;
       setPlanner({ key: plannerKey, data, error: "", loading: false });
-      if (!resolvedAnchor.current) { resolvedAnchor.current = true; if (!userNavigated.current) setAnchor(data.today); }
+      setServerToday(data.today);
     }).catch((err) => { if (!controller.signal.aborted) setPlanner({ key: plannerKey, data: null, error: getApiErrorMessage(err?.response?.data || err, "Could not load timesheets"), loading: false }); });
     return () => controller.abort();
-  }, [plannerKey, ready, role, scope, range]);
+  }, [plannerKey, calendarReady, role, scope, range]);
   const onDay = useCallback((date: string, nextCategory?: PlannerCategory) => { const selected = nextCategory || category; setDayCategory(selected === "timesheet" ? "all" : selected); setInitialPane(selected === "timesheet" ? "timesheet" : "details"); setSelectedDate(date); }, [category]);
   const changeScope = (value: CalendarScope) => { setScope(value); setDepartmentId(""); setTeamId(""); setOfficeLocationId(""); setEmployee(null); setSelectedDate(null); if (category === "timesheet") setCategory("all"); };
-  const navigate = (direction: number) => { userNavigated.current = true; setAnchor(format(mode === "week" ? addDays(parseISO(anchor), direction * 7) : addMonths(parseISO(anchor), direction), "yyyy-MM-dd")); };
+  const navigate = (direction: number) => { setAnchor(format(mode === "week" ? addDays(parseISO(anchor), direction * 7) : addMonths(parseISO(anchor), direction), "yyyy-MM-dd")); };
   const loadEmployees = async (search: string) => {
     try {
-      const employees = await fetchCalendarEmployees({ ...params, employeeId: undefined, date: anchor, search });
+      const employees = await fetchCalendarEmployees({ ...params, ...range, employeeId: undefined, search });
       setLookupError("");
       return employees.map((item) => ({ value: item.id, label: `${item.name}${item.code ? ` (${item.code})` : ""}` }));
     } catch (err: any) { setLookupError(getApiErrorMessage(err?.response?.data || err, "Employee search unavailable")); return []; }
   };
   const teams = departmentId ? options.departments.find((item) => item.id === departmentId)?.teams || [] : options.departments.flatMap((item) => item.teams.map((team) => ({ ...team, name: `${item.name} / ${team.name}` })));
   const agenda = mode === "agenda" || mobile;
-  const shownDays = days.filter((day) => (mode === "week" || day.date >= format(startOfMonth(parseISO(anchor)), "yyyy-MM-dd") && day.date <= format(endOfMonth(parseISO(anchor)), "yyyy-MM-dd")) && ((scope === "mine" && (category === "all" || category === "timesheet")) || (category === "all" && (day.onLeave || day.wfh || day.pendingLeave || day.pendingWfh || day.weeklyOff || day.holidays.length)) ||
+  const shownDays = days.filter((day) => (mode === "week" || day.date >= format(startOfMonth(parseISO(anchor)), "yyyy-MM-dd") && day.date <= format(endOfMonth(parseISO(anchor)), "yyyy-MM-dd")) && (category === "all" || (scope === "mine" && category === "timesheet") ||
     (category === "leave" && (day.onLeave || day.pendingLeave)) || (category === "wfh" && (day.wfh || day.pendingWfh)) || (category === "holiday" && day.holidays.length) || (category === "weekly_off" && day.weeklyOff)));
   if (role === "superadmin") return <Box p={6}><Alert status="info"><AlertIcon />Calendar is available in company accounts.</Alert></Box>;
   return <Box p={{ base: 3, md: 6 }} minW={0} className="workforce-calendar">
@@ -130,7 +154,7 @@ function CalendarWorkspace() {
         </>}
       </Flex>
       <Flex justify="space-between" gap={3} align="center" flexWrap="wrap">
-        <HStack flexWrap="wrap"><Tooltip label="Previous period"><IconButton size="sm" aria-label="Previous calendar period" icon={<FiChevronLeft />} variant="outline" onClick={() => navigate(-1)} /></Tooltip><Button size="sm" variant="outline" onClick={() => { userNavigated.current = true; setAnchor(ownPlanner?.today || today()); }}>Today</Button><Tooltip label="Next period"><IconButton size="sm" aria-label="Next calendar period" icon={<FiChevronRight />} variant="outline" onClick={() => navigate(1)} /></Tooltip><Input aria-label="Calendar month" type="month" w="180px" size="sm" value={anchor.slice(0, 7)} onChange={(event) => { if (/^\d{4}-\d{2}$/.test(event.target.value)) { userNavigated.current = true; setAnchor(`${event.target.value}-01`); } }} /></HStack>
+        <HStack flexWrap="wrap"><Tooltip label="Previous period"><IconButton size="sm" aria-label="Previous calendar period" icon={<FiChevronLeft />} variant="outline" isDisabled={!calendarReady} onClick={() => navigate(-1)} /></Tooltip><Button size="sm" variant="outline" isDisabled={!calendarReady} onClick={() => setAnchor(serverToday || today())}>Today</Button><Tooltip label="Next period"><IconButton size="sm" aria-label="Next calendar period" icon={<FiChevronRight />} variant="outline" isDisabled={!calendarReady} onClick={() => navigate(1)} /></Tooltip><Input aria-label="Calendar month" type="month" w="180px" size="sm" isDisabled={!calendarReady} value={anchor.slice(0, 7)} onChange={(event) => { if (/^\d{4}-\d{2}$/.test(event.target.value)) setAnchor(`${event.target.value}-01`); }} /></HStack>
         <HStack flexWrap="wrap" gap={2}><Select aria-label="Calendar category" size="sm" w="165px" value={category} onChange={(event) => setCategory(event.target.value as PlannerCategory)}><option value="all">All items</option>{scope === "mine" ? <option value="timesheet">Timesheets</option> : null}<option value="leave">Leave</option><option value="wfh">Work from home</option><option value="holiday">Holidays</option><option value="weekly_off">Weekly offs</option></Select>
           <Checkbox id="calendar-include-pending" isChecked={includePending} onChange={(event) => setIncludePending(event.target.checked)}>Pending</Checkbox>
           {!mobile && <ButtonGroup size="sm" isAttached variant="outline">{(["month", "week", "agenda"] as const).map((value) => <Button key={value} aria-pressed={mode === value} bg={mode === value ? "blue.50" : undefined} color={mode === value ? "blue.700" : undefined} onClick={() => setMode(value)}>{value.charAt(0).toUpperCase() + value.slice(1)}</Button>)}</ButtonGroup>}
@@ -138,14 +162,17 @@ function CalendarWorkspace() {
       </Flex>
       <Flex justify="space-between" align="center" flexWrap="wrap" gap={2}><Text fontWeight="700">{mode === "week" ? `${displayDate(range.fromDate)} - ${displayDate(range.toDate)}` : format(parseISO(anchor), "MMMM yyyy")}</Text><HStack spacing={4} color={muted} fontSize="xs" flexWrap="wrap"><Text><Box as="span" display="inline-block" boxSize="8px" bg="blue.500" mr={1} />Leave</Text><Text><Box as="span" display="inline-block" boxSize="8px" bg="teal.500" mr={1} />WFH</Text><Text><Box as="span" display="inline-block" boxSize="8px" bg="pink.500" mr={1} />Holiday</Text><Text><Box as="span" display="inline-block" boxSize="8px" bg="gray.400" mr={1} />Weekly off</Text></HStack></Flex>
       {error && <Alert status="error"><AlertIcon /><AlertDescription>{error}</AlertDescription></Alert>}
+      {initializationError && <Alert status="error"><AlertIcon /><AlertDescription>{initializationError}</AlertDescription><Button ml="auto" size="sm" onClick={() => setInitializationAttempt((value) => value + 1)}>Retry</Button></Alert>}
+      {options.scopeNotice && <Alert status="info"><AlertIcon /><AlertDescription>{options.scopeNotice}</AlertDescription></Alert>}
       {plannerError && <Alert status="error"><AlertIcon /><AlertDescription>{plannerError}</AlertDescription><Button ml="auto" size="sm" onClick={() => setRevision((r) => r + 1)}>Retry</Button></Alert>}
       {scope === "mine" ? <HStack fontSize="xs" color={muted} flexWrap="wrap" spacing={3} aria-label="Timesheet legend"><Text>Timesheet:</Text><Badge colorScheme="blue">Draft</Badge><Badge colorScheme="red">Missing</Badge><Badge colorScheme="orange">Short hours</Badge><Badge>Not required</Badge></HStack> : null}
       {lookupError && scope !== "mine" && <Alert status="error"><AlertIcon /><AlertDescription>{lookupError}</AlertDescription></Alert>}
       {!loading && (diagnostics.currentAssignmentFallbackEmployees > 0 || diagnostics.missingHistoryEmployees > 0) && <Alert status="warning"><AlertIcon /><AlertDescription fontSize="sm">Historical assignment data is incomplete for {diagnostics.currentAssignmentFallbackEmployees + diagnostics.missingHistoryEmployees} employees in this view.</AlertDescription></Alert>}
-      {loading || plannerLoading ? <Skeleton h={{ base: "400px", md: "650px" }} /> : !error && (agenda ? <Stack spacing={0} divider={<Box borderBottomWidth="1px" />}>
+      {loading || plannerLoading ? <Skeleton h={{ base: "400px", md: "650px" }} /> : !error && calendarReady && (agenda ? <Stack spacing={0} divider={<Box borderBottomWidth="1px" />}>
         {shownDays.length ? shownDays.map((day) => <Flex key={day.date} as="button" aria-label={`Open planner day ${day.date}`} textAlign="left" w="full" py={4} gap={4} align="start" onClick={() => onDay(day.date)} _hover={{ bg: "blue.50" }} borderRadius="sm">
           <Box w="85px" flexShrink={0}><Text fontWeight="700">{format(parseISO(day.date), "EEE, d")}</Text><Text fontSize="xs" color={muted}>{format(parseISO(day.date), "MMM yyyy")}</Text></Box>
           <HStack flexWrap="wrap" gap={2} minW={0}>
+            {category === "all" && !day.onLeave && !day.wfh && !day.pendingLeave && !day.pendingWfh && !day.weeklyOff && !day.holidays.length && scope !== "mine" ? <Text fontSize="sm" color={muted}>{day.employees} {day.employees === 1 ? "employee" : "employees"}</Text> : null}
             {scope === "mine" && (category === "all" || category === "timesheet") && timesheetDays.get(day.date) ? <Badge colorScheme={timesheetColors[timesheetDays.get(day.date)!.state]} textTransform="none">{timesheetLabels[timesheetDays.get(day.date)!.state]} | {formatMinutes(timesheetDays.get(day.date)!.loggedMinutes)}{timesheetDays.get(day.date)!.shortHours ? " | Short hours" : ""}{timesheetDays.get(day.date)!.hrExemption ? " | HR exemption" : ""}</Badge> : null}
             {(category === "all" || category === "leave") && day.onLeave > 0 && <Badge colorScheme="blue">{day.onLeave} on leave</Badge>}
             {(category === "all" || category === "wfh") && day.wfh > 0 && <Badge colorScheme="teal">{day.wfh} WFH</Badge>}

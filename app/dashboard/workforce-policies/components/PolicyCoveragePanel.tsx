@@ -316,7 +316,7 @@ const PolicyCoveragePanel = observer(({
 
       {workforcePolicyStore.coverageLoading ? (
         <Stack><Skeleton h="96px" /><Skeleton h="96px" /></Stack>
-      ) : workforcePolicyStore.coverageItems.length === 0 ? (
+      ) : workforcePolicyStore.coverageError ? null : workforcePolicyStore.coverageItems.length === 0 ? (
         <Box borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="md" py={12} textAlign="center">
           <Text color={muted}>No employees match this search.</Text>
         </Box>

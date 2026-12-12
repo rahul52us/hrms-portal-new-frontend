@@ -17,6 +17,8 @@
     "test:approval-labels": "node ../scripts/test-approval-workflow-labels.cjs",
     "test:policy-dates": "node ../scripts/test-policy-dates.cjs",
     "test:shift-templates": "node ../scripts/test-shift-templates.cjs",
+    "test:calendar:qa:ui": "node ../scripts/verify-calendar-qa-ui.cjs",
+    "test:workforce-qa": "node ../scripts/test-workforce-policy-qa.cjs && node ../scripts/test-workforce-policy-drafts.cjs",
     "cap:sync:android": "cap sync android",
     "cap:sync:android:dev": "set CAPACITOR_DEV_SERVER=true&& cap sync android",
     "cap:open:android": "cap open android",

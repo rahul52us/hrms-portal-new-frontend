@@ -206,7 +206,7 @@ export default function PolicyAssignmentDrawer({
           <Alert status="warning" borderRadius="md">
             <AlertIcon />
             <AlertDescription fontSize="sm">
-              Ending {typeof assignment.resource === "object" ? assignment.resource.name : "this policy"} for {assignment.scopeNameSnapshot} does not delete its historical use.
+              Ending {assignment.resource && typeof assignment.resource === "object" ? assignment.resource.name : "this configuration"} for {assignment.scopeNameSnapshot} does not delete its historical use.
             </AlertDescription>
           </Alert>
         ) : (

@@ -12,6 +12,7 @@ import {
 import { FiChevronLeft, FiChevronRight, FiClock, FiEdit2, FiGitBranch, FiLink, FiPlus, FiRefreshCw, FiSearch } from "react-icons/fi";
 import WorkScheduleDrawer from "../workforce-policies/components/WorkScheduleDrawer";
 import PolicyHistoryDrawer from "../workforce-policies/components/PolicyHistoryDrawer";
+import PolicyLifecycleActions from "../workforce-policies/components/PolicyLifecycleActions";
 import { formatPolicyDate } from "@/app/config/utils/policyDates";
 import { PolicyVersion, WorkforcePolicyItem, WorkScheduleRules, workforcePolicyStore } from "@/app/store/workforcePolicyStore/workforcePolicyStore";
 import { displayedShiftVersion, saturdaySummary, shiftHours, shiftTiming } from "./shiftTemplate.utils";
@@ -78,6 +79,7 @@ const ShiftTemplatesPanel = observer(function ShiftTemplatesPanel({ companyId, c
     <HStack spacing={2} flexWrap="wrap" justify={{ base: "flex-start", lg: "flex-end" }}>
       <Button size="xs" variant="outline" leftIcon={<FiGitBranch />} onClick={() => openHistory(item)}>History</Button>
       {canManage && item.status === "active" ? <Button size="xs" leftIcon={item.draftVersion ? <FiEdit2 /> : <FiPlus />} onClick={() => setEditor({ mode: item.draftVersion ? "edit_draft" : "new_version", item, version: item.draftVersion || item.latestPublishedVersion || null })}>{item.draftVersion ? "Edit draft" : "New version"}</Button> : null}
+      {canManage ? <PolicyLifecycleActions item={item} type="work_schedule" companyId={companyId} onChanged={saved} /> : null}
     </HStack>
   );
   const timing = (item: WorkforcePolicyItem) => {

@@ -73,6 +73,7 @@ import PolicyAssignmentDrawer, {
 } from "./components/PolicyAssignmentDrawer";
 import PolicyHistoryDrawer from "./components/PolicyHistoryDrawer";
 import ShiftTemplatesPanel from "../shifts/ShiftTemplatesPanel";
+import PolicyLifecycleActions from "./components/PolicyLifecycleActions";
 import PolicyAssignmentsPanel from "./components/PolicyAssignmentsPanel";
 import PolicyAuditPanel from "./components/PolicyAuditPanel";
 import PolicyCoveragePanel from "./components/PolicyCoveragePanel";
@@ -327,7 +328,7 @@ const WorkforcePoliciesWorkspace = observer(() => {
                   <Td>{item.assignmentCount || 0}</Td>
                   <Td><Badge colorScheme={item.status === "active" ? "green" : "gray"}>{item.status}</Badge></Td>
                   <Td>
-                    <HStack justify="flex-end" spacing={2}>
+                    <HStack justify="flex-end" spacing={2} flexWrap="wrap">
                       <Button size="xs" variant="ghost" leftIcon={<FiGitBranch />} onClick={() => openHistory(type, item)}>History</Button>
                       {canManage && item.status === "active" ? (
                         item.draftVersion ? (
@@ -336,6 +337,7 @@ const WorkforcePoliciesWorkspace = observer(() => {
                           <Button size="xs" leftIcon={<FiPlus />} onClick={() => openEditor(type, "new_version", item, item.latestPublishedVersion || null)}>New version</Button>
                         )
                       ) : null}
+                      {canManage ? <PolicyLifecycleActions item={item} type={type} companyId={companyId} onChanged={refresh} /> : null}
                     </HStack>
                   </Td>
                 </Tr>
@@ -349,7 +351,7 @@ const WorkforcePoliciesWorkspace = observer(() => {
             <Box key={item._id} borderWidth="1px" borderColor={borderColor} borderRadius="md" p={4}>
               <HStack justify="space-between" align="start"><Box><Text fontWeight="800">{item.name}</Text><Text fontSize="xs" color={muted}>{item.code}</Text></Box><Badge colorScheme={item.status === "active" ? "green" : "gray"}>{item.status}</Badge></HStack>
               <SimpleGrid mt={3} columns={2} spacing={3}><Box><Text fontSize="xs" color={muted}>Published</Text><Text fontSize="sm" fontWeight="600">{item.latestPublishedVersion ? `v${item.latestPublishedVersion.versionNumber}` : "None"}</Text></Box><Box><Text fontSize="xs" color={muted}>Assignments</Text><Text fontSize="sm" fontWeight="600">{item.assignmentCount || 0}</Text></Box></SimpleGrid>
-              <HStack mt={4} spacing={2}><Button size="xs" variant="outline" onClick={() => openHistory(type, item)}>History</Button>{canManage && item.status === "active" ? (item.draftVersion ? <Button size="xs" onClick={() => openEditor(type, "edit_draft", item, item.draftVersion)}>Edit draft</Button> : <Button size="xs" onClick={() => openEditor(type, "new_version", item, item.latestPublishedVersion || null)}>New version</Button>) : null}</HStack>
+              <HStack mt={4} spacing={2} flexWrap="wrap"><Button size="xs" variant="outline" onClick={() => openHistory(type, item)}>History</Button>{canManage && item.status === "active" ? (item.draftVersion ? <Button size="xs" onClick={() => openEditor(type, "edit_draft", item, item.draftVersion)}>Edit draft</Button> : <Button size="xs" onClick={() => openEditor(type, "new_version", item, item.latestPublishedVersion || null)}>New version</Button>) : null}{canManage ? <PolicyLifecycleActions item={item} type={type} companyId={companyId} onChanged={refresh} /> : null}</HStack>
             </Box>
           ))}
         </Stack>

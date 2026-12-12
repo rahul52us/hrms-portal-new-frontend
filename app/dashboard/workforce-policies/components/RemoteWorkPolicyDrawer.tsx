@@ -88,13 +88,16 @@ export default function RemoteWorkPolicyDrawer({ isOpen, onClose, companyId, mod
 
   const validationError = useMemo(() => {
     if (mode === "create" && (!name.trim() || !code.trim())) return "Policy name and code are required.";
-    if (!effectiveFrom) return "Effective-from date is required before publishing.";
     if (!rules.allowedWeekdays.length) return "Select at least one allowed weekday.";
-    if (!rules.approvalWorkflow) return "Select a published approval workflow.";
+    if (rules.maximumAdvanceDays > 0 && rules.minimumNoticeDays > rules.maximumAdvanceDays) return "Minimum notice days cannot exceed maximum advance days.";
+    for (const [key, maximum] of [["maxDaysPerWeek", 7], ["maxDaysPerMonth", 31], ["maxConsecutiveDays", 31], ["minimumNoticeDays", 365], ["maximumAdvanceDays", 730], ["minimumReasonLength", 500]] as const) {
+      if (!Number.isInteger(rules[key]) || rules[key] < 0 || rules[key] > maximum) return `${key.replace(/([A-Z])/g, " $1")} must be a whole number between 0 and ${maximum}.`;
+    }
     if (rules.requireReason && rules.minimumReasonLength < 1) return "Set a minimum reason length.";
     if (mode !== "create" && changeReason.trim().length < 3) return "Describe why this version is changing.";
     return "";
   }, [changeReason, code, effectiveFrom, mode, name, rules]);
+  const publishValidationError = validationError || (!effectiveFrom ? "Effective-from date is required before publishing." : !rules.approvalWorkflow ? "Select a published approval workflow." : "");
 
   const setRule = <K extends keyof RemoteWorkRules>(key: K, value: RemoteWorkRules[K]) =>
     setRules((current) => ({ ...current, [key]: value }));
@@ -102,8 +105,9 @@ export default function RemoteWorkPolicyDrawer({ isOpen, onClose, companyId, mod
   const numberChange = (key: keyof RemoteWorkRules, value: string) => setRule(key, (value === "" ? 0 : Number(value)) as never);
 
   const save = async (publish: boolean) => {
-    if (validationError) {
-      toast({ title: validationError, status: "warning", duration: 3500 });
+    const error = publish ? publishValidationError : validationError;
+    if (error) {
+      toast({ title: error, status: "warning", duration: 3500 });
       return;
     }
     try {
@@ -156,11 +160,13 @@ export default function RemoteWorkPolicyDrawer({ isOpen, onClose, companyId, mod
         <Flex w="full" justify="flex-end" gap={3}>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <Button variant="outline" onClick={() => save(false)} isLoading={workforcePolicyStore.submitting}>Save draft</Button>
-          <Button colorScheme="blue" onClick={() => save(true)} isLoading={workforcePolicyStore.submitting} isDisabled={Boolean(validationError)}>Save and publish</Button>
+          <Button colorScheme="blue" onClick={() => save(true)} isLoading={workforcePolicyStore.submitting} isDisabled={Boolean(publishValidationError)}>Save and publish</Button>
         </Flex>
       }
     >
       <Stack spacing={6}>
+        {validationError ? <Alert status="warning"><AlertIcon /><AlertDescription>{validationError}</AlertDescription></Alert> : null}
+        {rules.maxDaysPerWeek > 0 && rules.maxDaysPerMonth > 0 && rules.maxDaysPerWeek > rules.maxDaysPerMonth ? <Alert status="info"><AlertIcon /><AlertDescription>The monthly cap is lower than the weekly cap. Both limits apply, so employees can use at most {rules.maxDaysPerMonth} WFH days in a month.</AlertDescription></Alert> : null}
         {mode !== "create" ? <Alert status="info" borderRadius="md"><AlertIcon /><AlertDescription fontSize="sm">Published versions remain immutable for historical requests.</AlertDescription></Alert> : null}
         
         <Box bg={cardBg} borderWidth="1px" borderColor={borderColor} borderRadius="xl" p={5} shadow="sm">
@@ -175,7 +181,7 @@ export default function RemoteWorkPolicyDrawer({ isOpen, onClose, companyId, mod
         <Box bg={cardBg} borderWidth="1px" borderColor={borderColor} borderRadius="xl" p={5} shadow="sm">
           <Text mb={4} fontWeight="800" fontSize="sm" color="blue.600" textTransform="uppercase" letterSpacing="wide">Workflow & Validity</Text>
           <SimpleGrid columns={{ base: 1, md: 2 }} spacing={5}>
-            <FormControl isRequired><FormLabel fontSize="sm" fontWeight="600">Effective from</FormLabel><Input type="date" value={effectiveFrom} onChange={(event) => setEffectiveFrom(event.target.value)} bg={inputBg} /></FormControl>
+            <FormControl><FormLabel fontSize="sm" fontWeight="600">Effective from</FormLabel><Input type="date" value={effectiveFrom} onChange={(event) => setEffectiveFrom(event.target.value)} bg={inputBg} /><FormHelperText>Required to publish; optional for drafts.</FormHelperText></FormControl>
             <FormControl isRequired>
               <FormLabel fontSize="sm" fontWeight="600">Approval workflow</FormLabel>
               <Select
@@ -195,7 +201,7 @@ export default function RemoteWorkPolicyDrawer({ isOpen, onClose, companyId, mod
               >
                 {approvalOptions.map((item) => <option key={item._id} value={item._id}>{item.name} (current v{(item.effectivePublishedVersion || item.latestPublishedVersion)!.versionNumber})</option>)}
               </Select>
-              <FormHelperText mt={2}>Configure levels in Workforce policies &gt; Approval flows.</FormHelperText>
+              <FormHelperText mt={2}>Required to publish; optional for drafts. Configure levels in Workforce policies &gt; Approval flows.</FormHelperText>
             </FormControl>
           </SimpleGrid>
         </Box>
@@ -216,7 +222,7 @@ export default function RemoteWorkPolicyDrawer({ isOpen, onClose, companyId, mod
             <FormControl><FormLabel fontSize="sm" fontWeight="600">Consecutive days</FormLabel><Input type="number" min={0} max={31} value={numberValue("maxConsecutiveDays")} placeholder="No limit" onChange={(event) => numberChange("maxConsecutiveDays", event.target.value)} bg={inputBg} /></FormControl>
             <FormControl><FormLabel fontSize="sm" fontWeight="600">Minimum notice days</FormLabel><Input type="number" min={0} value={numberValue("minimumNoticeDays")} placeholder="Same day" onChange={(event) => numberChange("minimumNoticeDays", event.target.value)} bg={inputBg} /></FormControl>
             <FormControl><FormLabel fontSize="sm" fontWeight="600">Maximum advance days</FormLabel><Input type="number" min={0} value={numberValue("maximumAdvanceDays")} placeholder="No limit" onChange={(event) => numberChange("maximumAdvanceDays", event.target.value)} bg={inputBg} /></FormControl>
-            <FormControl><FormLabel fontSize="sm" fontWeight="600">Probation eligibility</FormLabel><Select value={rules.probationEligibility} onChange={(event) => setRule("probationEligibility", event.target.value as RemoteWorkRules["probationEligibility"])} bg={inputBg}><option value="allowed">Allowed</option><option value="after_confirmation">After confirmation</option><option value="not_allowed">Not allowed</option></Select></FormControl>
+            <FormControl><FormLabel fontSize="sm" fontWeight="600">Probation eligibility</FormLabel><Select value={rules.probationEligibility} onChange={(event) => setRule("probationEligibility", event.target.value as RemoteWorkRules["probationEligibility"])} bg={inputBg}><option value="allowed">Allowed during probation</option><option value="after_confirmation">After confirmation</option><option value="not_allowed">Not allowed during probation</option></Select></FormControl>
           </SimpleGrid>
         </Box>
 

@@ -22,6 +22,7 @@ export type CalendarRow = {
   events: CalendarEvent[]; assignmentSource: string; timezone: string | null;
 };
 export type CalendarOptions = {
+  today?: string; timezone?: string; range?: { fromDate: string; toDate: string }; scopeNotice?: string;
   scopes: CalendarScope[];
   departments: Array<{ id: string; name: string; teams: Array<{ id: string; name: string }> }>;
   locations: Array<{ id: string; name: string }>;

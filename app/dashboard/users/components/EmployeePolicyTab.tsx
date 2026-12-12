@@ -17,7 +17,6 @@ import {
   Stack,
   Text,
   VStack,
-  useColorModeValue,
 } from "@chakra-ui/react";
 import {
   EmployeePolicyResolution,
@@ -26,6 +25,7 @@ import {
 } from "@/app/store/workforcePolicyStore/workforcePolicyStore";
 import { useEffect, useRef, useState } from "react";
 import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
+import { formatPolicyDate } from "@/app/config/utils/policyDates";
 
 const getLocalDateValue = () => {
   const date = new Date();
@@ -36,16 +36,7 @@ const getLocalDateValue = () => {
 };
 
 const formatDate = (value?: string | null) => {
-  if (!value) return "Open ended";
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime())
-    ? "--"
-    : parsed.toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        timeZone: "UTC",
-      });
+  return formatPolicyDate(value, "Open ended");
 };
 
 const formatScope = (value?: string) =>
@@ -87,7 +78,7 @@ const PolicyCard = ({
 }: {
   title: string;
   resolved: ResolvedPolicyResource | null;
-  kind: "attendance" | "schedule" | "holiday" | "leave" | "remote";
+  kind: "attendance" | "schedule" | "holiday" | "leave" | "remote" | "timesheet";
 }) => {
   const t = useWorkspaceV2Tokens();
   const borderColor = t.borderColor;
@@ -122,6 +113,7 @@ const PolicyCard = ({
   const holidays = kind === "holiday" && Array.isArray(version.holidays) ? version.holidays : [];
   const leaveRules = kind === "leave" && Array.isArray(version.rules) ? version.rules : [];
   const remoteRules = kind === "remote" && !Array.isArray(version.rules) ? version.rules as any : null;
+  const timesheetRules = kind === "timesheet" && !Array.isArray(version.rules) ? version.rules as any : null;
 
   return (
     <Box
@@ -195,6 +187,11 @@ const PolicyCard = ({
             <Text><strong>Notice:</strong> {remoteRules.minimumNoticeDays || 0} calendar days</Text>
           </>
         ) : null}
+        {timesheetRules ? <>
+          <Text><strong>Payroll treatment:</strong> {({ report_only: "Report only", block: "Block until resolved", shortfall: "Shortfall loss of pay" } as Record<string, string>)[timesheetRules.payrollMode] || "Not set"}</Text>
+          <Text><strong>Minimum entry:</strong> {timesheetRules.minimumEntryMinutes} minutes</Text>
+          <Text><strong>Submission deadline:</strong> {timesheetRules.deadlineMode === "payroll_cycle" ? "Payroll cycle cutoff" : `${timesheetRules.deadlineDaysAfterShift ?? "--"} days after shift`}</Text>
+        </> : null}
       </Stack>
     </Box>
   );
@@ -289,6 +286,7 @@ export default function EmployeePolicyTab({
             <PolicyCard title="Holiday calendar" resolved={resolution.holidayCalendar} kind="holiday" />
             <PolicyCard title="Leave policy" resolved={resolution.leavePolicy} kind="leave" />
             <PolicyCard title="WFH policy" resolved={resolution.remoteWorkPolicy} kind="remote" />
+            <PolicyCard title="Timesheet policy" resolved={resolution.timesheetPolicy} kind="timesheet" />
           </SimpleGrid>
 
           <Box bg={t.surfaceBg} borderWidth="1px" borderColor={borderColor} borderRadius="16px" p={4} boxShadow={t.cardShadow}>

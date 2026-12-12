@@ -28,9 +28,9 @@ const formatDate = (value?: string | null) => {
 };
 
 const getResourceName = (assignment: WorkforcePolicyAssignment) =>
-  typeof assignment.resource === "object"
+  assignment.resource && typeof assignment.resource === "object"
     ? assignment.resource.name
-    : "Policy configuration";
+    : assignment.resource ? "Policy configuration" : "Configuration unavailable";
 
 const getResourceTypeLabel = (type: string) => {
   if (type === "attendance_policy") return "Attendance";
@@ -180,6 +180,7 @@ const PolicyAssignmentsPanel = observer(({
                     {createdBy ? ` | Assigned by ${createdBy}` : ""}
                   </Text>
                   <Text mt={2} fontSize="sm">{assignment.changeReason}</Text>
+                  {!assignment.resource ? <Text mt={1} fontSize="sm" color={muted}>The linked configuration no longer exists. End this assignment and assign a published replacement.</Text> : null}
                   {assignment.endReason ? (
                     <Text mt={1} fontSize="xs" color={muted}>
                       Ended{endedBy ? ` by ${endedBy}` : ""}: {assignment.endReason}

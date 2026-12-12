@@ -288,7 +288,7 @@ export interface WorkforcePolicyItem {
 export interface WorkforcePolicyAssignment {
   _id: string;
   resourceType: PolicyResourceType;
-  resource: WorkforcePolicyItem | string;
+  resource: WorkforcePolicyItem | string | null;
   scopeType: PolicyScopeType;
   scopeId?: string | null;
   scopeNameSnapshot: string;
