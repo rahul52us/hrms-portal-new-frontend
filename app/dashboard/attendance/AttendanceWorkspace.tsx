@@ -1,6 +1,7 @@
 "use client";
 
 import PermissionGate from "@/app/component/common/PermissionGate";
+import { useWorkspaceV2Tokens, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
 import stores from "@/app/store/stores";
@@ -32,6 +33,7 @@ import {
   Thead,
   Tooltip,
   Tr,
+  TableContainer,
   useBreakpointValue,
   useColorModeValue,
   useDisclosure,
@@ -226,10 +228,11 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
   const canImport = hasPermission(stores.auth.user, PERMISSION_KEYS.IMPORT_ATTENDANCE);
   const normalizedRole = String(stores.auth.user?.role || "").toLowerCase().replace(/[-\s]/g, "");
   const canProcess = canAdjust && ["admin", "hradmin", "headhr"].includes(normalizedRole);
-  const surface = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const rowHover = useColorModeValue("gray.50", "gray.700");
+  const t = useWorkspaceV2Tokens();
+  const surface = t.surfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
+  const rowHover = t.hoverSurfaceBg;
   const [attendanceDate, setAttendanceDate] = useState(() => dateKey(new Date()));
   const [filters, setFilters] = useState(emptyFilters);
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -382,10 +385,13 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
   const renderMobileRow = (row: AttendanceOverviewRow) => (
     <Box
       key={row.employee.id}
-      borderBottomWidth="1px"
+      borderWidth="1px"
       borderColor={border}
-      px={4}
-      py={4}
+      borderLeftWidth="4px"
+      borderLeftColor={`${statusColor(row.status)}.400`}
+      borderRadius="14px"
+      bg={t.subtleSurfaceBg}
+      p={3.5}
       cursor="pointer"
       onClick={() => setSelectedRow(row)}
     >
@@ -402,34 +408,34 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
           ) : null}
           <EmployeeIdentity row={row} />
         </HStack>
-        <Badge colorScheme={statusColor(row.status)}>{titleCase(row.status)}</Badge>
+        <Badge borderRadius="full" px={2.5} colorScheme={statusColor(row.status)}>{titleCase(row.status)}</Badge>
       </Flex>
-      <SimpleGrid columns={2} spacing={3} mt={4}>
+      <SimpleGrid columns={2} spacing={3} mt={3}>
         <Box>
           <Text fontSize="xs" color={muted}>Organization</Text>
-          <Text fontSize="sm" fontWeight="600">{[row.organization.department, row.organization.team].filter(Boolean).join(" | ") || "Not assigned"}</Text>
+          <Text fontSize="xs" fontWeight="600">{[row.organization.department, row.organization.team].filter(Boolean).join(" | ") || "Not assigned"}</Text>
         </Box>
         <Box>
           <Text fontSize="xs" color={muted}>Shift</Text>
-          <Text fontSize="sm" fontWeight="600">{row.schedule.startTime && row.schedule.endTime ? `${row.schedule.startTime} - ${row.schedule.endTime}` : "Not configured"}</Text>
+          <Text fontSize="xs" fontWeight="600">{row.schedule.startTime && row.schedule.endTime ? `${row.schedule.startTime} - ${row.schedule.endTime}` : "Not configured"}</Text>
         </Box>
         <Box>
           <Text fontSize="xs" color={muted}>Setup</Text>
           {row.setupGaps?.length ? (
-            <Text fontSize="sm" fontWeight="600" color="red.500">Missing {row.setupGaps.map(titleCase).join(", ")}</Text>
+            <Text fontSize="xs" fontWeight="600" color="red.500">Missing {row.setupGaps.map(titleCase).join(", ")}</Text>
           ) : (
-            <Text fontSize="sm" fontWeight="600" color="green.600">Complete</Text>
+            <Text fontSize="xs" fontWeight="600" color="green.500">Complete</Text>
           )}
         </Box>
         <Box>
           <Text fontSize="xs" color={muted}>First in / Final out</Text>
-          <Text fontSize="sm" fontWeight="600">{formatTime(row.firstIn, row.timezone)} / {formatTime(row.lastOut, row.timezone)}</Text>
+          <Text fontSize="xs" fontWeight="600">{formatTime(row.firstIn, row.timezone)} / {formatTime(row.lastOut, row.timezone)}</Text>
         </Box>
         <Box>
           <Text fontSize="xs" color={muted}>Worked</Text>
-          <Text fontSize="sm" fontWeight="600">{formatMinutes(row.workedMinutes)} | {titleCase(row.workMode)}</Text>
+          <Text fontSize="xs" fontWeight="600">{formatMinutes(row.workedMinutes)} | {titleCase(row.workMode)}</Text>
           {row.overtimeApprovalRequired && row.overtimeApprovalStatus !== "not_required" ? (
-            <Badge mt={1} size="sm" colorScheme={row.overtimeApprovalStatus === "approved" ? "green" : row.overtimeApprovalStatus === "rejected" ? "red" : "orange"}>
+            <Badge mt={1} borderRadius="full" px={2} size="sm" colorScheme={row.overtimeApprovalStatus === "approved" ? "green" : row.overtimeApprovalStatus === "rejected" ? "red" : "orange"}>
               OT {titleCase(row.overtimeApprovalStatus)}
             </Badge>
           ) : null}
@@ -444,56 +450,63 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
       title="Attendance access required"
       description="Your role does not have permission to view organization attendance."
     >
-      <Stack maxW="1500px" mx="auto" spacing={5}>
-        <Flex justify="space-between" align={{ base: "flex-start", md: "center" }} gap={4} direction={{ base: "column", md: "row" }}>
+      <Stack maxW="1520px" mx="auto" spacing={{ base: 3, md: 3.5 }}>
+        <Flex bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 3.5, md: 4 }} boxShadow={t.cardShadow} justify="space-between" align={{ base: "stretch", lg: "center" }} gap={3} direction={{ base: "column", lg: "row" }}>
           <Box>
-            <Text fontSize="2xl" fontWeight="800">Attendance</Text>
-            <Text fontSize="sm" color={muted}>Organization attendance, exceptions, and recorded work for {displayDate(attendanceDate)}.</Text>
+            <Text fontSize="md" fontWeight="800" color={t.headingColor}>Daily Attendance Register</Text>
+            <Text fontSize="xs" color={muted}>Organization attendance, exceptions, and recorded work for {displayDate(attendanceDate)}.</Text>
           </Box>
-          <HStack w={{ base: "100%", md: "auto" }}>
-            <Tooltip label="Previous day"><IconButton aria-label="Previous day" icon={<FiChevronLeft />} variant="outline" onClick={() => setAttendanceDate((value) => moveDate(value, -1))} /></Tooltip>
-            <Input aria-label="Attendance date" type="date" value={attendanceDate} onChange={(event) => setAttendanceDate(event.target.value)} maxW={{ base: "100%", md: "170px" }} />
-            <Tooltip label="Next day"><IconButton aria-label="Next day" icon={<FiChevronRight />} variant="outline" onClick={() => setAttendanceDate((value) => moveDate(value, 1))} /></Tooltip>
-            <Button variant="outline" onClick={() => setAttendanceDate(dateKey(new Date()))}>Today</Button>
-          </HStack>
-        </Flex>
-
-        {canView ? (
-          <Flex justify="flex-end" gap={2} flexWrap="wrap">
-            <Button
-              leftIcon={<FiLock />}
-              colorScheme={periodLocked ? "red" : "gray"}
-              variant="outline"
-              onClick={() => setPeriodOpen(true)}
-            >
-              {periodView?.period.status === "locked" ? "Cycle locked" : "Cycle open"}
-            </Button>
-            {canProcess ? (
-              <Button leftIcon={<FiPlay />} colorScheme="blue" variant="outline" isDisabled={periodLocked} onClick={() => setProcessorOpen(true)}>
-                Process day
-              </Button>
-            ) : null}
-            {canAdjust || canFinalize || canReopen ? (
-              <Button
-                leftIcon={<FiEdit3 />}
-                colorScheme="blue"
-                variant="outline"
-                isDisabled={periodLocked || !selectedRows.length}
-                onClick={() => setBulkOpen(true)}
-              >
-                Bulk action{selectedRows.length ? ` (${selectedRows.length})` : ""}
-              </Button>
-            ) : null}
-            {canImport ? (
-              <Button leftIcon={<FiUpload />} colorScheme="blue" isDisabled={periodLocked} onClick={() => setImportOpen(true)}>
-                Import attendance
-              </Button>
+          <Flex gap={2} flexWrap="wrap" align="center" justify={{ base: "flex-start", lg: "flex-end" }}>
+            <HStack spacing={1.5}>
+              <Tooltip label="Previous day"><IconButton aria-label="Previous day" size="sm" borderRadius="full" borderColor={border} icon={<FiChevronLeft />} variant="outline" onClick={() => setAttendanceDate((value) => moveDate(value, -1))} /></Tooltip>
+              <Input aria-label="Attendance date" size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} type="date" value={attendanceDate} onChange={(event) => setAttendanceDate(event.target.value)} maxW={{ base: "155px", md: "165px" }} />
+              <Tooltip label="Next day"><IconButton aria-label="Next day" size="sm" borderRadius="full" borderColor={border} icon={<FiChevronRight />} variant="outline" onClick={() => setAttendanceDate((value) => moveDate(value, 1))} /></Tooltip>
+              <Button size="sm" h="34px" borderRadius="full" borderColor={border} variant="outline" onClick={() => setAttendanceDate(dateKey(new Date()))}>Today</Button>
+            </HStack>
+            {canView ? (
+              <HStack spacing={2} flexWrap="wrap">
+                <Button
+                  size="sm"
+                  h="34px"
+                  borderRadius="full"
+                  leftIcon={<FiLock />}
+                  colorScheme={periodLocked ? "red" : "gray"}
+                  variant="outline"
+                  onClick={() => setPeriodOpen(true)}
+                >
+                  {periodView?.period.status === "locked" ? "Cycle locked" : "Cycle open"}
+                </Button>
+                {canProcess ? (
+                  <Button size="sm" h="34px" borderRadius="full" leftIcon={<FiPlay />} colorScheme="blue" variant="outline" isDisabled={periodLocked} onClick={() => setProcessorOpen(true)}>
+                    Process day
+                  </Button>
+                ) : null}
+                {canAdjust || canFinalize || canReopen ? (
+                  <Button
+                    size="sm"
+                    h="34px"
+                    borderRadius="full"
+                    leftIcon={<FiEdit3 />}
+                    colorScheme="blue"
+                    variant="outline"
+                    isDisabled={periodLocked || !selectedRows.length}
+                    onClick={() => setBulkOpen(true)}
+                  >
+                    Bulk action{selectedRows.length ? ` (${selectedRows.length})` : ""}
+                  </Button>
+                ) : null}
+                {canImport ? (
+                  <Button size="sm" h="34px" borderRadius="full" px={4} leftIcon={<FiUpload />} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} isDisabled={periodLocked} onClick={() => setImportOpen(true)}>
+                    Import attendance
+                  </Button>
+                ) : null}
+              </HStack>
             ) : null}
           </Flex>
-        ) : null}
+        </Flex>
 
         {periodLocked ? (
-          <Alert status="warning" borderRadius="md">
+          <Alert status="warning" borderRadius="14px">
             <AlertIcon />
             <AlertDescription>
               Attendance for this date is inside the locked cycle {periodView?.period.startDate} to {periodView?.period.endDate}. Reopen the cycle before processing, importing, or correcting records.
@@ -501,19 +514,19 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
           </Alert>
         ) : null}
 
-        <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={3}>
-          <Metric label="EMPLOYEES" value={summary.employees} helper={`${summary.expected} expected`} icon={FiUsers} color="blue" />
-          <Metric label="PRESENT" value={summary.present} helper={`${summary.punchedIn} punched in`} icon={FiCheckCircle} color="green" />
-          <Metric label="NOT MARKED" value={summary.notMarked} helper="Not finalized as absent" icon={FiClock} color="yellow" />
-          <Metric label="EXCEPTIONS" value={summary.exceptions} helper={`${summary.late} late | ${summary.incomplete} incomplete`} icon={FiAlertCircle} color="red" />
+        <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 2.5, md: 3.5 }}>
+          <V2StatCard label="Employees" value={summary.employees} detail={`${summary.expected} expected`} icon={FiUsers} accent="blue" />
+          <V2StatCard label="Present" value={summary.present} detail={`${summary.punchedIn} punched in`} icon={FiCheckCircle} accent="green" />
+          <V2StatCard label="Not Marked" value={summary.notMarked} detail="Not finalized as absent" icon={FiClock} accent="orange" />
+          <V2StatCard label="Exceptions" value={summary.exceptions} detail={`${summary.late} late | ${summary.incomplete} incomplete`} icon={FiAlertCircle} accent="purple" />
         </SimpleGrid>
 
-        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" overflow="hidden">
-          <Flex px={4} py={3} borderBottomWidth="1px" borderColor={border} justify="space-between" align="center" gap={3} flexWrap="wrap">
+        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden">
+          <Flex px={{ base: 3.5, md: 4 }} py={3} borderBottomWidth="1px" borderColor={border} justify="space-between" align="center" gap={2.5} flexWrap="wrap">
             <HStack spacing={2} flexWrap="wrap">
-              <Icon as={FiFilter} color="blue.500" />
-              <Text fontWeight="750" display={{ base: "none", lg: "block" }}>Filters</Text>
-              <Button display={{ base: "inline-flex", lg: "none" }} size="sm" variant="ghost" px={1} onClick={filterDisclosure.onToggle}>
+              <Icon as={FiFilter} color={t.accentHex} />
+              <Text fontWeight="700" fontSize="sm" display={{ base: "none", lg: "block" }}>Filters</Text>
+              <Button display={{ base: "inline-flex", lg: "none" }} size="xs" borderRadius="full" variant="outline" borderColor={border} px={3} onClick={filterDisclosure.onToggle}>
                 {filterDisclosure.isOpen ? "Hide filters" : "Show filters"}
               </Button>
               {[
@@ -522,36 +535,36 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
                 ["WFH", summary.wfh],
                 ["Holiday", summary.holiday],
                 ["Weekly off", summary.weeklyOff],
-              ].map(([label, value]) => <Badge key={String(label)} variant="subtle" colorScheme="gray">{label}: {value}</Badge>)}
+              ].map(([label, value]) => <Badge key={String(label)} borderRadius="full" px={2.5} variant="subtle" colorScheme="gray">{label}: {value}</Badge>)}
             </HStack>
-            <HStack>
-              {hasFilters ? <Button size="sm" variant="ghost" onClick={() => setFilters(emptyFilters)}>Clear</Button> : null}
-              <Tooltip label="Refresh attendance"><IconButton aria-label="Refresh attendance" size="sm" variant="outline" icon={<FiRefreshCw />} isLoading={loading} onClick={refresh} /></Tooltip>
+            <HStack spacing={2}>
+              {hasFilters ? <Button size="xs" borderRadius="full" variant="ghost" onClick={() => setFilters(emptyFilters)}>Clear</Button> : null}
+              <Tooltip label="Refresh attendance"><IconButton aria-label="Refresh attendance" size="sm" borderRadius="full" borderColor={border} variant="outline" icon={<FiRefreshCw />} isLoading={loading} onClick={refresh} /></Tooltip>
             </HStack>
           </Flex>
           <Collapse in={filtersVisible} animateOpacity>
-          <SimpleGrid columns={{ base: 1, sm: 2, lg: 4, xl: 8 }} spacing={3} p={4}>
-            <InputGroup>
-              <InputLeftElement pointerEvents="none"><FiSearch color="gray" /></InputLeftElement>
-              <Input value={filters.search} onChange={(event) => setFilter("search", event.target.value)} placeholder="Employee name or code" />
+          <SimpleGrid columns={{ base: 1, sm: 2, md: 4 }} spacing={2.5} p={{ base: 3.5, md: 4 }} borderBottomWidth="1px" borderColor={border}>
+            <InputGroup size="sm">
+              <InputLeftElement pointerEvents="none" h="34px" color={muted}><FiSearch /></InputLeftElement>
+              <Input h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={filters.search} onChange={(event) => setFilter("search", event.target.value)} placeholder="Employee name or code" />
             </InputGroup>
-            <Select value={filters.departmentId} onChange={(event) => setFilter("departmentId", event.target.value)} isDisabled={optionsLoading}>
+            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={filters.departmentId} onChange={(event) => setFilter("departmentId", event.target.value)} isDisabled={optionsLoading}>
               <option value="">All departments</option>
               {options.departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
             </Select>
-            <Select value={filters.teamId} onChange={(event) => setFilter("teamId", event.target.value)} isDisabled={!selectedDepartment || optionsLoading}>
+            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={filters.teamId} isDisabled={!selectedDepartment || optionsLoading}>
               <option value="">All teams</option>
               {(selectedDepartment?.teams || []).map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
             </Select>
-            <Select value={filters.officeLocationId} onChange={(event) => setFilter("officeLocationId", event.target.value)} isDisabled={optionsLoading}>
+            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={filters.officeLocationId} onChange={(event) => setFilter("officeLocationId", event.target.value)} isDisabled={optionsLoading}>
               <option value="">All locations</option>
               {options.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
             </Select>
-            <Select value={filters.managerId} onChange={(event) => setFilter("managerId", event.target.value)} isDisabled={optionsLoading}>
+            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={filters.managerId} onChange={(event) => setFilter("managerId", event.target.value)} isDisabled={optionsLoading}>
               <option value="">All managers</option>
               {options.managers.map((manager) => <option key={manager.id} value={manager.id}>{manager.name}{manager.code ? ` (${manager.code})` : ""}</option>)}
             </Select>
-            <Select value={filters.status} onChange={(event) => setFilter("status", event.target.value)}>
+            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={filters.status} onChange={(event) => setFilter("status", event.target.value)}>
               <option value="all">All statuses</option>
               <option value="not_marked">Not marked</option>
               <option value="pending">Punched in</option>
@@ -563,14 +576,14 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
               <option value="holiday">Holiday</option>
               <option value="weekly_off">Weekly off</option>
             </Select>
-            <Select value={filters.workMode} onChange={(event) => setFilter("workMode", event.target.value)}>
+            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={filters.workMode} onChange={(event) => setFilter("workMode", event.target.value)}>
               <option value="all">All work modes</option>
               <option value="office">Office</option>
               <option value="remote">Remote</option>
               <option value="hybrid">Hybrid</option>
               <option value="field">Field</option>
             </Select>
-            <Select value={filters.exception} onChange={(event) => setFilter("exception", event.target.value)}>
+            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={filters.exception} onChange={(event) => setFilter("exception", event.target.value)}>
               <option value="all">All exception types</option>
               <option value="missing_punch">Missing punch</option>
               <option value="late_arrival">Late arrival</option>
@@ -581,42 +594,44 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
             </Select>
           </SimpleGrid>
           </Collapse>
-        </Box>
 
-        {error ? <Alert status="error" borderRadius="md"><AlertIcon /><AlertDescription>{error}</AlertDescription></Alert> : null}
-        {historyWarnings ? <Alert status="warning" borderRadius="md"><AlertIcon /><AlertDescription>{historyWarnings} employee record(s) are using fallback or missing assignment history. Historical scope may be incomplete until assignment history is repaired.</AlertDescription></Alert> : null}
+          {(error || historyWarnings) ? <Stack p={3.5} spacing={2}>
+            {error ? <Alert status="error" borderRadius="12px"><AlertIcon /><AlertDescription>{error}</AlertDescription></Alert> : null}
+            {historyWarnings ? <Alert status="warning" borderRadius="12px"><AlertIcon /><AlertDescription>{historyWarnings} employee record(s) are using fallback or missing assignment history. Historical scope may be incomplete until assignment history is repaired.</AlertDescription></Alert> : null}
+          </Stack> : null}
 
-        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" overflow="hidden">
-          {loading ? <Stack p={4}><Skeleton h="58px" /><Skeleton h="58px" /><Skeleton h="58px" /><Skeleton h="58px" /></Stack> : items.length === 0 ? (
-            <Box py={16} px={4} textAlign="center"><Icon as={FiCalendar} boxSize={7} color="gray.400" /><Text mt={3} fontWeight="700">No attendance rows match these filters.</Text><Text fontSize="sm" color={muted}>Try another date or clear the active filters.</Text></Box>
+          {loading ? <Stack p={4} spacing={2.5}><Skeleton h="52px" borderRadius="12px" /><Skeleton h="52px" borderRadius="12px" /><Skeleton h="52px" borderRadius="12px" /></Stack> : items.length === 0 ? (
+            <Box py={14} px={4} textAlign="center"><Icon as={FiCalendar} boxSize={7} color={muted} /><Text mt={3} fontWeight="700" color={t.headingColor}>No attendance rows match these filters.</Text><Text fontSize="sm" color={muted}>Try another date or clear the active filters.</Text></Box>
           ) : <>
-            <Box display={{ base: "none", lg: "block" }} overflowX="auto">
-              <Table size="sm" minW="1300px">
-                <Thead><Tr>
-                  {(canAdjust || canFinalize || canReopen) && !periodLocked ? (
-                    <Th w="44px"><Checkbox isChecked={allPageSelected} isIndeterminate={selectedRows.length > 0 && !allPageSelected} onChange={togglePage} aria-label="Select employees on this page" /></Th>
-                  ) : null}
-                  <Th>Employee</Th><Th>Organization</Th><Th>Shift</Th><Th>Setup</Th><Th>First in</Th><Th>Final out</Th><Th>Worked</Th><Th>Late / Early</Th><Th>Mode</Th><Th>Status</Th>
-                </Tr></Thead>
-                <Tbody>{items.map((row) => <Tr key={row.employee.id} cursor="pointer" _hover={{ bg: rowHover }} onClick={() => setSelectedRow(row)}>
-                  {(canAdjust || canFinalize || canReopen) && !periodLocked ? (
-                    <Td onClick={(event) => event.stopPropagation()}><Checkbox isChecked={selectedEmployeeIds.has(row.employee.id)} onChange={() => toggleEmployee(row.employee.id)} aria-label={`Select ${row.employee.name}`} /></Td>
-                  ) : null}
-                  <Td><EmployeeIdentity row={row} /></Td>
-                  <Td><Text fontSize="sm" fontWeight="600">{row.organization.department || "Not assigned"}</Text><Text fontSize="xs" color={muted}>{[row.organization.team, row.organization.officeLocation].filter(Boolean).join(" | ")}</Text></Td>
-                  <Td><Text fontSize="sm">{row.schedule.startTime && row.schedule.endTime ? `${row.schedule.startTime} - ${row.schedule.endTime}` : "Not configured"}</Text><Text fontSize="xs" color={muted}>{row.timezone}</Text></Td>
-                  <Td>{row.setupGaps?.length ? <Text fontSize="xs" fontWeight="650" color="red.500">Missing {row.setupGaps.map(titleCase).join(", ")}</Text> : <Badge colorScheme="green" variant="subtle">Complete</Badge>}</Td>
-                  <Td>{formatTime(row.firstIn, row.timezone)}</Td><Td>{formatTime(row.lastOut, row.timezone)}</Td><Td>{formatMinutes(row.workedMinutes)}</Td>
-                  <Td><Text fontSize="sm">{formatMinutes(row.lateMinutes)} / {formatMinutes(row.earlyExitMinutes)}</Text>{row.overtimeMinutes ? <Text fontSize="xs" color="green.600">OT {formatMinutes(row.overtimeMinutes)}</Text> : null}{row.overtimeApprovalRequired && row.overtimeApprovalStatus !== "not_required" ? <Badge mt={1} colorScheme={row.overtimeApprovalStatus === "approved" ? "green" : row.overtimeApprovalStatus === "rejected" ? "red" : "orange"}>{titleCase(row.overtimeApprovalStatus)}</Badge> : null}</Td>
-                  <Td><Badge variant="outline">{titleCase(row.workMode)}</Badge></Td><Td><Badge colorScheme={statusColor(row.status)}>{titleCase(row.status)}</Badge></Td>
-                </Tr>)}</Tbody>
-              </Table>
+            <Box display={{ base: "none", lg: "block" }} minW={0}>
+              <TableContainer w="full" maxW="100%" overflowX="auto">
+                <Table size="sm" minW="980px" sx={{ "th, td": { px: 2.5 } }}>
+                  <Thead bg={t.tableHeadBg}><Tr>
+                    {(canAdjust || canFinalize || canReopen) && !periodLocked ? (
+                      <Th w="44px"><Checkbox isChecked={allPageSelected} isIndeterminate={selectedRows.length > 0 && !allPageSelected} onChange={togglePage} aria-label="Select employees on this page" /></Th>
+                    ) : null}
+                    <Th>Employee</Th><Th>Organization</Th><Th>Shift</Th><Th>Setup</Th><Th>First in</Th><Th>Final out</Th><Th>Worked</Th><Th>Late / Early</Th><Th>Mode</Th><Th>Status</Th>
+                  </Tr></Thead>
+                  <Tbody>{items.map((row) => <Tr key={row.employee.id} cursor="pointer" _hover={{ bg: rowHover }} onClick={() => setSelectedRow(row)}>
+                    {(canAdjust || canFinalize || canReopen) && !periodLocked ? (
+                      <Td onClick={(event) => event.stopPropagation()}><Checkbox isChecked={selectedEmployeeIds.has(row.employee.id)} onChange={() => toggleEmployee(row.employee.id)} aria-label={`Select ${row.employee.name}`} /></Td>
+                    ) : null}
+                    <Td><EmployeeIdentity row={row} /></Td>
+                    <Td><Text fontSize="sm" fontWeight="600">{row.organization.department || "Not assigned"}</Text><Text fontSize="xs" color={muted}>{[row.organization.team, row.organization.officeLocation].filter(Boolean).join(" | ")}</Text></Td>
+                    <Td><Text fontSize="sm">{row.schedule.startTime && row.schedule.endTime ? `${row.schedule.startTime} - ${row.schedule.endTime}` : "Not configured"}</Text><Text fontSize="xs" color={muted}>{row.timezone}</Text></Td>
+                    <Td>{row.setupGaps?.length ? <Text fontSize="xs" fontWeight="650" color="red.500">Missing {row.setupGaps.map(titleCase).join(", ")}</Text> : <Badge borderRadius="full" px={2} colorScheme="green" variant="subtle">Complete</Badge>}</Td>
+                    <Td fontSize="xs">{formatTime(row.firstIn, row.timezone)}</Td><Td fontSize="xs">{formatTime(row.lastOut, row.timezone)}</Td><Td fontWeight="600">{formatMinutes(row.workedMinutes)}</Td>
+                    <Td fontSize="xs"><Text fontSize="sm">{formatMinutes(row.lateMinutes)} / {formatMinutes(row.earlyExitMinutes)}</Text>{row.overtimeMinutes ? <Text fontSize="xs" color="green.500">OT {formatMinutes(row.overtimeMinutes)}</Text> : null}{row.overtimeApprovalRequired && row.overtimeApprovalStatus !== "not_required" ? <Badge mt={1} borderRadius="full" px={2} colorScheme={row.overtimeApprovalStatus === "approved" ? "green" : row.overtimeApprovalStatus === "rejected" ? "red" : "orange"}>{titleCase(row.overtimeApprovalStatus)}</Badge> : null}</Td>
+                    <Td><Badge borderRadius="full" px={2} variant="outline">{titleCase(row.workMode)}</Badge></Td><Td><Badge borderRadius="full" px={2.5} colorScheme={statusColor(row.status)}>{titleCase(row.status)}</Badge></Td>
+                  </Tr>)}</Tbody>
+                </Table>
+              </TableContainer>
             </Box>
-            <Box display={{ base: "block", lg: "none" }}>{items.map(renderMobileRow)}</Box>
+            <Stack display={{ base: "flex", lg: "none" }} spacing={2.5} p={3}>{items.map(renderMobileRow)}</Stack>
           </>}
-          <Flex borderTopWidth="1px" borderColor={border} px={4} py={3} justify="space-between" align="center" gap={3} flexWrap="wrap">
-            <Text fontSize="sm" color={muted}>{pagination.total} matching {pagination.total === 1 ? "employee" : "employees"}</Text>
-            <HStack><IconButton aria-label="Previous page" icon={<FiChevronLeft />} size="sm" variant="outline" isDisabled={loading || page <= 1} onClick={() => setPage((value) => value - 1)} /><Text fontSize="sm" minW="72px" textAlign="center">{page} / {pagination.totalPages}</Text><IconButton aria-label="Next page" icon={<FiChevronRight />} size="sm" variant="outline" isDisabled={loading || page >= pagination.totalPages} onClick={() => setPage((value) => value + 1)} /></HStack>
+          <Flex borderTopWidth="1px" borderColor={border} px={{ base: 3.5, md: 4 }} py={3} justify="space-between" align="center" gap={3} flexWrap="wrap">
+            <Text fontSize="xs" fontWeight="600" color={muted}>{pagination.total} matching {pagination.total === 1 ? "employee" : "employees"}</Text>
+            <HStack spacing={2}><IconButton aria-label="Previous page" icon={<FiChevronLeft />} size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={loading || page <= 1} onClick={() => setPage((value) => value - 1)} /><Text fontSize="xs" fontWeight="700" color={muted} minW="64px" textAlign="center">{page} / {pagination.totalPages}</Text><IconButton aria-label="Next page" icon={<FiChevronRight />} size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={loading || page >= pagination.totalPages} onClick={() => setPage((value) => value + 1)} /></HStack>
           </Flex>
         </Box>
       </Stack>

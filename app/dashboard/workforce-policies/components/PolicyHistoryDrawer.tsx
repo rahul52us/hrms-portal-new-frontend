@@ -1,6 +1,7 @@
 "use client";
 
 import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import { formatPolicyDate } from "@/app/config/utils/policyDates";
 import {
   Alert,
@@ -66,6 +67,7 @@ const PolicyHistoryDrawer = observer(function PolicyHistoryDrawer({
   resourceType,
   resource,
 }: Props) {
+  const t = useWorkspaceV2Tokens();
   const detail = workforcePolicyStore.selectedResource;
   const detailResource =
     resourceType === "attendance_policy"
@@ -96,12 +98,12 @@ const PolicyHistoryDrawer = observer(function PolicyHistoryDrawer({
           <AlertDescription>{workforcePolicyStore.detailError}</AlertDescription>
         </Alert>
       ) : (
-        <Stack spacing={0} borderWidth="1px" borderRadius="md" overflow="hidden">
+        <Stack spacing={2.5}>
           {versions.length === 0 ? (
-            <Box p={6} textAlign="center"><Text color="gray.500">No versions found.</Text></Box>
+            <Box p={6} textAlign="center" borderRadius="14px" borderWidth="1px" borderColor={t.borderColor} bg={t.subtleSurfaceBg}><Text color={t.mutedColor}>No versions found.</Text></Box>
           ) : null}
-          {versions.map((version, index) => (
-            <Box key={version._id} p={4} borderBottomWidth={index === versions.length - 1 ? "0" : "1px"}>
+          {versions.map((version) => (
+            <Box key={version._id} p={3.5} borderRadius="14px" borderWidth="1px" borderColor={t.borderColor} bg={t.subtleSurfaceBg}>
               <HStack justify="space-between" align="start">
                 <Box>
                   <HStack spacing={2}>

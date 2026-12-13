@@ -2,6 +2,7 @@
 
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import DocumentDownloadButton from "@/app/component/common/DocumentDownloadButton";
+import { useWorkspaceV2Tokens, V2PageHeader } from "@/app/component/common/WorkspaceV2Primitives";
 import { useLeaveRequestSetup } from "@/app/component/leave/useLeaveRequestSetup";
 import {
   EligibleLeaveItem,
@@ -95,6 +96,7 @@ import {
   FiClock,
   FiDollarSign,
   FiFile,
+  FiFileText,
   FiPlus,
   FiRefreshCw,
   FiTrash2,
@@ -208,10 +210,11 @@ export default function EmployeeRequestsWorkspace() {
   const encashmentDrawer = useDisclosure();
   const cancellationDialog = useDisclosure();
   const cancellationCancelRef = useRef<HTMLButtonElement>(null);
-  const pageBg = useColorModeValue("gray.50", "gray.900");
-  const surface = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
+  const t = useWorkspaceV2Tokens();
+  const pageBg = t.subtleSurfaceBg;
+  const surface = t.surfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
   const [eligible, setEligible] = useState<EligibleLeaveItem[]>([]);
   const [encashmentEligibility, setEncashmentEligibility] = useState<LeaveEncashmentEligibilityItem[]>([]);
   const [requestEligible, setRequestEligible] = useState<EligibleLeaveItem[]>([]);
@@ -761,28 +764,47 @@ export default function EmployeeRequestsWorkspace() {
     encashmentReason.trim().length >= 3
   );
 
+  const tabStyle = {
+    borderRadius: "12px",
+    fontSize: "xs",
+    fontWeight: "600",
+    px: { base: 3, md: 4 },
+    py: 2,
+    whiteSpace: "nowrap" as const,
+    color: t.mutedColor,
+    _selected: {
+      bg: t.pillBg,
+      color: t.pillColor,
+      fontWeight: "700",
+      boxShadow: "xs",
+    },
+  };
+
   return (
-    <Box minH="100dvh" bg={pageBg} px={{ base: 3, md: 6 }} py={{ base: 4, md: 6 }}>
-      <Stack maxW="1400px" mx="auto" spacing={5}>
-        <Flex direction={{ base: "column", md: "row" }} justify="space-between" align={{ md: "center" }} gap={3}>
-          <Box>
-            <Heading size="lg">My requests</Heading>
-            <Text mt={1} color={muted} fontSize="sm">Apply and track leave, work-from-home, comp-off, attendance, and encashment requests.</Text>
-          </Box>
-          <HStack>
-            <Button variant="outline" leftIcon={<FiRefreshCw />} onClick={() => { void load(); }} isLoading={loading}>Refresh</Button>
-            <Button colorScheme="blue" leftIcon={<FiPlus />} onClick={() => openRequest()} isDisabled={balancesLoading}>New request</Button>
-          </HStack>
-        </Flex>
+    <Box w="full" minW={0}>
+      <Stack w="full" minW={0} maxW="1520px" mx="auto" spacing={{ base: 3, md: 3.5 }}>
+        <V2PageHeader
+          icon={FiFileText}
+          eyebrow="SELF-SERVICE REQUESTS"
+          titlePrefix="My"
+          titleHighlight="Requests"
+          subtitle="Apply and track leave, work-from-home, comp-off, attendance, and encashment requests."
+          actions={
+            <HStack spacing={2} flexWrap="wrap">
+              <Button size="sm" h="34px" variant="outline" borderRadius="full" borderColor={border} bg={surface} leftIcon={<FiRefreshCw />} onClick={() => { void load(); }} isLoading={loading}>Refresh</Button>
+              <Button size="sm" h="34px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={() => openRequest()} isDisabled={balancesLoading}>New request</Button>
+            </HStack>
+          }
+        />
 
-        {Object.keys(readErrors).length ? <Alert status="warning" borderRadius="md"><AlertIcon /><AlertDescription>Some data could not be loaded: {Object.keys(readErrors).join(", ")}. Other sections remain available. Use Refresh to retry.</AlertDescription></Alert> : null}
+        {Object.keys(readErrors).length ? <Alert status="warning" borderRadius="14px"><AlertIcon /><AlertDescription>Some data could not be loaded: {Object.keys(readErrors).join(", ")}. Other sections remain available. Use Refresh to retry.</AlertDescription></Alert> : null}
 
-        <Box>
-          <Text mb={3} fontSize="sm" fontWeight="800">Leave balances</Text>
+        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 3.5, md: 4 }} boxShadow={t.cardShadow}>
+          <Text mb={3} fontSize="xs" fontWeight="800" color={muted} textTransform="uppercase" letterSpacing="0.06em">Leave balances</Text>
           {balancesLoading && !eligible.length ? (
-            <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3}><Skeleton h="118px" /><Skeleton h="118px" /><Skeleton h="118px" /></SimpleGrid>
+            <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3}><Skeleton h="112px" borderRadius="14px" /><Skeleton h="112px" borderRadius="14px" /><Skeleton h="112px" borderRadius="14px" /></SimpleGrid>
           ) : eligible.length === 0 ? (
-            <Alert status="warning" borderRadius="md"><AlertIcon /><AlertDescription>{eligibleError || "No effective leave policy is assigned for today."}</AlertDescription></Alert>
+            <Alert status="warning" borderRadius="12px"><AlertIcon /><AlertDescription>{eligibleError || "No effective leave policy is assigned for today."}</AlertDescription></Alert>
           ) : (
             <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={3}>
               {eligible.map((item) => {
@@ -790,18 +812,20 @@ export default function EmployeeRequestsWorkspace() {
                   (candidate) => candidate.leaveType._id === item.leaveType._id
                 );
                 return (
-                  <Box key={item.leaveType._id} bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={4}>
-                    <Flex justify="space-between" gap={3}>
-                      <HStack><Box boxSize="10px" borderRadius="sm" bg={item.leaveType.color} /><Text fontWeight="800">{item.leaveType.name}</Text></HStack>
-                      <Badge>{item.leaveType.code}</Badge>
+                  <Box key={item.leaveType._id} bg={pageBg} borderWidth="1px" borderColor={border} borderLeftWidth="4px" borderLeftColor={item.leaveType.color || t.accentHex} borderRadius="14px" p={3.5}>
+                    <Flex justify="space-between" gap={3} align="center">
+                      <HStack><Box boxSize="9px" borderRadius="full" bg={item.leaveType.color} /><Text fontWeight="800" fontSize="sm" color={t.headingColor}>{item.leaveType.name}</Text></HStack>
+                      <Badge borderRadius="full" px={2}>{item.leaveType.code}</Badge>
                     </Flex>
-                    <Text mt={4} fontSize="2xl" fontWeight="800">{Number(item.balance.availableUnits || 0).toFixed(2).replace(/\.00$/, "")}</Text>
+                    <Text mt={3} fontSize="2xl" fontWeight="800" color={t.headingColor} sx={{ fontVariantNumeric: "tabular-nums" }}>{Number(item.balance.availableUnits || 0).toFixed(2).replace(/\.00$/, "")}</Text>
                     <Text fontSize="xs" color={muted}>Available {item.leaveType.unit}</Text>
-                    <HStack mt={3} fontSize="xs" color={muted} justify="space-between"><Text>{item.balance.pendingUnits || 0} pending</Text><Text>{item.balance.balanceUnits || 0} posted</Text></HStack>
+                    <HStack mt={2.5} pt={2} borderTopWidth="1px" borderColor={border} fontSize="xs" color={muted} justify="space-between"><Text>{item.balance.pendingUnits || 0} pending</Text><Text>{item.balance.balanceUnits || 0} posted</Text></HStack>
                     {encashment ? (
                       <Button
                         mt={3}
                         size="xs"
+                        borderRadius="full"
+                        borderColor={border}
                         variant="outline"
                         leftIcon={<FiDollarSign />}
                         onClick={() => openEncashment(encashment)}
@@ -817,45 +841,48 @@ export default function EmployeeRequestsWorkspace() {
           )}
         </Box>
 
-        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" overflow="hidden">
-          <Tabs colorScheme="blue" isLazy>
-            <TabList px={4}><Tab>Requests</Tab><Tab>Balance history</Tab></TabList>
-            <TabPanels>
-              <TabPanel p={{ base: 3, md: 4 }}>
+        <Tabs variant="unstyled" isLazy minW={0} maxW="100%">
+          <TabList bg={surface} p={1.5} borderRadius="16px" borderWidth="1px" borderColor={border} boxShadow={t.cardShadow} display="inline-flex" flexWrap="wrap" gap={1} maxW="100%">
+            <Tab {...tabStyle}>Requests</Tab>
+            <Tab {...tabStyle}>Balance history</Tab>
+          </TabList>
+          <TabPanels mt={3} minW={0}>
+            <TabPanel p={0} minW={0}>
+              <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 3.5, md: 4 }} boxShadow={t.cardShadow}>
                 {requestsLoading ? <Text mb={3} fontSize="sm" color={muted}>Loading requests...</Text> : null}
-                <Stack spacing={0} borderWidth={requests.length ? "1px" : "0"} borderColor={border} borderRadius="md" overflow="hidden">
-                  {requests.length === 0 ? requestsLoading ? <Skeleton h="100px" /> : <Text py={12} textAlign="center" color={muted}>{Object.keys(readErrors).some((key) => key !== "leave balances" && key !== "encashment eligibility" && key !== "balance history") ? "Request data is unavailable. Refresh to retry." : "No requests yet."}</Text> : requests.map((item, index) => {
+                <Stack spacing={2.5}>
+                  {requests.length === 0 ? requestsLoading ? <Skeleton h="92px" borderRadius="14px" /> : <Box py={12} textAlign="center" borderWidth="1px" borderStyle="dashed" borderColor={border} borderRadius="14px" bg={pageBg}><Text color={muted} fontWeight="600">{Object.keys(readErrors).some((key) => key !== "leave balances" && key !== "encashment eligibility" && key !== "balance history") ? "Request data is unavailable. Refresh to retry." : "No requests yet."}</Text></Box> : requests.map((item) => {
                     const canWithdraw = item.kind === "wfh"
                       ? ["submitted", "manager_approved"].includes(item.request.status)
                       : item.request.status === "submitted";
                     return (
-                      <Flex key={`${item.kind}-${item.request._id}`} direction={{ base: "column", lg: "row" }} justify="space-between" gap={3} p={4} borderBottomWidth={index === requests.length - 1 ? "0" : "1px"}>
-                        <Box>
-                          <HStack flexWrap="wrap">
-                            <Text fontWeight="800">{requestTitle(item)}</Text>
-                            <Badge variant="outline">{item.kind === "wfh" ? "WFH" : item.kind === "comp_off" ? "Comp-off claim" : item.kind === "encashment" ? "Encashment" : item.kind === "attendance_regularization" ? "Attendance" : item.request.leaveTypeCodeSnapshot}</Badge>
-                            <Badge colorScheme={statusColor(item.request.status)}>{formatStatus(item.request.status)}</Badge>
+                      <Flex key={`${item.kind}-${item.request._id}`} direction={{ base: "column", lg: "row" }} justify="space-between" gap={3} p={3.5} borderRadius="14px" bg={pageBg} borderWidth="1px" borderColor={border} borderLeftWidth="4px" borderLeftColor={`${statusColor(item.request.status)}.400`}>
+                        <Box minW={0}>
+                          <HStack flexWrap="wrap" spacing={2}>
+                            <Text fontWeight="700" fontSize="sm" color={t.headingColor}>{requestTitle(item)}</Text>
+                            <Badge borderRadius="full" px={2} variant="outline">{item.kind === "wfh" ? "WFH" : item.kind === "comp_off" ? "Comp-off claim" : item.kind === "encashment" ? "Encashment" : item.kind === "attendance_regularization" ? "Attendance" : item.request.leaveTypeCodeSnapshot}</Badge>
+                            <Badge borderRadius="full" px={2} colorScheme={statusColor(item.request.status)}>{formatStatus(item.request.status)}</Badge>
                             {item.kind === "encashment" && item.request.status === "approved" ? (
-                              <Badge colorScheme={item.request.payoutStatus === "paid" ? "green" : "orange"}>
+                              <Badge borderRadius="full" px={2} colorScheme={item.request.payoutStatus === "paid" ? "green" : "orange"}>
                                 Payout {formatStatus(item.request.payoutStatus)}
                               </Badge>
                             ) : null}
                             {item.kind === "leave" && item.request.documentRequirementSnapshot?.required ? (
-                              <Badge colorScheme={item.request.documentStatus === "pending" ? "red" : item.request.documentStatus === "submitted" ? "orange" : "green"}>
+                              <Badge borderRadius="full" px={2} colorScheme={item.request.documentStatus === "pending" ? "red" : item.request.documentStatus === "submitted" ? "orange" : "green"}>
                                 Document {formatStatus(item.request.documentStatus || "pending")}
                               </Badge>
                             ) : null}
                             {item.kind === "leave" && item.request.cancellationStatus && item.request.cancellationStatus !== "none" ? (
-                              <Badge colorScheme={item.request.cancellationStatus === "submitted" ? "orange" : item.request.cancellationStatus === "rejected" ? "red" : "gray"}>
+                              <Badge borderRadius="full" px={2} colorScheme={item.request.cancellationStatus === "submitted" ? "orange" : item.request.cancellationStatus === "rejected" ? "red" : "gray"}>
                                 Cancellation {formatStatus(item.request.cancellationStatus)}
                               </Badge>
                             ) : null}
                           </HStack>
-                          <Text mt={1} fontSize="sm">{requestDateText(item)}</Text>
-                          <Text mt={1} fontSize="xs" color={muted}>{requestDetail(item)}</Text>
+                          <Text mt={1} fontSize="sm" fontWeight="600">{requestDateText(item)}</Text>
+                          <Text mt={0.5} fontSize="xs" color={muted}>{requestDetail(item)}</Text>
                           {(item.kind === "leave" || item.kind === "attendance_regularization") && item.request.attachments?.length ? <Flex mt={2} gap={2} wrap="wrap">{item.request.attachments.map((file: any) => <DocumentDownloadButton key={file.attachment || file.url} url={file.url} name={file.name} size="xs" variant="outline" />)}</Flex> : null}
                         </Box>
-                        <HStack alignSelf={{ lg: "center" }}>
+                        <HStack alignSelf={{ lg: "center" }} flexWrap="wrap" spacing={2}>
                           {item.kind === "leave" &&
                           item.request.documentRequirementSnapshot?.required &&
                           ["pending", "submitted"].includes(item.request.documentStatus || "pending") &&
@@ -863,7 +890,9 @@ export default function EmployeeRequestsWorkspace() {
                           (item.request.attachments?.length || 0) < 5 ? (
                             <Button
                               as="label"
-                              size="sm"
+                              size="xs"
+                              borderRadius="full"
+                              borderColor={border}
                               variant="outline"
                               leftIcon={<FiFile />}
                               cursor="pointer"
@@ -881,32 +910,34 @@ export default function EmployeeRequestsWorkspace() {
                               />
                             </Button>
                           ) : null}
-                          {canWithdraw ? <Button size="sm" variant="outline" colorScheme="red" onClick={() => withdraw(item)}>Withdraw</Button> : null}
+                          {canWithdraw ? <Button size="xs" borderRadius="full" variant="outline" colorScheme="red" onClick={() => withdraw(item)}>Withdraw</Button> : null}
                           {item.kind === "leave" && item.request.status === "approved" && item.request.cancellationStatus === "submitted" ? (
-                            <Button size="sm" variant="outline" colorScheme="red" isLoading={cancellationSubmitting} onClick={() => withdrawCancellationRequest(item.request)}>Withdraw cancellation</Button>
+                            <Button size="xs" borderRadius="full" variant="outline" colorScheme="red" isLoading={cancellationSubmitting} onClick={() => withdrawCancellationRequest(item.request)}>Withdraw cancellation</Button>
                           ) : null}
                           {item.kind === "leave" && item.request.status === "approved" && item.request.cancellationStatus !== "submitted" ? (
-                            <Button size="sm" variant="outline" colorScheme="red" onClick={() => openCancellationRequest(item.request)}>Request cancellation</Button>
+                            <Button size="xs" borderRadius="full" variant="outline" colorScheme="red" onClick={() => openCancellationRequest(item.request)}>Request cancellation</Button>
                           ) : null}
                         </HStack>
                       </Flex>
                     );
                   })}
                 </Stack>
-              </TabPanel>
-              <TabPanel p={{ base: 3, md: 4 }}>
-                <Stack spacing={0} borderWidth={transactions.length ? "1px" : "0"} borderColor={border} borderRadius="md" overflow="hidden">
-                  {transactions.length === 0 ? transactionsLoading ? <Skeleton h="100px" /> : <Text py={12} textAlign="center" color={muted}>{readErrors["balance history"] ? "Balance history is unavailable. Refresh to retry." : "No posted balance transactions yet."}</Text> : transactions.map((transaction, index) => (
-                    <Flex key={transaction._id} justify="space-between" gap={3} p={4} borderBottomWidth={index === transactions.length - 1 ? "0" : "1px"}>
-                      <Box><Text fontWeight="700">{transaction.leaveType?.name || "Leave"}</Text><Text fontSize="xs" color={muted}>{transaction.reason} | {formatDate(transaction.effectiveDate)}</Text></Box>
-                      <Text fontWeight="800" color={transaction.units > 0 ? "green.500" : "red.500"}>{transaction.units > 0 ? "+" : ""}{transaction.units}</Text>
+              </Box>
+            </TabPanel>
+            <TabPanel p={0}>
+              <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 3.5, md: 4 }} boxShadow={t.cardShadow}>
+                <Stack spacing={2.5}>
+                  {transactions.length === 0 ? transactionsLoading ? <Skeleton h="92px" borderRadius="14px" /> : <Box py={12} textAlign="center" borderWidth="1px" borderStyle="dashed" borderColor={border} borderRadius="14px" bg={pageBg}><Text color={muted} fontWeight="600">{readErrors["balance history"] ? "Balance history is unavailable. Refresh to retry." : "No posted balance transactions yet."}</Text></Box> : transactions.map((transaction) => (
+                    <Flex key={transaction._id} justify="space-between" align="center" gap={3} p={3.5} borderRadius="14px" bg={pageBg} borderWidth="1px" borderColor={border}>
+                      <Box><Text fontWeight="700" fontSize="sm" color={t.headingColor}>{transaction.leaveType?.name || "Leave"}</Text><Text fontSize="xs" color={muted}>{transaction.reason} · {formatDate(transaction.effectiveDate)}</Text></Box>
+                      <Badge borderRadius="full" px={2.5} py={0.5} colorScheme={transaction.units > 0 ? "green" : "red"} fontWeight="800">{transaction.units > 0 ? "+" : ""}{transaction.units}</Badge>
                     </Flex>
                   ))}
                 </Stack>
-              </TabPanel>
-            </TabPanels>
-          </Tabs>
-        </Box>
+              </Box>
+            </TabPanel>
+          </TabPanels>
+        </Tabs>
       </Stack>
 
       <Drawer isOpen={isRequestDrawerOpen} placement="right" size="lg" onClose={closeRequestDrawer}>
@@ -1116,14 +1147,14 @@ export default function EmployeeRequestsWorkspace() {
               ) : null}
             </Stack>
           </DrawerBody>
-          <DrawerFooter borderTopWidth="1px" gap={3}>
-            <Button variant="outline" onClick={closeRequestDrawer}>Cancel</Button>
+          <DrawerFooter borderTopWidth="1px" borderColor={border} gap={3}>
+            <Button variant="ghost" borderRadius="full" onClick={closeRequestDrawer}>Cancel</Button>
             {isCompOffClaim && compOffEligibility ? (
-              <Button colorScheme="blue" onClick={submit} isLoading={submitting} isDisabled={!canSubmitCompOff}>Submit request</Button>
+              <Button borderRadius="full" px={5} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} onClick={submit} isLoading={submitting} isDisabled={!canSubmitCompOff}>Submit request</Button>
             ) : preview ? (
-              <Button colorScheme="blue" onClick={submit} isLoading={submitting} isDisabled={documentRequiredAtSubmission || (isLeave && !leaveSetup.ready)}>Submit request</Button>
+              <Button borderRadius="full" px={5} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} onClick={submit} isLoading={submitting} isDisabled={documentRequiredAtSubmission || (isLeave && !leaveSetup.ready)}>Submit request</Button>
             ) : (
-              <Button colorScheme="blue" onClick={review} isLoading={submitting || checking || uploading} isDisabled={!canReview}>{isCompOffClaim ? "Check eligibility" : "Review request"}</Button>
+              <Button borderRadius="full" px={5} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} onClick={review} isLoading={submitting || checking || uploading} isDisabled={!canReview}>{isCompOffClaim ? "Check eligibility" : "Review request"}</Button>
             )}
           </DrawerFooter>
         </DrawerContent>
@@ -1193,10 +1224,14 @@ export default function EmployeeRequestsWorkspace() {
               </Stack>
             ) : null}
           </DrawerBody>
-          <DrawerFooter borderTopWidth="1px" gap={3}>
-            <Button variant="outline" onClick={encashmentDrawer.onClose}>Cancel</Button>
+          <DrawerFooter borderTopWidth="1px" borderColor={border} gap={3}>
+            <Button variant="ghost" borderRadius="full" onClick={encashmentDrawer.onClose}>Cancel</Button>
             <Button
-              colorScheme="blue"
+              borderRadius="full"
+              px={5}
+              bg={t.accentHex}
+              color="white"
+              _hover={{ opacity: 0.92 }}
               onClick={submitEncashment}
               isLoading={encashmentSubmitting}
               isDisabled={!canSubmitEncashment}

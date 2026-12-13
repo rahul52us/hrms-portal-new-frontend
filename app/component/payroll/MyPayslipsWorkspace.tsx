@@ -1,6 +1,6 @@
 "use client";
 
-import { PageBanner } from "@/app/component/common/PageBanner/PageBanner";
+import { useWorkspaceV2Tokens, V2PageHeader } from "@/app/component/common/WorkspaceV2Primitives";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import axios from "axios";
 import {
@@ -77,11 +77,11 @@ export default function MyPayslipsWorkspace() {
   const [periodKey, setPeriodKey] = useState("");
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const surface = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const pageBg = useColorModeValue("gray.50", "gray.900");
-  const cardHeader = useColorModeValue("blue.50", "whiteAlpha.100");
+  const t = useWorkspaceV2Tokens();
+  const surface = t.surfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
+  const cardHeader = t.subtleSurfaceBg;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -127,73 +127,87 @@ export default function MyPayslipsWorkspace() {
     }
   };
 
-  return <Box minH="100dvh" bg={pageBg}>
-    <PageBanner
-      titlePrefix="MY"
-      titleHighlight="PAYSLIPS"
-      subtitle="FINALIZED PAYROLL DOCUMENTS"
-      icon={FiCreditCard}
-      showBackButton
-      colorScheme="blue"
-    />
-    <Stack spacing={5} py={5}>
-      <Flex justify="space-between" align={{ base: "stretch", md: "center" }} direction={{ base: "column", md: "row" }} gap={3}>
-        <Box><Text fontWeight="800" fontSize="lg">Payslip history</Text><Text fontSize="sm" color={muted}>Only payslips issued from finalized payroll are available here.</Text></Box>
-        <Button alignSelf={{ base: "flex-start", md: "center" }} leftIcon={<FiRefreshCw />} variant="outline" isLoading={loading} onClick={() => void load()}>Refresh</Button>
-      </Flex>
+  return <Box w="full" minW={0}>
+    <Stack maxW="1520px" mx="auto" spacing={{ base: 3, md: 3.5 }}>
+      <V2PageHeader
+        icon={FiCreditCard}
+        eyebrow="COMPENSATION"
+        titlePrefix="My"
+        titleHighlight="Payslips"
+        subtitle="Only payslips issued from finalized payroll are available here."
+        actions={
+          <Button size="sm" h="34px" borderRadius="full" borderColor={border} bg={surface} leftIcon={<FiRefreshCw />} variant="outline" isLoading={loading} onClick={() => void load()}>Refresh</Button>
+        }
+      />
 
-      <Flex align={{ base: "stretch", sm: "end" }} direction={{ base: "column", sm: "row" }} gap={3}>
-        <FormControl maxW={{ base: "100%", sm: "260px" }}>
-          <FormLabel mb={1} fontSize="sm" fontWeight="700">Payroll month</FormLabel>
-          <Input
-            type="month"
-            value={periodKey}
-            max="9999-12"
-            bg={surface}
-            onChange={(event) => {
-              setPeriodKey(event.target.value);
-              setPage(1);
-            }}
-          />
-        </FormControl>
-        <Button
-          variant="outline"
-          isDisabled={!periodKey || loading}
-          onClick={() => {
-            setPeriodKey("");
-            setPage(1);
-          }}
-        >
-          All months
-        </Button>
-      </Flex>
+      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 3.5, md: 4 }} boxShadow={t.cardShadow}>
+        <Flex align={{ base: "stretch", sm: "end" }} justify="space-between" direction={{ base: "column", sm: "row" }} gap={3}>
+          <Box>
+            <Text fontWeight="800" fontSize="sm" color={t.headingColor}>Payslip history</Text>
+            <Text fontSize="xs" color={muted}>Filter by payroll month or download PDF statements</Text>
+          </Box>
+          <Flex align={{ base: "stretch", sm: "end" }} direction={{ base: "column", sm: "row" }} gap={2.5}>
+            <FormControl maxW={{ base: "100%", sm: "220px" }}>
+              <FormLabel mb={1} fontSize="xs" fontWeight="700" color={muted}>Payroll month</FormLabel>
+              <Input
+                size="sm"
+                h="34px"
+                borderRadius="full"
+                type="month"
+                value={periodKey}
+                max="9999-12"
+                bg={t.subtleSurfaceBg}
+                borderColor={border}
+                onChange={(event) => {
+                  setPeriodKey(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </FormControl>
+            <Button
+              size="sm"
+              h="34px"
+              borderRadius="full"
+              borderColor={border}
+              variant="outline"
+              isDisabled={!periodKey || loading}
+              onClick={() => {
+                setPeriodKey("");
+                setPage(1);
+              }}
+            >
+              All months
+            </Button>
+          </Flex>
+        </Flex>
+      </Box>
 
-      {loading ? <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={4}>{[1, 2, 3].map((item) => <Skeleton key={item} h="238px" borderRadius="md" />)}</SimpleGrid> : items.length === 0 ? (
-        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" py={16} textAlign="center">
-          <Icon as={FiFileText} boxSize={9} color="gray.400" />
-          <Text mt={3} fontWeight="800">{periodKey ? `No payslip for ${periodLabel(periodKey)}` : "No payslips issued yet"}</Text>
+      {loading ? <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={3.5}>{[1, 2, 3].map((item) => <Skeleton key={item} h="238px" borderRadius="18px" />)}</SimpleGrid> : items.length === 0 ? (
+        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" py={14} px={4} textAlign="center" boxShadow={t.cardShadow}>
+          <Icon as={FiFileText} boxSize={9} color={muted} />
+          <Text mt={3} fontWeight="800" color={t.headingColor}>{periodKey ? `No payslip for ${periodLabel(periodKey)}` : "No payslips issued yet"}</Text>
           <Text mt={1} fontSize="sm" color={muted}>{periodKey ? "No issued payslip matches the selected payroll month." : "Your payslip will appear after payroll is finalized and released by HR."}</Text>
         </Box>
       ) : <>
-        {items.some((item) => !item.isLatest) ? <Alert status="info" borderRadius="md"><AlertIcon /><AlertDescription>A corrected payroll may create another payslip version for the same month. The latest version is marked clearly; older versions remain available for history.</AlertDescription></Alert> : null}
-        <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={4}>{items.map((item) => <Box key={item._id} bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" overflow="hidden">
-          <Flex px={5} py={4} bg={cardHeader} justify="space-between" align="start">
-            <Box><Text fontWeight="800" fontSize="lg">{periodLabel(item.periodKey)}</Text><Text fontSize="xs" color={muted}>{item.payslipNumber}</Text></Box>
-            <Badge colorScheme={item.isLatest ? "green" : "gray"}>{item.isLatest ? "Latest" : `Version ${item.finalizationVersion}`}</Badge>
+        {items.some((item) => !item.isLatest) ? <Alert status="info" borderRadius="14px"><AlertIcon /><AlertDescription>A corrected payroll may create another payslip version for the same month. The latest version is marked clearly; older versions remain available for history.</AlertDescription></Alert> : null}
+        <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={3.5}>{items.map((item) => <Box key={item._id} bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" overflow="hidden" boxShadow={t.cardShadow} transition="all 0.2s ease" _hover={{ boxShadow: t.hoverShadow, transform: "translateY(-1px)" }}>
+          <Flex px={4} py={3.5} bg={cardHeader} borderBottomWidth="1px" borderColor={border} justify="space-between" align="start">
+            <Box><Text fontWeight="800" fontSize="md" color={t.headingColor}>{periodLabel(item.periodKey)}</Text><Text fontSize="xs" color={muted}>{item.payslipNumber}</Text></Box>
+            <Badge borderRadius="full" px={2.5} colorScheme={item.isLatest ? "green" : "gray"}>{item.isLatest ? "Latest" : `Version ${item.finalizationVersion}`}</Badge>
           </Flex>
-          <Stack spacing={3} p={5}>
-            <Box><Text fontSize="xs" color={muted}>NET PAY</Text><Text fontSize="2xl" fontWeight="800">{formatMoney(item.amountsSnapshot.netPayMinor, item.currency, item.currencyMinorUnits)}</Text></Box>
+          <Stack spacing={3} p={4}>
+            <Box><Text fontSize="xs" fontWeight="700" color={muted}>NET PAY</Text><Text fontSize="2xl" fontWeight="800" color={t.headingColor} sx={{ fontVariantNumeric: "tabular-nums" }}>{formatMoney(item.amountsSnapshot.netPayMinor, item.currency, item.currencyMinorUnits)}</Text></Box>
             <SimpleGrid columns={2} spacing={3}>
-              <Box><Text fontSize="xs" color={muted}>GROSS</Text><Text fontWeight="700">{formatMoney(item.amountsSnapshot.grossEarningsMinor, item.currency, item.currencyMinorUnits)}</Text></Box>
-              <Box><Text fontSize="xs" color={muted}>DEDUCTIONS</Text><Text fontWeight="700">{formatMoney(item.amountsSnapshot.totalDeductionsMinor, item.currency, item.currencyMinorUnits)}</Text></Box>
+              <Box p={2.5} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={border}><Text fontSize="10px" fontWeight="700" color={muted}>GROSS</Text><Text fontWeight="700" fontSize="sm">{formatMoney(item.amountsSnapshot.grossEarningsMinor, item.currency, item.currencyMinorUnits)}</Text></Box>
+              <Box p={2.5} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={border}><Text fontSize="10px" fontWeight="700" color={muted}>DEDUCTIONS</Text><Text fontWeight="700" fontSize="sm">{formatMoney(item.amountsSnapshot.totalDeductionsMinor, item.currency, item.currencyMinorUnits)}</Text></Box>
             </SimpleGrid>
-            <Text fontSize="xs" color={muted}>Issued {new Date(item.issuedAt).toLocaleDateString()} | Payroll finalization v{item.finalizationVersion}</Text>
-            <Button leftIcon={<FiDownload />} colorScheme="blue" isLoading={downloadingId === item._id} isDisabled={Boolean(downloadingId) && downloadingId !== item._id} loadingText="Preparing PDF" onClick={() => void download(item)}>Download PDF</Button>
+            <Text fontSize="xs" color={muted}>Issued {new Date(item.issuedAt).toLocaleDateString()} · Payroll finalization v{item.finalizationVersion}</Text>
+            <Button size="sm" h="36px" borderRadius="full" leftIcon={<FiDownload />} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} isLoading={downloadingId === item._id} isDisabled={Boolean(downloadingId) && downloadingId !== item._id} loadingText="Preparing PDF" onClick={() => void download(item)}>Download PDF</Button>
           </Stack>
         </Box>)}</SimpleGrid>
       </>}
 
-      <Flex justify="space-between" align="center"><Text fontSize="sm" color={muted}>{total} payslip{total === 1 ? "" : "s"}{periodKey ? ` for ${periodLabel(periodKey)}` : ""}</Text><HStack><Button size="sm" variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</Button><Text fontSize="sm">{page} / {totalPages}</Text><Button size="sm" variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack></Flex>
+      <Flex justify="space-between" align="center" px={1} py={1}><Text fontSize="xs" fontWeight="600" color={muted}>{total} payslip{total === 1 ? "" : "s"}{periodKey ? ` for ${periodLabel(periodKey)}` : ""}</Text><HStack spacing={2}><Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</Button><Text fontSize="xs" fontWeight="700" color={muted}>{page} / {totalPages}</Text><Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack></Flex>
     </Stack>
   </Box>;
 }

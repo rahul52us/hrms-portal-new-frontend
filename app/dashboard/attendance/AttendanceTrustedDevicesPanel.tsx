@@ -23,6 +23,7 @@ import {
   Skeleton,
   Stack,
   Table,
+  TableContainer,
   Tbody,
   Td,
   Text,
@@ -35,6 +36,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useState } from "react";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import {
   AttendanceTrustedDeviceItem,
   fetchAttendanceTrustedDevices,
@@ -48,10 +50,11 @@ const displayTime = (value?: string | null) => value
 const statusColor = (status: string) => status === "trusted" ? "green" : status === "revoked" ? "red" : "orange";
 
 export default function AttendanceTrustedDevicesPanel() {
+  const t = useWorkspaceV2Tokens();
   const toast = useToast();
   const decision = useDisclosure();
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
+  const border = t.borderColor;
+  const muted = t.mutedColor;
   const [items, setItems] = useState<AttendanceTrustedDeviceItem[]>([]);
   const [status, setStatus] = useState<"all" | "pending" | "trusted" | "revoked">("pending");
   const [page, setPage] = useState(1);
@@ -100,17 +103,23 @@ export default function AttendanceTrustedDevicesPanel() {
   };
 
   return (
-    <Stack spacing={4}>
-      <Flex justify="space-between" align={{ base: "stretch", md: "center" }} direction={{ base: "column", md: "row" }} gap={3}>
+    <Box bg={t.surfaceBg} borderWidth="1px" borderColor={border} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden">
+      <Flex p={{ base: 3.5, md: 4 }} borderBottomWidth="1px" borderColor={border} justify="space-between" align={{ base: "stretch", md: "center" }} direction={{ base: "column", md: "row" }} gap={3}>
         <Box>
-          <Text fontSize="xl" fontWeight="800">Trusted attendance browsers</Text>
-          <Text fontSize="sm" color={muted}>Review employee browser registrations used by trusted-device attendance policies.</Text>
+          <Text fontSize="md" fontWeight="800" color={t.headingColor}>Trusted attendance browsers</Text>
+          <Text fontSize="xs" color={muted}>Review employee browser registrations used by trusted-device attendance policies.</Text>
         </Box>
-        <HStack>
+        <HStack spacing={2} flexWrap="wrap">
           <Select
+            size="sm"
+            h="34px"
+            borderRadius="full"
+            bg={t.subtleSurfaceBg}
+            borderColor={border}
             value={status}
             onChange={(event) => { setStatus(event.target.value as any); setPage(1); }}
-            maxW="180px"
+            minW={{ base: "full", sm: "195px" }}
+            w={{ base: "full", sm: "auto" }}
             aria-label="Trusted browser status"
           >
             <option value="pending">Pending approval</option>
@@ -118,71 +127,75 @@ export default function AttendanceTrustedDevicesPanel() {
             <option value="revoked">Revoked</option>
             <option value="all">All statuses</option>
           </Select>
-          <Button variant="outline" onClick={load} isLoading={loading}>Refresh</Button>
+          <Button size="sm" h="34px" borderRadius="full" borderColor={border} variant="outline" onClick={load} isLoading={loading}>Refresh</Button>
         </HStack>
       </Flex>
 
-      <Alert status="info" borderRadius="md">
-        <AlertIcon />
-        <AlertDescription>A trusted browser ID is a server-hashed browser credential, not hardware attestation. Revoke it when a device is lost, shared, or replaced.</AlertDescription>
-      </Alert>
+      <Box px={{ base: 3.5, md: 4 }} pt={3.5}>
+        <Alert status="info" borderRadius="12px">
+          <AlertIcon />
+          <AlertDescription fontSize="xs">A trusted browser ID is a server-hashed browser credential, not hardware attestation. Revoke it when a device is lost, shared, or replaced.</AlertDescription>
+        </Alert>
+      </Box>
 
-      <Box borderWidth="1px" borderColor={border} borderRadius="md" overflowX="auto">
+      <Box pt={3}>
         {loading ? (
-          <Stack p={4}><Skeleton h="48px" /><Skeleton h="48px" /><Skeleton h="48px" /></Stack>
+          <Stack p={4} spacing={2.5}><Skeleton h="48px" borderRadius="12px" /><Skeleton h="48px" borderRadius="12px" /><Skeleton h="48px" borderRadius="12px" /></Stack>
         ) : items.length === 0 ? (
-          <Text py={12} textAlign="center" color={muted}>No browser registrations match this status.</Text>
+          <Text py={12} textAlign="center" color={muted} fontWeight="600">No browser registrations match this status.</Text>
         ) : (
-          <Table size="sm" minW="1050px">
-            <Thead><Tr><Th>Employee</Th><Th>Browser</Th><Th>Last seen</Th><Th>Network</Th><Th>Status</Th><Th textAlign="right">Actions</Th></Tr></Thead>
-            <Tbody>
-              {items.map((item) => (
-                <Tr key={item._id}>
-                  <Td><Text fontWeight="700">{item.employee?.name || "Employee"}</Text><Text fontSize="xs" color={muted}>{item.employee?.code || "-"} | {item.employee?.username || "-"}</Text></Td>
-                  <Td><Text>{item.deviceName || "Browser"}</Text><Text fontSize="xs" color={muted}>{item.platform || "Unknown platform"} | ...{item.deviceIdSuffix}</Text></Td>
-                  <Td>{displayTime(item.lastSeenAt)}<Text fontSize="xs" color={muted}>First: {displayTime(item.firstSeenAt)}</Text></Td>
-                  <Td>{item.lastSeenIp || "Unavailable"}</Td>
-                  <Td><Badge colorScheme={statusColor(item.status)}>{item.status}</Badge></Td>
-                  <Td>
-                    <HStack justify="flex-end">
-                      {item.status !== "trusted" ? <Button size="xs" colorScheme="green" onClick={() => openDecision(item, "trusted")}>Trust</Button> : null}
-                      {item.status !== "revoked" ? <Button size="xs" colorScheme="red" variant="outline" onClick={() => openDecision(item, "revoked")}>Revoke</Button> : null}
-                    </HStack>
-                  </Td>
-                </Tr>
-              ))}
-            </Tbody>
-          </Table>
+          <TableContainer overflowX="auto">
+            <Table size="sm" minW="1050px">
+              <Thead bg={t.tableHeadBg}><Tr><Th>Employee</Th><Th>Browser</Th><Th>Last seen</Th><Th>Network</Th><Th>Status</Th><Th textAlign="right">Actions</Th></Tr></Thead>
+              <Tbody>
+                {items.map((item) => (
+                  <Tr key={item._id} _hover={{ bg: t.hoverSurfaceBg }}>
+                    <Td><Text fontWeight="700" color={t.headingColor}>{item.employee?.name || "Employee"}</Text><Text fontSize="xs" color={muted}>{item.employee?.code || "-"} | {item.employee?.username || "-"}</Text></Td>
+                    <Td><Text fontSize="sm">{item.deviceName || "Browser"}</Text><Text fontSize="xs" color={muted}>{item.platform || "Unknown platform"} | ...{item.deviceIdSuffix}</Text></Td>
+                    <Td fontSize="xs">{displayTime(item.lastSeenAt)}<Text fontSize="xs" color={muted}>First: {displayTime(item.firstSeenAt)}</Text></Td>
+                    <Td fontSize="xs">{item.lastSeenIp || "Unavailable"}</Td>
+                    <Td><Badge borderRadius="full" px={2.5} colorScheme={statusColor(item.status)}>{item.status}</Badge></Td>
+                    <Td>
+                      <HStack justify="flex-end" spacing={1.5}>
+                        {item.status !== "trusted" ? <Button size="xs" borderRadius="full" colorScheme="green" onClick={() => openDecision(item, "trusted")}>Trust</Button> : null}
+                        {item.status !== "revoked" ? <Button size="xs" borderRadius="full" colorScheme="red" variant="outline" onClick={() => openDecision(item, "revoked")}>Revoke</Button> : null}
+                      </HStack>
+                    </Td>
+                  </Tr>
+                ))}
+              </Tbody>
+            </Table>
+          </TableContainer>
         )}
       </Box>
 
-      <Flex justify="space-between" align="center">
-        <Text fontSize="sm" color={muted}>{pagination.total} browser registration(s)</Text>
-        <HStack>
-          <Button size="sm" variant="outline" isDisabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</Button>
-          <Text fontSize="sm">{page} / {Math.max(1, pagination.totalPages)}</Text>
-          <Button size="sm" variant="outline" isDisabled={page >= Math.max(1, pagination.totalPages)} onClick={() => setPage((value) => value + 1)}>Next</Button>
+      <Flex px={{ base: 3.5, md: 4 }} py={3} borderTopWidth="1px" borderColor={border} justify="space-between" align="center">
+        <Text fontSize="xs" fontWeight="600" color={muted}>{pagination.total} browser registration(s)</Text>
+        <HStack spacing={2}>
+          <Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</Button>
+          <Text fontSize="xs" fontWeight="700" color={muted}>{page} / {Math.max(1, pagination.totalPages)}</Text>
+          <Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page >= Math.max(1, pagination.totalPages)} onClick={() => setPage((value) => value + 1)}>Next</Button>
         </HStack>
       </Flex>
 
       <Modal isOpen={decision.isOpen} onClose={decision.onClose} isCentered>
         <ModalOverlay />
-        <ModalContent>
+        <ModalContent bg={t.surfaceBg} borderWidth="1px" borderColor={border} borderRadius="18px">
           <ModalHeader>{nextStatus === "trusted" ? "Trust browser" : "Revoke browser"}</ModalHeader>
           <ModalCloseButton />
           <ModalBody>
             <Text fontSize="sm" color={muted} mb={4}>{selected?.employee?.name} | {selected?.deviceName} (...{selected?.deviceIdSuffix})</Text>
             <FormControl isRequired>
-              <FormLabel>Decision reason</FormLabel>
-              <Textarea value={reason} onChange={(event) => setReason(event.target.value)} placeholder={nextStatus === "trusted" ? "Verified as the employee's work browser" : "Device lost, replaced, or no longer allowed"} />
+              <FormLabel fontSize="xs" fontWeight="700" color={muted}>Decision reason</FormLabel>
+              <Textarea borderRadius="12px" bg={t.subtleSurfaceBg} borderColor={border} value={reason} onChange={(event) => setReason(event.target.value)} placeholder={nextStatus === "trusted" ? "Verified as the employee's work browser" : "Device lost, replaced, or no longer allowed"} />
             </FormControl>
           </ModalBody>
-          <ModalFooter gap={3}>
-            <Button variant="ghost" onClick={decision.onClose}>Cancel</Button>
-            <Button colorScheme={nextStatus === "trusted" ? "green" : "red"} onClick={submitDecision} isDisabled={reason.trim().length < 3} isLoading={submitting}>{nextStatus === "trusted" ? "Trust browser" : "Revoke browser"}</Button>
+          <ModalFooter gap={2}>
+            <Button variant="ghost" borderRadius="full" onClick={decision.onClose}>Cancel</Button>
+            <Button borderRadius="full" px={5} colorScheme={nextStatus === "trusted" ? "green" : "red"} onClick={submitDecision} isDisabled={reason.trim().length < 3} isLoading={submitting}>{nextStatus === "trusted" ? "Trust browser" : "Revoke browser"}</Button>
           </ModalFooter>
         </ModalContent>
       </Modal>
-    </Stack>
+    </Box>
   );
 }

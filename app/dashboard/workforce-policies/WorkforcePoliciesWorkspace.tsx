@@ -2,7 +2,7 @@
 
 import PermissionGate from "@/app/component/common/PermissionGate";
 import { formatPolicyDate } from "@/app/config/utils/policyDates";
-import { PageBanner } from "@/app/component/common/PageBanner/PageBanner";
+import { useWorkspaceV2Tokens, V2PageHeader, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
 import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
 import { departmentStore } from "@/app/store/departmentStore/departmentStore";
 import { locationStore } from "@/app/store/locationStore/locationStore";
@@ -61,8 +61,11 @@ import {
   FiClock,
   FiEdit2,
   FiGitBranch,
+  FiLayers,
   FiLink,
+  FiList,
   FiPlus,
+  FiRefreshCw,
   FiSearch,
   FiWifi,
 } from "react-icons/fi";
@@ -137,11 +140,12 @@ const WorkforcePoliciesWorkspace = observer(() => {
   const historyDisclosure = useDisclosure();
   const assignmentDisclosure = useDisclosure();
 
-  const pageBg = useColorModeValue("gray.50", "gray.900");
-  const surface = useColorModeValue("white", "gray.800");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const tableHeadBg = useColorModeValue("gray.100", "gray.700");
+  const t = useWorkspaceV2Tokens();
+  const [viewMode, setViewMode] = useState<"table" | "compact">("table");
+  const surface = t.surfaceBg;
+  const borderColor = t.borderColor;
+  const muted = t.mutedColor;
+  const tableHeadBg = t.tableHeadBg;
 
   useEffect(() => {
     if (isSuperadmin) {
@@ -279,84 +283,123 @@ const WorkforcePoliciesWorkspace = observer(() => {
       type === "attendance_policy" ? "policy" : type === "work_schedule" ? "schedule" : type === "holiday_calendar" ? "calendar" : "WFH policy";
     const catalog = ({ attendance_policy: "attendancePolicies", work_schedule: "workSchedules", holiday_calendar: "holidayCalendars", remote_work_policy: "remoteWorkPolicies" } as Record<string, PolicyCatalogKey>)[type];
     if (workforcePolicyStore.catalogIsLoading(catalog)) {
-      return <Stack spacing={3}><Skeleton h="72px" /><Skeleton h="72px" /><Skeleton h="72px" /></Stack>;
+      return <Stack p={4} spacing={3}><Skeleton h="52px" borderRadius="12px" /><Skeleton h="52px" borderRadius="12px" /><Skeleton h="52px" borderRadius="12px" /></Stack>;
     }
     if (!items.length) {
       return (
-        <Center borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="xl" py={16} bg={surface} mb={4}>
-          <Stack align="center" spacing={4}>
-            <Center bg={tableHeadBg} w={16} h={16} borderRadius="full">
-              <Icon as={type === "attendance_policy" ? FiClock : type === "work_schedule" ? FiBriefcase : type === "holiday_calendar" ? FiCalendar : FiWifi} boxSize={8} color="gray.400" />
-            </Center>
-            <Stack spacing={1} align="center">
-              <Text fontWeight="600" fontSize="lg">No {emptyLabel} found</Text>
-              <Text color={muted} fontSize="sm">Get started by creating a new {createLabel}</Text>
+        <Box p={{ base: 4, md: 6 }}>
+          <Center borderWidth="1px" borderStyle="dashed" borderColor={t.borderColor} borderRadius="16px" py={14} bg={t.subtleSurfaceBg}>
+            <Stack align="center" spacing={3.5}>
+              <Center bg={t.pillBg} w={14} h={14} borderRadius="full">
+                <Icon as={type === "attendance_policy" ? FiClock : type === "work_schedule" ? FiBriefcase : type === "holiday_calendar" ? FiCalendar : FiWifi} boxSize={7} color={t.pillColor} />
+              </Center>
+              <Stack spacing={1} align="center" textAlign="center" px={4}>
+                <Text fontWeight="800" fontSize="md" color={t.headingColor}>No {emptyLabel} found</Text>
+                <Text color={t.mutedColor} fontSize="sm">Get started by creating a new {createLabel}</Text>
+              </Stack>
+              {canManage ? (
+                <Button size="sm" borderRadius="full" px={5} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={() => openEditor(type, "create")}>Create {createLabel}</Button>
+              ) : null}
             </Stack>
-            {canManage ? (
-              <Button mt={2} colorScheme="blue" size="sm" leftIcon={<FiPlus />} onClick={() => openEditor(type, "create")}>Create {createLabel}</Button>
-            ) : null}
-          </Stack>
-        </Center>
+          </Center>
+        </Box>
       );
     }
 
     return (
       <>
-        <TableContainer display={{ base: "none", md: "block" }} borderWidth="1px" borderColor={borderColor} borderRadius="md">
-          <Table size="sm">
-            <Thead bg={tableHeadBg}>
-              <Tr><Th>Configuration</Th><Th>Published version</Th><Th>Assignments</Th><Th>Status</Th><Th textAlign="right">Actions</Th></Tr>
-            </Thead>
-            <Tbody>
-              {items.map((item) => (
-                <Tr key={item._id}>
-                  <Td><Text fontWeight="700">{item.name}</Text><Text fontSize="xs" color={muted}>{item.code}</Text></Td>
-                  <Td>
-                    {item.latestPublishedVersion ? (
-                      <>
-                        <Text fontWeight="600">v{item.latestPublishedVersion.versionNumber}</Text>
-                        <Text fontSize="xs" color={muted}>From {formatDate(item.latestPublishedVersion.effectiveFrom)}</Text>
-                        {type === "work_schedule" ? (
-                          <Text fontSize="xs" color={muted}>
-                            {(item.latestPublishedVersion.rules as any)?.defaultWorkMode === "remote" ? "Permanent WFH" : "Office"}
-                          </Text>
-                        ) : null}
-                      </>
-                    ) : <Badge colorScheme="orange">Draft only</Badge>}
-                    {item.draftVersion ? <Badge ml={2} colorScheme="yellow">Draft v{item.draftVersion.versionNumber}</Badge> : null}
-                  </Td>
-                  <Td>{item.assignmentCount || 0}</Td>
-                  <Td><Badge colorScheme={item.status === "active" ? "green" : "gray"}>{item.status}</Badge></Td>
-                  <Td>
-                    <HStack justify="flex-end" spacing={2} flexWrap="wrap">
-                      <Button size="xs" variant="ghost" leftIcon={<FiGitBranch />} onClick={() => openHistory(type, item)}>History</Button>
-                      {canManage && item.status === "active" ? (
-                        item.draftVersion ? (
-                          <Button size="xs" leftIcon={<FiEdit2 />} onClick={() => openEditor(type, "edit_draft", item, item.draftVersion)}>Edit draft</Button>
-                        ) : (
-                          <Button size="xs" leftIcon={<FiPlus />} onClick={() => openEditor(type, "new_version", item, item.latestPublishedVersion || null)}>New version</Button>
-                        )
-                      ) : null}
-                      {canManage ? <PolicyLifecycleActions item={item} type={type} companyId={companyId} onChanged={refresh} /> : null}
-                    </HStack>
-                  </Td>
-                </Tr>
-              ))}
-            </Tbody>
-          </Table>
-        </TableContainer>
+        {viewMode === "table" && (
+          <Box display={{ base: "none", lg: "block" }}>
+            <TableContainer overflowX="auto">
+              <Table size="sm">
+                <Thead bg={t.tableHeadBg}>
+                  <Tr><Th>Configuration</Th><Th>Published version</Th><Th>Assignments</Th><Th>Status</Th><Th textAlign="right">Actions</Th></Tr>
+                </Thead>
+                <Tbody>
+                  {items.map((item) => (
+                    <Tr key={item._id} _hover={{ bg: t.hoverSurfaceBg }}>
+                      <Td><Text fontWeight="700" color={t.headingColor}>{item.name}</Text><Text fontSize="xs" color={t.mutedColor}>{item.code}</Text></Td>
+                      <Td>
+                        {item.latestPublishedVersion ? (
+                          <>
+                            <Text fontWeight="600" fontSize="sm">v{item.latestPublishedVersion.versionNumber}</Text>
+                            <Text fontSize="xs" color={t.mutedColor}>From {formatDate(item.latestPublishedVersion.effectiveFrom)}</Text>
+                            {type === "work_schedule" ? (
+                              <Text fontSize="xs" color={t.mutedColor}>
+                                {(item.latestPublishedVersion.rules as any)?.defaultWorkMode === "remote" ? "Permanent WFH" : "Office"}
+                              </Text>
+                            ) : null}
+                          </>
+                        ) : <Badge borderRadius="full" px={2} colorScheme="orange">Draft only</Badge>}
+                        {item.draftVersion ? <Badge ml={2} borderRadius="full" px={2} colorScheme="yellow">Draft v{item.draftVersion.versionNumber}</Badge> : null}
+                      </Td>
+                      <Td fontWeight="600">{item.assignmentCount || 0}</Td>
+                      <Td><Badge borderRadius="full" px={2.5} colorScheme={item.status === "active" ? "green" : "gray"}>{item.status}</Badge></Td>
+                      <Td>
+                        <HStack justify="flex-end" spacing={1.5} flexWrap="wrap">
+                          <Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} leftIcon={<FiGitBranch />} onClick={() => openHistory(type, item)}>History</Button>
+                          {canManage && item.status === "active" ? (
+                            item.draftVersion ? (
+                              <Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} leftIcon={<FiEdit2 />} onClick={() => openEditor(type, "edit_draft", item, item.draftVersion)}>Edit draft</Button>
+                            ) : (
+                              <Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} leftIcon={<FiPlus />} onClick={() => openEditor(type, "new_version", item, item.latestPublishedVersion || null)}>New version</Button>
+                            )
+                          ) : null}
+                          {canManage ? <PolicyLifecycleActions item={item} type={type} companyId={companyId} onChanged={refresh} /> : null}
+                        </HStack>
+                      </Td>
+                    </Tr>
+                  ))}
+                </Tbody>
+              </Table>
+            </TableContainer>
+          </Box>
+        )}
 
-        <Stack display={{ base: "flex", md: "none" }} spacing={3}>
+        <Stack display={{ base: "flex", lg: viewMode === "compact" ? "flex" : "none" }} spacing={2.5} p={{ base: 3, md: 4 }} w="full" minW={0}>
           {items.map((item) => (
-            <Box key={item._id} borderWidth="1px" borderColor={borderColor} borderRadius="md" p={4}>
-              <HStack justify="space-between" align="start"><Box><Text fontWeight="800">{item.name}</Text><Text fontSize="xs" color={muted}>{item.code}</Text></Box><Badge colorScheme={item.status === "active" ? "green" : "gray"}>{item.status}</Badge></HStack>
-              <SimpleGrid mt={3} columns={2} spacing={3}><Box><Text fontSize="xs" color={muted}>Published</Text><Text fontSize="sm" fontWeight="600">{item.latestPublishedVersion ? `v${item.latestPublishedVersion.versionNumber}` : "None"}</Text></Box><Box><Text fontSize="xs" color={muted}>Assignments</Text><Text fontSize="sm" fontWeight="600">{item.assignmentCount || 0}</Text></Box></SimpleGrid>
-              <HStack mt={4} spacing={2} flexWrap="wrap"><Button size="xs" variant="outline" onClick={() => openHistory(type, item)}>History</Button>{canManage && item.status === "active" ? (item.draftVersion ? <Button size="xs" onClick={() => openEditor(type, "edit_draft", item, item.draftVersion)}>Edit draft</Button> : <Button size="xs" onClick={() => openEditor(type, "new_version", item, item.latestPublishedVersion || null)}>New version</Button>) : null}{canManage ? <PolicyLifecycleActions item={item} type={type} companyId={companyId} onChanged={refresh} /> : null}</HStack>
+            <Box key={item._id} bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.borderColor} borderLeftWidth="4px" borderLeftColor={item.status === "active" ? "green.400" : "gray.400"} borderRadius="14px" p={3.5} minW={0} maxW="100%" overflow="hidden">
+              <HStack justify="space-between" align="start" gap={2} flexWrap="wrap" minW={0}>
+                <Box minW={0} flex={1}>
+                  <Text fontWeight="700" fontSize="sm" color={t.headingColor} wordBreak="break-word">{item.name}</Text>
+                  <Text fontSize="xs" color={t.mutedColor} wordBreak="break-word">{item.code}</Text>
+                </Box>
+                <HStack spacing={1.5} flexWrap="wrap">
+                  {item.draftVersion ? <Badge borderRadius="full" px={2} colorScheme="yellow">Draft v{item.draftVersion.versionNumber}</Badge> : null}
+                  <Badge borderRadius="full" px={2.5} colorScheme={item.status === "active" ? "green" : "gray"}>{item.status}</Badge>
+                </HStack>
+              </HStack>
+              <SimpleGrid mt={2.5} columns={2} spacing={3}>
+                <Box><Text fontSize="xs" color={t.mutedColor}>Published</Text><Text fontSize="sm" fontWeight="600">{item.latestPublishedVersion ? `v${item.latestPublishedVersion.versionNumber}` : "None"}</Text></Box>
+                <Box><Text fontSize="xs" color={t.mutedColor}>Assignments</Text><Text fontSize="sm" fontWeight="600">{item.assignmentCount || 0}</Text></Box>
+              </SimpleGrid>
+              <HStack mt={3} spacing={2} flexWrap="wrap">
+                <Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} leftIcon={<FiGitBranch />} onClick={() => openHistory(type, item)}>History</Button>
+                {canManage && item.status === "active" ? (item.draftVersion ? <Button size="xs" borderRadius="full" variant="outline" borderColor={t.borderColor} onClick={() => openEditor(type, "edit_draft", item, item.draftVersion)}>Edit draft</Button> : <Button size="xs" borderRadius="full" variant="outline" borderColor={t.borderColor} onClick={() => openEditor(type, "new_version", item, item.latestPublishedVersion || null)}>New version</Button>) : null}
+                {canManage ? <PolicyLifecycleActions item={item} type={type} companyId={companyId} onChanged={refresh} /> : null}
+              </HStack>
             </Box>
           ))}
         </Stack>
       </>
     );
+  };
+
+  const tabStyle = {
+    borderRadius: "12px",
+    fontSize: "xs",
+    fontWeight: "600",
+    px: { base: 3, md: 3.5 },
+    py: 2,
+    whiteSpace: "nowrap" as const,
+    flexShrink: 0,
+    color: t.mutedColor,
+    _selected: {
+      bg: t.pillBg,
+      color: t.pillColor,
+      fontWeight: "700",
+      boxShadow: "xs",
+    },
   };
 
   return (
@@ -366,127 +409,141 @@ const WorkforcePoliciesWorkspace = observer(() => {
       description="This account does not have permission to view workforce configurations."
       fallbackHref="/dashboard/profile"
     >
-      <Box minH="100dvh">
-        <Stack spacing={5} maxW="1500px" mx="auto">
-          <Stack spacing={6}>
-            <PageBanner
-              titlePrefix="WORKFORCE"
-              titleHighlight="POLICIES"
-              subtitle={`EFFECTIVE-DATED POLICIES FOR ${activeCompany?.company_name?.toUpperCase() || "YOUR COMPANY"}`}
-              icon={FiBriefcase}
-              statLabel={`${workforcePolicyStore.assignmentsLoaded ? activeAssignments : "--"} ACTIVE ON PAGE`}
-              statIcon={FiLink}
-              showBackButton={true}
-              colorScheme="blue"
-            />
-            <SimpleGrid columns={{ base: 2, md: 4 }} spacing={4} w="full">
-              {[{ label: "Policies", value: workforcePolicyStore.catalogState.attendancePolicies.loaded ? workforcePolicyStore.attendancePolicies.length : "--", icon: FiClock }, { label: "Matching shifts", value: scheduleTotal ?? "--", icon: FiBriefcase }, { label: "Approval flows", value: workforcePolicyStore.catalogState.approvalWorkflows.loaded ? workforcePolicyStore.approvalWorkflows.length : "--", icon: FiCheckSquare }, { label: "Active on page", value: workforcePolicyStore.assignmentsLoaded ? activeAssignments : "--", icon: FiLink }].map((stat) => (
-                <HStack key={stat.label} bg={surface} borderWidth="1px" borderColor={borderColor} borderRadius="xl" p={4} minW={0} shadow="sm">
-                  <Center bg={useColorModeValue("blue.50", "blue.900")} color="blue.500" w={12} h={12} borderRadius="lg" flexShrink={0}>
-                    <Icon as={stat.icon} boxSize={5} />
-                  </Center>
-                  <Box minW={0} ml={3}>
-                    <Text fontSize="sm" color={muted} noOfLines={1} fontWeight="medium">{stat.label}</Text>
-                    <Text fontWeight="bold" fontSize="2xl" lineHeight="1">{stat.value}</Text>
-                  </Box>
-                </HStack>
-              ))}
-            </SimpleGrid>
-          </Stack>
+      <Box w="full" minW={0}>
+        <Stack spacing={{ base: 3, md: 3.5 }} w="full" minW={0} maxW="1520px" mx="auto">
+          <V2PageHeader
+            icon={FiBriefcase}
+            eyebrow="GOVERNANCE & RULES"
+            titlePrefix="Workforce"
+            titleHighlight="Policies"
+            subtitle={`Configure effective-dated attendance, schedule, holiday, WFH, and timesheet policies for ${activeCompany?.company_name || "your company"}.`}
+            actions={
+              <HStack spacing={2} flexWrap="wrap">
+                <Badge px={3} py={1} borderRadius="full" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.borderColor} color={t.pillColor} fontSize="xs" fontWeight="700">
+                  {workforcePolicyStore.assignmentsLoaded ? activeAssignments : "--"} Active on page
+                </Badge>
+                <Button size="sm" h="34px" variant="outline" borderRadius="full" borderColor={t.borderColor} bg={t.surfaceBg} leftIcon={<FiRefreshCw />} onClick={() => { void refresh(); }}>
+                  Refresh
+                </Button>
+              </HStack>
+            }
+          />
+
+          <SimpleGrid columns={{ base: 2, md: 4 }} spacing={{ base: 2.5, md: 3.5 }} w="full">
+            <V2StatCard label="Attendance Policies" value={workforcePolicyStore.catalogState.attendancePolicies.loaded ? workforcePolicyStore.attendancePolicies.length : "--"} detail="Configured rulesets" icon={FiClock} accent="blue" />
+            <V2StatCard label="Matching Shifts" value={scheduleTotal ?? "--"} detail="Work schedules" icon={FiBriefcase} accent="purple" />
+            <V2StatCard label="Approval Flows" value={workforcePolicyStore.catalogState.approvalWorkflows.loaded ? workforcePolicyStore.approvalWorkflows.length : "--"} detail="Multi-level routes" icon={FiCheckSquare} accent="teal" />
+            <V2StatCard label="Active on Page" value={workforcePolicyStore.assignmentsLoaded ? activeAssignments : "--"} detail="Scoped assignments" icon={FiLink} accent="orange" />
+          </SimpleGrid>
 
           {!companyId ? (
-            <Alert status="warning" borderRadius="md"><AlertIcon /><AlertDescription>Select a company before managing workforce policies.</AlertDescription></Alert>
+            <Alert status="warning" borderRadius="14px"><AlertIcon /><AlertDescription>Select a company before managing workforce policies.</AlertDescription></Alert>
           ) : null}
           {(catalogKeys.split(",") as PolicyCatalogKey[]).some((key) => workforcePolicyStore.catalogState[key]?.error) ? (
-            <Alert status="error" borderRadius="md"><AlertIcon /><AlertDescription>{(catalogKeys.split(",") as PolicyCatalogKey[]).map((key) => workforcePolicyStore.catalogState[key]?.error).filter(Boolean).join(" ")}</AlertDescription><Button ml="auto" size="sm" variant="outline" onClick={() => { void loadCatalogs(true).catch(() => undefined); }}>Retry</Button></Alert>
+            <Alert status="error" borderRadius="14px"><AlertIcon /><AlertDescription>{(catalogKeys.split(",") as PolicyCatalogKey[]).map((key) => workforcePolicyStore.catalogState[key]?.error).filter(Boolean).join(" ")}</AlertDescription><Button ml="auto" size="sm" borderRadius="full" variant="outline" onClick={() => { void loadCatalogs(true).catch(() => undefined); }}>Retry</Button></Alert>
           ) : null}
 
-          <Box bg={surface} borderWidth="1px" borderColor={borderColor} borderRadius="xl" overflow="hidden" shadow="sm">
-            <Tabs index={tabIndex} onChange={setTabIndex} variant="soft-rounded" colorScheme="blue" size="sm" isLazy lazyBehavior="unmount">
-              <Box px={5} pt={5} pb={3} borderBottomWidth="1px" borderColor={borderColor} overflowX="auto" css={{ "&::-webkit-scrollbar": { display: "none" } }}>
-                <TabList
-                  gap={2}
-                  flexWrap="nowrap"
-                  w="max-content"
-                  bg={useColorModeValue("gray.100", "gray.900")}
-                  p={1}
-                  borderRadius="full"
-                  display="inline-flex"
-                >
-                  {[
-                    "Attendance policies",
-                    "Work schedules",
-                    "Holiday calendars",
-                    "WFH policies",
-                    "Approval flows",
-                    "Assignments",
-                    "Coverage",
-                    "Audit log",
-                    "Timesheet policies"
-                  ].map((tabLabel, idx) => (
-                    <Tab
-                      key={idx}
-                      whiteSpace="nowrap"
-                      fontWeight="medium"
-                      color={muted}
-                      fontSize="sm"
-                      px={{ base: 4, md: 6 }}
-                      py={2}
-                      borderRadius="full"
-                      _selected={{
-                        bgGradient: "linear(to-r, blue.500, purple.600)",
-                        color: "white",
-                        boxShadow: "md"
-                      }}
-                      _hover={{
-                        color: useColorModeValue("gray.900", "white")
-                      }}
-                      transition="all 0.2s"
-                    >
-                      {tabLabel}
-                    </Tab>
-                  ))}
-                </TabList>
-              </Box>
+          <Tabs index={tabIndex} onChange={setTabIndex} variant="unstyled" isLazy lazyBehavior="unmount" minW={0} maxW="100%">
+            <TabList
+              bg={t.surfaceBg}
+              p={1.5}
+              borderRadius="16px"
+              borderWidth="1px"
+              borderColor={t.borderColor}
+              boxShadow={t.cardShadow}
+              flexWrap="wrap"
+              gap={1}
+              display="inline-flex"
+              w={{ base: "full", md: "auto" }}
+              maxW="100%"
+            >
+              {[
+                "Attendance policies",
+                "Work schedules",
+                "Holiday calendars",
+                "WFH policies",
+                "Approval flows",
+                "Assignments",
+                "Coverage",
+                "Audit log",
+                "Timesheet policies",
+              ].map((tabLabel, idx) => (
+                <Tab key={idx} {...tabStyle}>
+                  {tabLabel}
+                </Tab>
+              ))}
+            </TabList>
 
-              <Flex px={5} py={3} borderBottomWidth="1px" borderColor={borderColor} bg={useColorModeValue("gray.50", "gray.800")} justify="space-between" align="center" display={tabIndex !== 1 && (tabIndex < 4 || (canManage && companyId && tabIndex <= 5)) ? "flex" : "none"}>
-                <Box>
-                  {tabIndex < 4 ? (
-                    <InputGroup size="sm" w={{ base: "full", md: "280px" }}><InputLeftElement><FiSearch color="gray.400" /></InputLeftElement><Input bg={surface} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search..." /></InputGroup>
-                  ) : <Box />}
+            <Box mt={3} minW={0} maxW="100%">
+              {tabIndex === 1 ? (
+                companyId ? <ShiftTemplatesPanel companyId={companyId} canManage={canManage} onTotalChange={setScheduleTotal} /> : null
+              ) : (
+                <Box bg={t.surfaceBg} borderWidth="1px" borderColor={t.borderColor} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden" minW={0} maxW="100%">
+                  {(tabIndex < 5 || (canManage && companyId && tabIndex <= 5)) && (
+                    <Flex
+                      px={{ base: 3.5, md: 4 }}
+                      py={3}
+                      borderBottomWidth="1px"
+                      borderColor={t.borderColor}
+                      justify="space-between"
+                      align={{ base: "stretch", sm: "center" }}
+                      direction={{ base: "column", sm: "row" }}
+                      gap={2.5}
+                    >
+                      <Box flex={1}>
+                        {tabIndex < 4 ? (
+                          <InputGroup size="sm" maxW={{ base: "full", md: "300px" }}>
+                            <InputLeftElement pointerEvents="none" color={t.mutedColor} h="34px"><FiSearch /></InputLeftElement>
+                            <Input h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={t.borderColor} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search policy name or code..." />
+                          </InputGroup>
+                        ) : (
+                          <Text fontSize="sm" fontWeight="800" color={t.headingColor}>
+                            {tabIndex === 4 ? "Approval Workflows" : "Policy Assignments"}
+                          </Text>
+                        )}
+                      </Box>
+                      <HStack spacing={2} flexWrap="wrap">
+                        {tabIndex < 5 && (
+                          <HStack display={{ base: "none", lg: "flex" }} p={1} bg={t.subtleSurfaceBg} borderRadius="full" borderWidth="1px" borderColor={t.borderColor} spacing={0.5}>
+                            <Button size="xs" borderRadius="full" leftIcon={<FiList />} variant="ghost" fontWeight={viewMode === "table" ? "700" : "600"} bg={viewMode === "table" ? t.pillBg : "transparent"} color={viewMode === "table" ? t.pillColor : t.mutedColor} _hover={{ bg: viewMode === "table" ? t.pillBg : t.hoverSurfaceBg }} _active={{ bg: t.pillBg }} onClick={() => setViewMode("table")}>Table</Button>
+                            <Button size="xs" borderRadius="full" leftIcon={<FiLayers />} variant="ghost" fontWeight={viewMode === "compact" ? "700" : "600"} bg={viewMode === "compact" ? t.pillBg : "transparent"} color={viewMode === "compact" ? t.pillColor : t.mutedColor} _hover={{ bg: viewMode === "compact" ? t.pillBg : t.hoverSurfaceBg }} _active={{ bg: t.pillBg }} onClick={() => setViewMode("compact")}>Compact</Button>
+                          </HStack>
+                        )}
+                        {canManage && companyId && tabIndex <= 5 ? (
+                          <Button size="sm" h="34px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={() => tabIndex === 0 ? openEditor("attendance_policy", "create") : tabIndex === 2 ? openEditor("holiday_calendar", "create") : tabIndex === 3 ? openEditor("remote_work_policy", "create") : tabIndex === 4 ? openApprovalEditor("create") : openAssignment()}>
+                            {tabIndex === 0 ? "New policy" : tabIndex === 2 ? "New calendar" : tabIndex === 3 ? "New WFH policy" : tabIndex === 4 ? "New approval flow" : "New assignment"}
+                          </Button>
+                        ) : null}
+                      </HStack>
+                    </Flex>
+                  )}
+
+                  <TabPanels minW={0}>
+                    <TabPanel p={0} minW={0}><PolicyList type="attendance_policy" items={filteredAttendance} /></TabPanel>
+                    <TabPanel p={0} minW={0} />
+                    <TabPanel p={0} minW={0}><PolicyList type="holiday_calendar" items={filteredCalendars} /></TabPanel>
+                    <TabPanel p={0} minW={0}><PolicyList type="remote_work_policy" items={filteredRemoteWork} /></TabPanel>
+                    <TabPanel p={0} minW={0}>
+                      <ApprovalWorkflowsPanel canManage={canManage} borderColor={borderColor} muted={muted} tableHeadBg={tableHeadBg} viewMode={viewMode} onEdit={openApprovalEditor} onHistory={openApprovalHistory} />
+                    </TabPanel>
+                    <TabPanel p={{ base: 3.5, md: 4 }} minW={0}>
+                      <PolicyAssignmentsPanel companyId={companyId} canManage={canManage} borderColor={borderColor} muted={muted} onEndAssignment={openAssignment} refreshKey={assignmentRevision} />
+                    </TabPanel>
+                    <TabPanel p={{ base: 3.5, md: 4 }} minW={0}>
+                      <PolicyCoveragePanel
+                        companyId={companyId}
+                        borderColor={borderColor}
+                        muted={muted}
+                        onManageAssignments={() => setTabIndex(5)}
+                      />
+                    </TabPanel>
+                    <TabPanel p={{ base: 3.5, md: 4 }} minW={0}><PolicyAuditPanel companyId={companyId} borderColor={borderColor} muted={muted} /></TabPanel>
+                    <TabPanel p={{ base: 3.5, md: 4 }} minW={0}><TimesheetPoliciesPanel companyId={companyId} canManage={canManage} onAssignments={() => setTabIndex(5)} onChanged={refresh} /></TabPanel>
+                  </TabPanels>
                 </Box>
-                <HStack>
-                  {canManage && companyId && tabIndex <= 5 ? (
-                    <Button size="sm" colorScheme="blue" leftIcon={<FiPlus />} onClick={() => tabIndex === 0 ? openEditor("attendance_policy", "create") : tabIndex === 1 ? openEditor("work_schedule", "create") : tabIndex === 2 ? openEditor("holiday_calendar", "create") : tabIndex === 3 ? openEditor("remote_work_policy", "create") : tabIndex === 4 ? openApprovalEditor("create") : openAssignment()}>
-                      {tabIndex === 0 ? "New policy" : tabIndex === 1 ? "New schedule" : tabIndex === 2 ? "New calendar" : tabIndex === 3 ? "New WFH policy" : tabIndex === 4 ? "New approval flow" : "New assignment"}
-                    </Button>
-                  ) : null}
-                </HStack>
-              </Flex>
-              <TabPanels p={2}>
-                <TabPanel><PolicyList type="attendance_policy" items={filteredAttendance} /></TabPanel>
-                <TabPanel>{companyId ? <ShiftTemplatesPanel companyId={companyId} canManage={canManage} onTotalChange={setScheduleTotal} /> : null}</TabPanel>
-                <TabPanel><PolicyList type="holiday_calendar" items={filteredCalendars} /></TabPanel>
-                <TabPanel><PolicyList type="remote_work_policy" items={filteredRemoteWork} /></TabPanel>
-                <TabPanel>
-                  <ApprovalWorkflowsPanel canManage={canManage} borderColor={borderColor} muted={muted} tableHeadBg={tableHeadBg} onEdit={openApprovalEditor} onHistory={openApprovalHistory} />
-                </TabPanel>
-                <TabPanel>
-                  <PolicyAssignmentsPanel companyId={companyId} canManage={canManage} borderColor={borderColor} muted={muted} onEndAssignment={openAssignment} refreshKey={assignmentRevision} />
-                </TabPanel>
-                <TabPanel>
-                  <PolicyCoveragePanel
-                    companyId={companyId}
-                    borderColor={borderColor}
-                    muted={muted}
-                    onManageAssignments={() => setTabIndex(5)}
-                  />
-                </TabPanel>
-                <TabPanel><PolicyAuditPanel companyId={companyId} borderColor={borderColor} muted={muted} /></TabPanel>
-                <TabPanel><TimesheetPoliciesPanel companyId={companyId} canManage={canManage} onAssignments={() => setTabIndex(5)} onChanged={refresh} /></TabPanel>
-              </TabPanels>
-            </Tabs>
-          </Box>
+              )}
+            </Box>
+          </Tabs>
         </Stack>
 
         <AttendancePolicyDrawer isOpen={editorDisclosure.isOpen && editor.type === "attendance_policy"} onClose={editorDisclosure.onClose} companyId={companyId} mode={editor.mode} resource={editor.resource} version={editor.version} onSaved={refresh} />
