@@ -2,6 +2,7 @@
 import { Alert, AlertIcon, Badge, Box, Button, Checkbox, FormControl, FormLabel, Heading, HStack, IconButton, Input, Select, SimpleGrid, Skeleton, Stack, Table, TableContainer, Tbody, Td, Text, Textarea, Th, Thead, Tr } from "@chakra-ui/react";
 import { useEffect, useRef, useState } from "react";
 import { FiChevronLeft, FiChevronRight, FiRefreshCw } from "react-icons/fi";
+import { useWorkspaceV2Tokens, V2SectionCard } from "@/app/component/common/WorkspaceV2Primitives";
 import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import { emptyPage, onboardingGet, onboardingSave, Page } from "./onboardingApi";
@@ -14,10 +15,12 @@ type Editor = { kind: "policy" } | { kind: "create" } | { kind: "file"; file: Fi
 const date = (value?: string | null) => value ? new Date(value).toLocaleString() : "Not started";
 const label = (value: string) => value.replace(/_/g, " ");
 function Pager({ page, total, loading, onChange }: { page: number; total: number; loading: boolean; onChange: (page: number) => void }) {
-  return <HStack justify="end" mt={3}><IconButton aria-label="Previous page" title="Previous page" size="sm" icon={<FiChevronLeft />} isDisabled={loading || page <= 1} onClick={() => onChange(page - 1)} /><Text fontSize="sm">{page}/{total}</Text><IconButton aria-label="Next page" title="Next page" size="sm" icon={<FiChevronRight />} isDisabled={loading || page >= total} onClick={() => onChange(page + 1)} /></HStack>;
+  const t = useWorkspaceV2Tokens();
+  return <HStack justify="end" mt={3} spacing={2}><IconButton aria-label="Previous page" title="Previous page" size="sm" variant="outline" borderRadius="full" borderColor={t.borderColor} icon={<FiChevronLeft />} isDisabled={loading || page <= 1} onClick={() => onChange(page - 1)} /><Text fontSize="xs" fontWeight="700" color={t.mutedColor} px={1}>{page} / {total}</Text><IconButton aria-label="Next page" title="Next page" size="sm" variant="outline" borderRadius="full" borderColor={t.borderColor} icon={<FiChevronRight />} isDisabled={loading || page >= total} onClick={() => onChange(page + 1)} /></HStack>;
 }
 
 export default function OnboardingRetentionPanel({ accountKey }: { accountKey: string }) {
+  const t = useWorkspaceV2Tokens();
   const [policy, setPolicy] = useState<Policy | null>(null), [enabled, setEnabled] = useState(false), [days, setDays] = useState("");
   const [scope, setScope] = useState("eligible"), [page, setPage] = useState(1), [requestPage, setRequestPage] = useState(1), [auditPage, setAuditPage] = useState(1);
   const [files, setFiles] = useState<Page<File>>({ data: [], pagination: emptyPage }), [requests, setRequests] = useState<Page<Erasure>>({ data: [], pagination: emptyPage }), [audit, setAudit] = useState<Page<Audit>>({ data: [], pagination: emptyPage });
@@ -64,26 +67,62 @@ export default function OnboardingRetentionPanel({ accountKey }: { accountKey: s
     finally { setBusy(false); }
   };
   const actionDisabled = busy || reason.trim().length < 3;
-  return <Stack borderTopWidth="1px" pt={6} spacing={6} minW={0}>
-    <Box><HStack justify="space-between" flexWrap="wrap" gap={3} mb={3}><Heading size="sm">Document retention and erasure</Heading><IconButton aria-label="Reload retention" title="Reload retention" size="sm" isLoading={loading} icon={<FiRefreshCw />} onClick={() => setReload((n) => n + 1)} /></HStack>
-      {error && <Alert status="error" mb={3}><AlertIcon />{error}</Alert>}
-      {!policy ? !error && <Skeleton h="70px" /> : <HStack gap={4} flexWrap="wrap"><Badge colorScheme={policy.enabled ? "green" : "gray"}>{policy.enabled ? "Enabled" : "Disabled"}</Badge><Text fontSize="sm">Retain removed onboarding files for {policy.retentionDays} days</Text><Button size="sm" variant="outline" onClick={() => open({ kind: "policy" })}>Edit retention</Button></HStack>}
-      <Text fontSize="sm" mt={3}>Only removed onboarding files are eligible. Linked documents remain protected. Erasure requires approval by another administrator.</Text>
-    </Box>
-    <Box><HStack justify="space-between" flexWrap="wrap" gap={3} mb={3}><Heading size="sm">Document inventory</Heading><HStack flexWrap="wrap"><Select aria-label="Document inventory scope" size="sm" w="210px" value={scope} onChange={(event) => { setScope(event.target.value); setPage(1); setSelected([]); }}><option value="eligible">Eligible for erasure</option><option value="removed">Removed documents</option><option value="held">On legal hold</option><option value="all">All onboarding files</option></Select><Button size="sm" colorScheme="red" variant="outline" isDisabled={loading || Boolean(error) || !policy?.enabled || !selected.length} onClick={() => open({ kind: "create" })}>Request erasure ({selected.length})</Button></HStack></HStack>
-      <TableContainer borderWidth="1px" borderRadius="md"><Table size="sm"><Thead><Tr><Th w="35px" /><Th>Document / employee</Th><Th>Removed on</Th><Th>Eligible from</Th><Th>Status</Th><Th /></Tr></Thead><Tbody>
-        {!files.data.length && <Tr><Td colSpan={6}>{loading ? "Loading documents..." : "No documents in this view."}</Td></Tr>}
-        {files.data.map((file) => <Tr key={file._id}><Td><Checkbox aria-label={`Select ${file.name}`} isChecked={selected.some((entry) => entry._id === file._id)} isDisabled={!file.eligible || loading || Boolean(error)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, file] : current.filter((entry) => entry._id !== file._id))} /></Td><Td whiteSpace="normal" minW="170px"><Text fontWeight="600">{file.name}</Text><Text fontSize="xs">{file.employeeName} {file.employeeCode}</Text></Td><Td>{date(file.removedAt)}</Td><Td>{file.eligibleAt ? date(file.eligibleAt) : "Not started"}</Td><Td whiteSpace="normal" minW="180px"><Badge colorScheme={file.hold.active ? "orange" : file.eligible ? "green" : "gray"}>{file.hold.active ? "Legal hold" : file.eligible ? "Eligible" : label(file.status)}</Badge>{file.issues.map((issue) => <Text key={issue} fontSize="xs">{issue}</Text>)}</Td><Td><Button size="xs" variant="outline" onClick={() => open({ kind: "file", file })}>Review</Button></Td></Tr>)}
-      </Tbody></Table></TableContainer><Pager page={page} total={files.pagination.totalPages} loading={loading} onChange={setPage} />
-    </Box>
-    <Box><Heading size="sm" mb={3}>Erasure requests</Heading><TableContainer borderWidth="1px" borderRadius="md"><Table size="sm"><Thead><Tr><Th>Requested</Th><Th>Requested by</Th><Th>Files</Th><Th>Status</Th><Th>Erased / skipped</Th><Th /></Tr></Thead><Tbody>
-      {!requests.data.length && <Tr><Td colSpan={6}>{loading ? "Loading requests..." : "No erasure requests."}</Td></Tr>}
-      {requests.data.map((request) => <Tr key={request._id}><Td>{date(request.createdAt)}</Td><Td>{request.requesterName}</Td><Td>{request.itemCount}</Td><Td><Badge colorScheme={request.status === "failed" ? "red" : request.status === "completed" ? "green" : "blue"}>{label(request.status)}</Badge></Td><Td>{request.erasedCount} / {request.skippedCount}</Td><Td><Button size="xs" variant="outline" onClick={() => open({ kind: "request", id: request._id })}>Review</Button></Td></Tr>)}
-    </Tbody></Table></TableContainer><Pager page={requestPage} total={requests.pagination.totalPages} loading={loading} onChange={setRequestPage} /></Box>
-    <Box><Heading size="sm" mb={3}>Retention audit history</Heading><TableContainer borderWidth="1px" borderRadius="md"><Table size="sm"><Thead><Tr><Th>Time</Th><Th>Action</Th><Th>By</Th><Th>Reason</Th></Tr></Thead><Tbody>
-      {!audit.data.length && <Tr><Td colSpan={4}>{loading ? "Loading audit history..." : "No retention changes recorded."}</Td></Tr>}
-      {audit.data.map((entry) => <Tr key={entry._id}><Td>{date(entry.createdAt)}</Td><Td>{label(entry.action)}</Td><Td>{entry.actorName}</Td><Td whiteSpace="normal" maxW="500px">{entry.reason}</Td></Tr>)}
-    </Tbody></Table></TableContainer><Pager page={auditPage} total={audit.pagination.totalPages} loading={loading} onChange={setAuditPage} /></Box>
+  return <Stack spacing={4} minW={0}>
+    <V2SectionCard
+      title="Document retention and erasure"
+      subtitle="Only removed onboarding files are eligible. Linked documents remain protected and erasure requires administrator approval."
+      action={<IconButton aria-label="Reload retention" title="Reload retention" size="sm" variant="outline" borderRadius="full" borderColor={t.borderColor} isLoading={loading} icon={<FiRefreshCw />} onClick={() => setReload((n) => n + 1)} />}
+    >
+      {error && <Alert status="error" mb={3} borderRadius="12px"><AlertIcon />{error}</Alert>}
+      {!policy ? !error && <Skeleton h="64px" borderRadius="12px" /> : (
+        <HStack gap={3} flexWrap="wrap" justify="space-between" p={3.5} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.borderColor}>
+          <HStack gap={3} flexWrap="wrap">
+            <Badge borderRadius="full" px={2.5} py={0.5} colorScheme={policy.enabled ? "green" : "gray"}>{policy.enabled ? "Enabled" : "Disabled"}</Badge>
+            <Text fontSize="sm" fontWeight="600" color={t.headingColor}>Retain removed onboarding files for {policy.retentionDays} days</Text>
+          </HStack>
+          <Button size="sm" variant="outline" borderRadius="full" borderColor={t.borderColor} onClick={() => open({ kind: "policy" })}>Edit retention</Button>
+        </HStack>
+      )}
+    </V2SectionCard>
+    <V2SectionCard
+      title="Document inventory"
+      subtitle="Review eligible, removed, or legally held onboarding documents"
+      action={
+        <HStack flexWrap="wrap" spacing={2}>
+          <Select aria-label="Document inventory scope" size="sm" w={{ base: "100%", sm: "210px" }} borderRadius="full" borderColor={t.borderColor} bg={t.subtleSurfaceBg} value={scope} onChange={(event) => { setScope(event.target.value); setPage(1); setSelected([]); }}>
+            <option value="eligible">Eligible for erasure</option>
+            <option value="removed">Removed documents</option>
+            <option value="held">On legal hold</option>
+            <option value="all">All onboarding files</option>
+          </Select>
+          <Button size="sm" colorScheme="red" variant="outline" borderRadius="full" isDisabled={loading || Boolean(error) || !policy?.enabled || !selected.length} onClick={() => open({ kind: "create" })}>Request erasure ({selected.length})</Button>
+        </HStack>
+      }
+      p={0}
+    >
+      <Box p={{ base: 3, md: 4 }}>
+        <TableContainer borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" overflowX="auto"><Table size="sm"><Thead bg={t.tableHeadBg}><Tr><Th w="35px" /><Th>Document / employee</Th><Th>Removed on</Th><Th>Eligible from</Th><Th>Status</Th><Th /></Tr></Thead><Tbody>
+          {!files.data.length && <Tr><Td colSpan={6} py={6} textAlign="center" color={t.mutedColor}>{loading ? "Loading documents..." : "No documents in this view."}</Td></Tr>}
+          {files.data.map((file) => <Tr key={file._id} _hover={{ bg: t.hoverSurfaceBg }}><Td><Checkbox aria-label={`Select ${file.name}`} isChecked={selected.some((entry) => entry._id === file._id)} isDisabled={!file.eligible || loading || Boolean(error)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, file] : current.filter((entry) => entry._id !== file._id))} /></Td><Td whiteSpace="normal" minW="170px"><Text fontWeight="600" color={t.headingColor}>{file.name}</Text><Text fontSize="xs" color={t.mutedColor}>{file.employeeName} {file.employeeCode}</Text></Td><Td fontSize="xs" color={t.mutedColor}>{date(file.removedAt)}</Td><Td fontSize="xs" color={t.mutedColor}>{file.eligibleAt ? date(file.eligibleAt) : "Not started"}</Td><Td whiteSpace="normal" minW="180px"><Badge borderRadius="full" px={2} colorScheme={file.hold.active ? "orange" : file.eligible ? "green" : "gray"}>{file.hold.active ? "Legal hold" : file.eligible ? "Eligible" : label(file.status)}</Badge>{file.issues.map((issue) => <Text key={issue} fontSize="xs" color={t.mutedColor} mt={0.5}>{issue}</Text>)}</Td><Td><Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} onClick={() => open({ kind: "file", file })}>Review</Button></Td></Tr>)}
+        </Tbody></Table></TableContainer><Pager page={page} total={files.pagination.totalPages} loading={loading} onChange={setPage} />
+      </Box>
+    </V2SectionCard>
+    <V2SectionCard title="Erasure requests" subtitle="Administrator review and approval queue for onboarding document removal" p={0}>
+      <Box p={{ base: 3, md: 4 }}>
+        <TableContainer borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" overflowX="auto"><Table size="sm"><Thead bg={t.tableHeadBg}><Tr><Th>Requested</Th><Th>Requested by</Th><Th>Files</Th><Th>Status</Th><Th>Erased / skipped</Th><Th /></Tr></Thead><Tbody>
+          {!requests.data.length && <Tr><Td colSpan={6} py={6} textAlign="center" color={t.mutedColor}>{loading ? "Loading requests..." : "No erasure requests."}</Td></Tr>}
+          {requests.data.map((request) => <Tr key={request._id} _hover={{ bg: t.hoverSurfaceBg }}><Td fontSize="xs" color={t.mutedColor}>{date(request.createdAt)}</Td><Td fontWeight="600" fontSize="sm">{request.requesterName}</Td><Td fontSize="sm">{request.itemCount}</Td><Td><Badge borderRadius="full" px={2} colorScheme={request.status === "failed" ? "red" : request.status === "completed" ? "green" : "blue"}>{label(request.status)}</Badge></Td><Td fontSize="xs" color={t.mutedColor}>{request.erasedCount} / {request.skippedCount}</Td><Td><Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} onClick={() => open({ kind: "request", id: request._id })}>Review</Button></Td></Tr>)}
+        </Tbody></Table></TableContainer><Pager page={requestPage} total={requests.pagination.totalPages} loading={loading} onChange={setRequestPage} />
+      </Box>
+    </V2SectionCard>
+    <V2SectionCard title="Retention audit history" subtitle="Immutable trail of retention policy and erasure actions" p={0}>
+      <Box p={{ base: 3, md: 4 }}>
+        <TableContainer borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" overflowX="auto"><Table size="sm"><Thead bg={t.tableHeadBg}><Tr><Th>Time</Th><Th>Action</Th><Th>By</Th><Th>Reason</Th></Tr></Thead><Tbody>
+          {!audit.data.length && <Tr><Td colSpan={4} py={6} textAlign="center" color={t.mutedColor}>{loading ? "Loading audit history..." : "No retention changes recorded."}</Td></Tr>}
+          {audit.data.map((entry) => <Tr key={entry._id} _hover={{ bg: t.hoverSurfaceBg }}><Td fontSize="xs" color={t.mutedColor}>{date(entry.createdAt)}</Td><Td fontWeight="600" fontSize="xs">{label(entry.action)}</Td><Td fontSize="sm">{entry.actorName}</Td><Td whiteSpace="normal" maxW="500px" fontSize="xs" color={t.mutedColor}>{entry.reason}</Td></Tr>)}
+        </Tbody></Table></TableContainer><Pager page={auditPage} total={audit.pagination.totalPages} loading={loading} onChange={setAuditPage} />
+      </Box>
+    </V2SectionCard>
     <DashboardDrawer isOpen={Boolean(editor)} onClose={close} titlePrefix={editor?.kind === "policy" ? "Retention policy" : editor?.kind === "file" ? "Document protection" : editor?.kind === "create" ? "Request content erasure" : "Review content erasure"} maxW={{ base: "100%", md: "760px" }}>
       <Stack spacing={5} py={3}>
         {editError && <Alert status="error"><AlertIcon />{editError}</Alert>}
@@ -100,19 +139,19 @@ export default function OnboardingRetentionPanel({ accountKey }: { accountKey: s
           {detail.approverName && <Text fontSize="sm">Approved by {detail.approverName} on {date(detail.approvedAt)}. Unstarted files must be claimed by {date(detail.approvalExpiresAt)}.</Text>}
           {detail.decisionReason && <Text fontSize="sm">Decision / retry reason: {detail.decisionReason}</Text>}
           {detail.error && <Alert status="error"><AlertIcon />{detail.error}</Alert>}
-          <TableContainer borderWidth="1px" borderRadius="md"><Table size="sm"><Thead><Tr><Th>Document</Th><Th>Removed</Th><Th>Result</Th></Tr></Thead><Tbody>{detail.items?.map((item) => <Tr key={item.documentId}><Td whiteSpace="normal">{item.name}</Td><Td>{date(item.removedAt)}</Td><Td whiteSpace="normal">{label(item.status)}{item.detail && <Text fontSize="xs">{item.detail}</Text>}</Td></Tr>)}</Tbody></Table></TableContainer>
-          {(detail.canApprove || detail.canRetry) && <><Alert status="warning"><AlertIcon />Erasure may begin after approval. Once a file is claimed, its content cannot be restored in HRMS. Disabling the policy or adding a hold later will not undo a started erasure.</Alert><Checkbox isChecked={confirmed} isDisabled={busy} onChange={(event) => setConfirmed(event.target.checked)}>I confirm irreversible removal of stored file contents.</Checkbox></>}
+          <TableContainer borderWidth="1px" borderColor={t.borderColor} borderRadius="12px" overflowX="auto"><Table size="sm"><Thead bg={t.tableHeadBg}><Tr><Th>Document</Th><Th>Removed</Th><Th>Result</Th></Tr></Thead><Tbody>{detail.items?.map((item) => <Tr key={item.documentId}><Td whiteSpace="normal">{item.name}</Td><Td fontSize="xs" color={t.mutedColor}>{date(item.removedAt)}</Td><Td whiteSpace="normal">{label(item.status)}{item.detail && <Text fontSize="xs" color={t.mutedColor}>{item.detail}</Text>}</Td></Tr>)}</Tbody></Table></TableContainer>
+          {(detail.canApprove || detail.canRetry) && <><Alert status="warning" borderRadius="12px"><AlertIcon />Erasure may begin after approval. Once a file is claimed, its content cannot be restored in HRMS. Disabling the policy or adding a hold later will not undo a started erasure.</Alert><Checkbox isChecked={confirmed} isDisabled={busy} onChange={(event) => setConfirmed(event.target.checked)}>I confirm irreversible removal of stored file contents.</Checkbox></>}
         </>)}
         {(editor?.kind !== "request" || detail && (detail.canApprove || detail.canReject || detail.canWithdraw || detail.canRetry)) && <FormControl isRequired><FormLabel htmlFor="onboarding-retention-reason">Reason</FormLabel><Textarea id="onboarding-retention-reason" value={reason} isDisabled={busy} maxLength={1000} onChange={(event) => setReason(event.target.value)} /></FormControl>}
-        <HStack flexWrap="wrap" gap={3} justify="end"><Button variant="ghost" isDisabled={busy} onClick={close}>Close</Button>
-          {editor?.kind === "policy" && policy && <Button colorScheme="blue" isLoading={busy} isDisabled={actionDisabled || !days || !Number.isInteger(Number(days)) || Number(days) < 1 || Number(days) > 36500} onClick={() => void mutate("/retention/policy", { revision: policy.revision, enabled, retentionDays: Number(days) }, "put")}>Save retention</Button>}
-          {editor?.kind === "create" && policy && <Button colorScheme="red" isLoading={busy} isDisabled={actionDisabled || !selected.length} onClick={() => void mutate("/retention/requests", { policyRevision: policy.revision, documents: selected.map((file) => ({ documentId: file._id, revision: file.revision })) })}>Request approval</Button>}
-          {editor?.kind === "file" && <>{editor.file.canStartClock && <Button isDisabled={actionDisabled} onClick={() => void mutate(`/retention/documents/${editor.file._id}/start-clock`, { revision: editor.file.revision })}>Start clock now</Button>}{editor.file.canChangeHold && <Button colorScheme={editor.file.hold.active ? "orange" : "blue"} isDisabled={actionDisabled} onClick={() => void mutate(`/retention/documents/${editor.file._id}/hold`, { revision: editor.file.revision, active: !editor.file.hold.active }, "put")}>{editor.file.hold.active ? "Release hold" : "Place legal hold"}</Button>}</>}
+        <HStack flexWrap="wrap" gap={3} justify="end"><Button variant="ghost" borderRadius="full" isDisabled={busy} onClick={close}>Close</Button>
+          {editor?.kind === "policy" && policy && <Button colorScheme="blue" borderRadius="full" px={5} isLoading={busy} isDisabled={actionDisabled || !days || !Number.isInteger(Number(days)) || Number(days) < 1 || Number(days) > 36500} onClick={() => void mutate("/retention/policy", { revision: policy.revision, enabled, retentionDays: Number(days) }, "put")}>Save retention</Button>}
+          {editor?.kind === "create" && policy && <Button colorScheme="red" borderRadius="full" px={5} isLoading={busy} isDisabled={actionDisabled || !selected.length} onClick={() => void mutate("/retention/requests", { policyRevision: policy.revision, documents: selected.map((file) => ({ documentId: file._id, revision: file.revision })) })}>Request approval</Button>}
+          {editor?.kind === "file" && <>{editor.file.canStartClock && <Button borderRadius="full" isDisabled={actionDisabled} onClick={() => void mutate(`/retention/documents/${editor.file._id}/start-clock`, { revision: editor.file.revision })}>Start clock now</Button>}{editor.file.canChangeHold && <Button borderRadius="full" colorScheme={editor.file.hold.active ? "orange" : "blue"} isDisabled={actionDisabled} onClick={() => void mutate(`/retention/documents/${editor.file._id}/hold`, { revision: editor.file.revision, active: !editor.file.hold.active }, "put")}>{editor.file.hold.active ? "Release hold" : "Place legal hold"}</Button>}</>}
           {editor?.kind === "request" && detail && <>
-            {detail.canWithdraw && <Button isDisabled={actionDisabled} onClick={() => void mutate(`/retention/requests/${detail._id}/withdraw`, { revision: detail.revision })}>Withdraw request</Button>}
-            {detail.canReject && <Button variant="outline" colorScheme="red" isDisabled={actionDisabled} onClick={() => void mutate(`/retention/requests/${detail._id}/decision`, { revision: detail.revision, decision: "reject" })}>Reject</Button>}
-            {detail.canApprove && <Button colorScheme="red" isLoading={busy} isDisabled={actionDisabled || !confirmed || detailLoading} onClick={() => void mutate(`/retention/requests/${detail._id}/decision`, { revision: detail.revision, decision: "approve", confirmErasure: true })}>Approve content erasure</Button>}
-            {detail.canRetry && <Button colorScheme="red" isDisabled={actionDisabled || !confirmed || detailLoading} onClick={() => void mutate(`/retention/requests/${detail._id}/retry`, { revision: detail.revision, confirmErasure: true })}>Retry approved erasure</Button>}
+            {detail.canWithdraw && <Button borderRadius="full" isDisabled={actionDisabled} onClick={() => void mutate(`/retention/requests/${detail._id}/withdraw`, { revision: detail.revision })}>Withdraw request</Button>}
+            {detail.canReject && <Button variant="outline" colorScheme="red" borderRadius="full" isDisabled={actionDisabled} onClick={() => void mutate(`/retention/requests/${detail._id}/decision`, { revision: detail.revision, decision: "reject" })}>Reject</Button>}
+            {detail.canApprove && <Button colorScheme="red" borderRadius="full" px={5} isLoading={busy} isDisabled={actionDisabled || !confirmed || detailLoading} onClick={() => void mutate(`/retention/requests/${detail._id}/decision`, { revision: detail.revision, decision: "approve", confirmErasure: true })}>Approve content erasure</Button>}
+            {detail.canRetry && <Button colorScheme="red" borderRadius="full" isDisabled={actionDisabled || !confirmed || detailLoading} onClick={() => void mutate(`/retention/requests/${detail._id}/retry`, { revision: detail.revision, confirmErasure: true })}>Retry approved erasure</Button>}
           </>}
         </HStack>
       </Stack>

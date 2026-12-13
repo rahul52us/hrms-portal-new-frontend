@@ -1,4 +1,5 @@
 import CustomInput from "@/app/component/config/component/customInput/CustomInput";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import { departmentStore } from "@/app/store/departmentStore/departmentStore";
 import {
   Alert,
@@ -38,6 +39,7 @@ const AddDepartmentModal = ({
   companyName,
   onSaved,
 }: AddDepartmentModalProps) => {
+  const t = useWorkspaceV2Tokens();
   const [formData, setFormData] = useState({ name: "", code: "" });
   const [error, setError] = useState("");
 
@@ -108,18 +110,18 @@ const AddDepartmentModal = ({
 
       <ModalContent
         mx={{ base: 3, sm: 4 }}
-        borderRadius={{ base: "2xl", md: "3xl" }}
+        borderRadius="18px"
+        borderWidth="1px"
+        borderColor={t.borderColor}
         boxShadow="2xl"
-        bg={modalBg}
+        bg={t.surfaceBg}
         overflow="hidden"
       >
-        <Box h="1" bgGradient="linear(to-r, blue.400, purple.500, pink.400)" />
-
         <ModalHeader
           px={{ base: 4, md: 6 }}
           py={{ base: 4, md: 5 }}
           borderBottomWidth="1px"
-          borderColor={borderColor}
+          borderColor={t.borderColor}
         >
           <HStack spacing={3} align="flex-start" pr={8}>
             <Box
@@ -128,8 +130,8 @@ const AddDepartmentModal = ({
               justifyContent="center"
               w={{ base: 9, md: 10 }}
               h={{ base: 9, md: 10 }}
-              borderRadius="xl"
-              bgGradient="linear(to-br, blue.500, purple.600)"
+              borderRadius="12px"
+              bg={t.accentHex}
               color="white"
               flexShrink={0}
             >
@@ -287,21 +289,20 @@ const AddDepartmentModal = ({
           </Button>
 
           <Button
-            colorScheme="blue"
             px={6}
-            fontWeight="800"
+            fontWeight="700"
             onClick={handleSave}
             isDisabled={isDisabled}
             isLoading={departmentStore.isSubmitting}
             loadingText={isEditMode ? "Saving..." : "Creating..."}
             width={{ base: "100%", sm: "auto" }}
             rounded="full"
-            bgGradient="linear(to-r, blue.500, purple.600)"
+            bg={t.accentHex}
             color="white"
             _hover={{
-              bgGradient: "linear(to-r, blue.600, purple.700)",
+              opacity: 0.92,
               transform: "translateY(-1px)",
-              boxShadow: "lg",
+              boxShadow: "md",
             }}
             _active={{ transform: "translateY(0)" }}
             transition="all 0.2s"

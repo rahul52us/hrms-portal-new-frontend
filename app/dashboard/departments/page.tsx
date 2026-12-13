@@ -5,17 +5,18 @@ import { PERMISSION_KEYS, hasPermission } from "@/app/config/utils/permissions";
 import { departmentStore } from "@/app/store/departmentStore/departmentStore";
 import stores from "@/app/store/stores";
 import {
+  Badge,
   Box,
   Stack,
-  useColorModeValue,
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
-import { FiBriefcase, FiGrid } from "react-icons/fi";
+import { FiBriefcase } from "react-icons/fi";
 import DepartmentTable from "./DepartmentTable";
-import { PageBanner } from "@/app/component/common/PageBanner/PageBanner";
+import { useWorkspaceV2Tokens, V2PageHeader } from "@/app/component/common/WorkspaceV2Primitives";
 
 const DepartmentsPage = observer(() => {
+  const t = useWorkspaceV2Tokens();
   const { auth, companyStore } = stores;
 
   const role = String(auth.role || auth.user?.role || "").toLowerCase();
@@ -54,17 +55,29 @@ const DepartmentsPage = observer(() => {
       description="This account does not currently have access to departments."
       fallbackHref="/dashboard/profile"
     >
-      <Box minH="100dvh">
-        <Stack>
-          <PageBanner
-            titlePrefix="DEPARTMENT"
-            titleHighlight="MANAGEMENT"
-            subtitle={`STRUCTURE AND MANAGEMENT FOR ${activeCompany?.company_name || "YOUR COMPANY"}`}
+      <Box w="full" minW={0}>
+        <Stack spacing={{ base: 3, md: 3.5 }} maxW="1520px" mx="auto">
+          <V2PageHeader
             icon={FiBriefcase}
-            statLabel={`${totalDepartments} DEPARTMENTS`}
-            statIcon={FiGrid}
-            showBackButton={true}
-            colorScheme="purple"
+            eyebrow="ORGANIZATION STRUCTURE"
+            titlePrefix="Department"
+            titleHighlight="Management"
+            subtitle={`Structure, teams, and department leadership for ${activeCompany?.company_name || "your company"}.`}
+            actions={
+              <Badge
+                px={3}
+                py={1}
+                borderRadius="full"
+                bg={t.subtleSurfaceBg}
+                borderWidth="1px"
+                borderColor={t.borderColor}
+                color={t.accentHex}
+                fontSize="xs"
+                fontWeight="700"
+              >
+                {totalDepartments} Departments
+              </Badge>
+            }
           />
 
           <DepartmentTable

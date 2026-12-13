@@ -5,6 +5,7 @@ import AsyncSelect from "react-select/async";
 import { FiArrowDown, FiArrowUp, FiTrash2 } from "react-icons/fi";
 import { onboardingGet, ownerLabels, Page, Person, Task } from "./onboardingApi";
 import { categoryLabel } from "../assets/assetApi";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import AssetCategorySelect from "../assets/AssetCategorySelect";
 
 export type TaskForm = Omit<Task, "dueDays"> & { key: string; dueWhen: "on" | "before" | "after"; dueAmount: string; assetQuantity: string };
@@ -20,6 +21,7 @@ export const taskPayload = (task: TaskForm): Task => {
 export default function TemplateTaskEditor({ task, index, count, disabled, onChange, onRemove, onMove }: {
   task: TaskForm; index: number; count: number; disabled: boolean; onChange: (value: TaskForm) => void; onRemove: () => void; onMove: (offset: number) => void;
 }) {
+  const t = useWorkspaceV2Tokens();
   const field = <K extends keyof TaskForm>(key: K, value: TaskForm[K]) => onChange({ ...task, [key]: value });
   const prefix = `onboarding-task-${task.key}`;
   const isPolicy = task.kind === "policy_acknowledgement";
@@ -29,11 +31,11 @@ export default function TemplateTaskEditor({ task, index, count, disabled, onCha
     const result = await onboardingGet<Page<Person>>("/people", { search: search || undefined, limit: 20 });
     return result.data.map((person) => ({ value: person._id, label: `${person.name || "Employee"}${person.code ? ` (${person.code})` : ""}` }));
   };
-  return <Box borderWidth="1px" borderRadius="md" p={{ base: 3, md: 4 }} minW={0}><Stack spacing={4}>
-    <Flex justify="space-between" align="center" gap={2}><Text fontWeight="700">Task {index + 1}</Text><HStack spacing={1}>
-      <Tooltip label="Move task up"><IconButton aria-label={`Move task ${index + 1} up`} size="sm" variant="ghost" icon={<FiArrowUp />} isDisabled={disabled || index === 0} onClick={() => onMove(-1)} /></Tooltip>
-      <Tooltip label="Move task down"><IconButton aria-label={`Move task ${index + 1} down`} size="sm" variant="ghost" icon={<FiArrowDown />} isDisabled={disabled || index === count - 1} onClick={() => onMove(1)} /></Tooltip>
-      <Tooltip label="Remove task"><IconButton aria-label={`Remove task ${index + 1}`} size="sm" variant="ghost" colorScheme="red" icon={<FiTrash2 />} isDisabled={disabled} onClick={onRemove} /></Tooltip>
+  return <Box borderWidth="1px" borderColor={t.borderColor} bg={t.subtleSurfaceBg} borderRadius="14px" p={{ base: 3, md: 4 }} minW={0}><Stack spacing={4}>
+    <Flex justify="space-between" align="center" gap={2}><Text fontWeight="700" color={t.headingColor}>Task {index + 1}</Text><HStack spacing={1}>
+      <Tooltip label="Move task up"><IconButton aria-label={`Move task ${index + 1} up`} size="sm" variant="ghost" borderRadius="full" icon={<FiArrowUp />} isDisabled={disabled || index === 0} onClick={() => onMove(-1)} /></Tooltip>
+      <Tooltip label="Move task down"><IconButton aria-label={`Move task ${index + 1} down`} size="sm" variant="ghost" borderRadius="full" icon={<FiArrowDown />} isDisabled={disabled || index === count - 1} onClick={() => onMove(1)} /></Tooltip>
+      <Tooltip label="Remove task"><IconButton aria-label={`Remove task ${index + 1}`} size="sm" variant="ghost" borderRadius="full" colorScheme="red" icon={<FiTrash2 />} isDisabled={disabled} onClick={onRemove} /></Tooltip>
     </HStack></Flex>
     <FormControl isRequired><FormLabel htmlFor={`${prefix}-kind`}>Task type</FormLabel><Select id={`${prefix}-kind`} isDisabled={disabled} value={task.kind || "standard"} onChange={(event) => onChange({ ...task, kind: event.target.value as Task["kind"], assetRequirement: event.target.value === "asset_provisioning" ? { category: "laptop", quantity: 1, receiptRequired: true } : null, assetQuantity: "1", policyVersionId: null, policyNameSnapshot: "", policyVersionNumber: null, owner: event.target.value === "asset_provisioning" ? "hr" : "employee", ownerUser: null, ownerNameSnapshot: "", requiresDocument: false })}><option value="standard">Standard task</option><option value="policy_acknowledgement">Policy acknowledgement</option><option value="asset_provisioning">Asset provisioning</option></Select></FormControl>
     {isAsset && task.assetRequirement && <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}><FormControl isRequired><FormLabel htmlFor={`${prefix}-asset-category`}>Equipment category</FormLabel><AssetCategorySelect inputId={`${prefix}-asset-category`} scope="onboarding" value={{ value: task.assetRequirement.category, label: categoryLabel(task.assetRequirement.category, task.assetRequirement.categoryName) }} disabled={disabled} onChange={(value) => { if (value) field("assetRequirement", { ...task.assetRequirement!, category: value.value, categoryName: value.label }); }} /></FormControl><FormControl isRequired><FormLabel htmlFor={`${prefix}-asset-quantity`}>Number of units</FormLabel><Input id={`${prefix}-asset-quantity`} type="number" min={1} max={20} step={1} value={task.assetQuantity} isDisabled={disabled} onChange={(event) => field("assetQuantity", event.target.value)} /></FormControl><FormControl isRequired><FormLabel htmlFor={`${prefix}-asset-completion`}>Complete after</FormLabel><Select id={`${prefix}-asset-completion`} value={task.assetRequirement.receiptRequired ? "receipt" : "handover"} isDisabled={disabled} onChange={(event) => field("assetRequirement", { ...task.assetRequirement!, receiptRequired: event.target.value === "receipt" })}><option value="receipt">Employee acknowledges receipt</option><option value="handover">Physical handover is recorded</option></Select></FormControl></SimpleGrid>}

@@ -7,6 +7,7 @@ import stores from "@/app/store/stores";
 import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
 import ConfirmationModal from "@/app/component/common/ConfirmationModal/ConfirmationModal";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
+import { useWorkspaceV2Tokens, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
 import { AddIcon, ChevronRightIcon } from "@chakra-ui/icons";
 import {
   Alert,
@@ -29,6 +30,8 @@ import {
   Icon,
   IconButton,
   Input,
+  InputGroup,
+  InputLeftElement,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -39,12 +42,10 @@ import {
   Select,
   SimpleGrid,
   Spinner,
+  Stack,
   Switch,
-  Stat,
-  StatHelpText,
-  StatLabel,
-  StatNumber,
   Table,
+  TableContainer,
   Tbody,
   Td,
   Text,
@@ -64,10 +65,14 @@ import {
   FiAlertCircle,
   FiArchive,
   FiArrowRight,
+  FiBriefcase,
   FiEdit2,
+  FiFileText,
   FiHash,
   FiLayers,
+  FiList,
   FiPlus,
+  FiSearch,
   FiTrash2,
   FiUserCheck,
   FiUsers,
@@ -114,6 +119,8 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
     onClose: onTransferClose,
   } = useDisclosure();
 
+  const t = useWorkspaceV2Tokens();
+  const [viewMode, setViewMode] = useState<"table" | "compact">("table");
   const [selectedDept, setSelectedDept] = useState<any>(null);
   const [archiveId, setArchiveId] = useState<string | null>(null);
   const [archiveImpact, setArchiveImpact] =
@@ -594,323 +601,246 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
 
     return (
       <SimpleGrid
-        columns={{ base: 3, md: 3 }}
-        spacing={{ base: 2, md: 4 }}
-        mb={{ base: 4, md: 6 }}
+        columns={{ base: 1, sm: 3 }}
+        spacing={{ base: 2.5, md: 3.5 }}
+        mb={{ base: 3, md: 3.5 }}
       >
-        <Box
-          bg={cardBg}
-          p={{ base: 3, md: 4 }}
-          rounded={{ base: "xl", md: "2xl" }}
-          borderWidth="1px"
-          borderColor={borderColor}
-          shadow="sm"
-        >
-          <Stat>
-            <StatLabel color={statTextColor} fontSize={{ base: "2xs", md: "sm" }}>
-              Total
-            </StatLabel>
-            <StatNumber
-              fontSize={{ base: "lg", md: "2xl" }}
-              fontWeight="800"
-              color={statNumberColor}
-            >
-              {stats.total}
-            </StatNumber>
-            <StatHelpText
-              display={{ base: "none", md: "block" }}
-              fontSize="xs"
-              color={statTextColor}
-              mb={0}
-            >
-              Across organization
-            </StatHelpText>
-          </Stat>
-        </Box>
-
-        <Box
-          bg={cardBg}
-          p={{ base: 3, md: 4 }}
-          rounded={{ base: "xl", md: "2xl" }}
-          borderWidth="1px"
-          borderColor={borderColor}
-          shadow="sm"
-        >
-          <Stat>
-            <StatLabel color={statTextColor} fontSize={{ base: "2xs", md: "sm" }}>
-              Showing
-            </StatLabel>
-            <StatNumber
-              fontSize={{ base: "lg", md: "2xl" }}
-              fontWeight="800"
-              color={statNumberPurple}
-            >
-              {stats.currentPage}
-            </StatNumber>
-            <StatHelpText
-              display={{ base: "none", md: "block" }}
-              fontSize="xs"
-              color={statTextColor}
-              mb={0}
-            >
-              Current page
-            </StatHelpText>
-          </Stat>
-        </Box>
-
-        <Box
-          bg={cardBg}
-          p={{ base: 3, md: 4 }}
-          rounded={{ base: "xl", md: "2xl" }}
-          borderWidth="1px"
-          borderColor={borderColor}
-          shadow="sm"
-        >
-          <Stat>
-            <StatLabel color={statTextColor} fontSize={{ base: "2xs", md: "sm" }}>
-              Page
-            </StatLabel>
-            <StatNumber
-              fontSize={{ base: "lg", md: "2xl" }}
-              fontWeight="800"
-              color={statNumberOrange}
-            >
-              {page}/{stats.totalPages}
-            </StatNumber>
-            <StatHelpText
-              display={{ base: "none", md: "block" }}
-              fontSize="xs"
-              color={statTextColor}
-              mb={0}
-            >
-              Navigation
-            </StatHelpText>
-          </Stat>
-        </Box>
+        <V2StatCard
+          label="Total Departments"
+          value={stats.total}
+          detail="Across organization"
+          icon={FiBriefcase}
+          accent="blue"
+        />
+        <V2StatCard
+          label="Showing"
+          value={stats.currentPage}
+          detail="Current view count"
+          icon={FiLayers}
+          accent="purple"
+        />
+        <V2StatCard
+          label="Page"
+          value={`${page} / ${stats.totalPages}`}
+          detail="Active directory page"
+          icon={FiFileText}
+          accent="orange"
+        />
       </SimpleGrid>
     );
   };
 
   const DesktopTable = () => (
-    <Box display={{ base: "none", md: "block" }} overflow="hidden" rounded="xl">
-      <Table variant="simple" size="md">
-        <Thead bg={headerBg}>
-          <Tr>
-            <Th color="white" fontSize="sm">
-              Department Name
-            </Th>
-            <Th color="white" fontSize="sm">
-              Code
-            </Th>
-            <Th color="white" fontSize="sm">
-              Teams
-            </Th>
-            <Th color="white" fontSize="sm">
-              Department Head
-            </Th>
-            <Th color="white" fontSize="sm">
-              Employees
-            </Th>
-            {canManageDepartments ? (
-              <Th textAlign="right" color="white" fontSize="sm">
-                Actions
-              </Th>
-            ) : null}
-          </Tr>
-        </Thead>
-
-        <Tbody>
-          {departmentStore.departments.map((dept, index) => (
-            <Tr
-              key={dept._id}
-              bg={index % 2 === 0 ? tableRowEvenBg : tableRowOddBg}
-              _hover={{ bg: rowHoverBg }}
-              transition="background 0.2s"
-            >
-              <Td>
-                <HStack spacing={3}>
-                  <DepartmentAvatar name={dept.departmentName} index={index} />
-
-                  <Text fontWeight="700" fontSize="md" color={textColor}>
-                    {dept.departmentName}
-                  </Text>
-                </HStack>
-              </Td>
-
-              <Td>
-                <Badge
-                  variant="subtle"
-                  colorScheme="purple"
-                  rounded="full"
-                  px={3}
-                  py={1.5}
-                  fontSize="sm"
-                  fontWeight="600"
-                >
-                  <HStack spacing={1}>
-                    <Icon as={FiHash} boxSize={3} />
-                    <Text>{dept.code}</Text>
-                  </HStack>
-                </Badge>
-              </Td>
-
-              <Td>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  colorScheme="purple"
-                  leftIcon={<Icon as={FiLayers} />}
-                  onClick={() => handleManageTeams(dept)}
-                >
-                  {dept.teamCount ?? getDepartmentTeams(dept).length}
-                </Button>
-              </Td>
-
-              <Td>
-                <VStack align="start" spacing={0.5}>
-                  <Text fontWeight="700" color={textColor}>
-                    {getHeadName(dept)}
-                  </Text>
-                  <Text fontSize="xs" color={mutedTextColor}>
-                    {getHeadEmail(dept) || "Assign a head"}
-                  </Text>
-                </VStack>
-              </Td>
-
-              <Td>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  colorScheme="blue"
-                  leftIcon={<Icon as={FiUsers} />}
-                  onClick={() => handleViewEmployees(dept)}
-                >
-                  {dept.employeeCount || 0}
-                </Button>
-                <Text mt={1} fontSize="xs" color={mutedTextColor}>
-                  {dept.activeEmployeeCount || 0} active - {dept.managerCount || 0} managers
-                </Text>
-              </Td>
-
-              {canManageDepartments ? (
-                <Td>
-                  <DepartmentActions dept={dept} />
-                </Td>
-              ) : null}
+    <Box display={{ base: "none", lg: viewMode === "table" ? "block" : "none" }}>
+      <TableContainer overflowX="auto">
+        <Table variant="simple" size="sm">
+          <Thead bg={t.tableHeadBg}>
+            <Tr>
+              <Th>Department Name</Th>
+              <Th>Code</Th>
+              <Th>Teams</Th>
+              <Th>Department Head</Th>
+              <Th>Employees</Th>
+              {canManageDepartments ? <Th textAlign="right">Actions</Th> : null}
             </Tr>
-          ))}
-        </Tbody>
-      </Table>
+          </Thead>
+
+          <Tbody>
+            {departmentStore.departments.map((dept, index) => (
+              <Tr
+                key={dept._id}
+                _hover={{ bg: t.hoverSurfaceBg }}
+                transition="background 0.2s"
+              >
+                <Td>
+                  <HStack spacing={3}>
+                    <DepartmentAvatar name={dept.departmentName} index={index} size="sm" />
+                    <Text fontWeight="700" fontSize="sm" color={t.headingColor}>
+                      {dept.departmentName}
+                    </Text>
+                  </HStack>
+                </Td>
+
+                <Td>
+                  <Badge
+                    variant="subtle"
+                    colorScheme="purple"
+                    rounded="full"
+                    px={2.5}
+                    py={0.5}
+                    fontSize="xs"
+                    fontWeight="700"
+                  >
+                    <HStack spacing={1}>
+                      <Icon as={FiHash} boxSize={3} />
+                      <Text>{dept.code}</Text>
+                    </HStack>
+                  </Badge>
+                </Td>
+
+                <Td>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    borderRadius="full"
+                    colorScheme="purple"
+                    leftIcon={<Icon as={FiLayers} />}
+                    onClick={() => handleManageTeams(dept)}
+                  >
+                    {dept.teamCount ?? getDepartmentTeams(dept).length}
+                  </Button>
+                </Td>
+
+                <Td>
+                  <VStack align="start" spacing={0.5}>
+                    <Text fontWeight="600" fontSize="sm" color={t.headingColor}>
+                      {getHeadName(dept)}
+                    </Text>
+                    <Text fontSize="xs" color={t.mutedColor}>
+                      {getHeadEmail(dept) || "Assign a head"}
+                    </Text>
+                  </VStack>
+                </Td>
+
+                <Td>
+                  <HStack spacing={2} flexWrap="wrap">
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      borderRadius="full"
+                      colorScheme="blue"
+                      leftIcon={<Icon as={FiUsers} />}
+                      onClick={() => handleViewEmployees(dept)}
+                    >
+                      {dept.employeeCount || 0}
+                    </Button>
+                    <Text fontSize="xs" color={t.mutedColor}>
+                      {dept.activeEmployeeCount || 0} active · {dept.managerCount || 0} mgrs
+                    </Text>
+                  </HStack>
+                </Td>
+
+                {canManageDepartments ? (
+                  <Td textAlign="right">
+                    <DepartmentActions dept={dept} />
+                  </Td>
+                ) : null}
+              </Tr>
+            ))}
+          </Tbody>
+        </Table>
+      </TableContainer>
     </Box>
   );
 
   const MobileCards = () => (
-    <VStack display={{ base: "flex", md: "none" }} spacing={3} align="stretch">
+    <Stack display={{ base: "flex", lg: viewMode === "compact" ? "flex" : "none" }} spacing={2.5} p={{ base: 3, md: 4 }}>
       {departmentStore.departments.map((dept, index) => (
         <Box
           key={dept._id}
-          bg={softBg}
+          bg={t.subtleSurfaceBg}
           borderWidth="1px"
-          borderColor={subtleBorderColor}
-          rounded="2xl"
+          borderColor={t.borderColor}
+          borderLeftWidth="4px"
+          borderLeftColor={t.accentHex}
+          borderRadius="14px"
           p={3}
         >
-          <Flex align="flex-start" gap={3}>
-            <DepartmentAvatar name={dept.departmentName} index={index} size="sm" />
+          <Flex align={{ base: "start", sm: "center" }} justify="space-between" direction={{ base: "column", sm: "row" }} gap={3}>
+            <Flex align="flex-start" gap={3} minW={0} flex="1">
+              <DepartmentAvatar name={dept.departmentName} index={index} size="sm" />
 
-            <Box minW={0} flex="1">
-              <Text
-                fontSize="sm"
-                fontWeight="800"
-                color={textColor}
-                lineHeight="1.25"
-                noOfLines={2}
-              >
-                {dept.departmentName}
-              </Text>
-
-              <Badge
-                mt={2}
-                variant="subtle"
-                colorScheme="purple"
-                rounded="full"
-                px={2.5}
-                py={1}
-                fontSize="xs"
-                fontWeight="700"
-              >
-                <HStack spacing={1}>
-                  <Icon as={FiHash} boxSize={3} />
-                  <Text>{dept.code}</Text>
+              <Box minW={0} flex="1">
+                <HStack spacing={2} flexWrap="wrap">
+                  <Text
+                    fontSize="sm"
+                    fontWeight="700"
+                    color={t.headingColor}
+                    lineHeight="1.25"
+                    noOfLines={2}
+                  >
+                    {dept.departmentName}
+                  </Text>
+                  <Badge
+                    variant="subtle"
+                    colorScheme="purple"
+                    rounded="full"
+                    px={2}
+                    py={0.5}
+                    fontSize="xs"
+                    fontWeight="700"
+                  >
+                    <HStack spacing={1}>
+                      <Icon as={FiHash} boxSize={2.5} />
+                      <Text>{dept.code}</Text>
+                    </HStack>
+                  </Badge>
                 </HStack>
-              </Badge>
 
-              <Text mt={2} fontSize="xs" color={mutedTextColor} noOfLines={1}>
-                Head: {getHeadName(dept)}
-              </Text>
-              <HStack mt={2} spacing={2} flexWrap="wrap">
-                <Badge colorScheme="blue" borderRadius="full">
-                  {dept.employeeCount || 0} employees
-                </Badge>
-                <Badge colorScheme="green" borderRadius="full">
-                  {dept.activeEmployeeCount || 0} active
-                </Badge>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  colorScheme="purple"
-                  leftIcon={<Icon as={FiLayers} />}
-                  onClick={() => handleManageTeams(dept)}
-                >
-                  {dept.teamCount ?? getDepartmentTeams(dept).length} teams
-                </Button>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  colorScheme="blue"
-                  leftIcon={<Icon as={FiUsers} />}
-                  onClick={() => handleViewEmployees(dept)}
-                >
-                  View
-                </Button>
-              </HStack>
-            </Box>
+                <Text mt={1} fontSize="xs" color={t.mutedColor} noOfLines={1}>
+                  Head: {getHeadName(dept)} · {dept.activeEmployeeCount || 0}/{dept.employeeCount || 0} active · {dept.managerCount || 0} managers
+                </Text>
+                <HStack mt={2} spacing={2} flexWrap="wrap">
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    borderRadius="full"
+                    colorScheme="purple"
+                    leftIcon={<Icon as={FiLayers} />}
+                    onClick={() => handleManageTeams(dept)}
+                  >
+                    {dept.teamCount ?? getDepartmentTeams(dept).length} teams
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    borderRadius="full"
+                    colorScheme="blue"
+                    leftIcon={<Icon as={FiUsers} />}
+                    onClick={() => handleViewEmployees(dept)}
+                  >
+                    {dept.employeeCount || 0} employees
+                  </Button>
+                </HStack>
+              </Box>
+            </Flex>
 
             <DepartmentActions dept={dept} />
           </Flex>
         </Box>
       ))}
-    </VStack>
+    </Stack>
   );
 
   const Pagination = () => (
     <Flex
       align={{ base: "stretch", sm: "center" }}
       justify="space-between"
-      mt={{ base: 4, md: 6 }}
-      pt={{ base: 4, md: 5 }}
+      px={{ base: 3.5, md: 4 }}
+      py={3}
       borderTopWidth="1px"
-      borderColor={borderColor}
+      borderColor={t.borderColor}
       gap={3}
       direction={{ base: "column", sm: "row" }}
     >
       <Text
-        fontSize={{ base: "xs", md: "sm" }}
-        color={mutedTextColor}
+        fontSize="xs"
+        fontWeight="600"
+        color={t.mutedColor}
         textAlign={{ base: "center", sm: "left" }}
       >
-        Page {page} of {totalPages} • {departmentStore.pagination?.total || 0} total
+        Page {page} of {totalPages} · {departmentStore.pagination?.total || 0} total
       </Text>
 
-      <HStack spacing={2} justify={{ base: "center", sm: "flex-end" }}>
+      <HStack spacing={1.5} justify={{ base: "center", sm: "flex-end" }}>
         <Button
-          size={{ base: "sm", md: "sm" }}
+          size="xs"
+          borderRadius="full"
+          borderColor={t.borderColor}
           onClick={() => setPage((p) => p - 1)}
           isDisabled={page === 1}
-          leftIcon={<ChevronLeftIcon size={16} />}
+          leftIcon={<ChevronLeftIcon size={14} />}
           variant="outline"
-          colorScheme="blue"
-          flex={{ base: 1, sm: "initial" }}
         >
           Prev
         </Button>
@@ -932,11 +862,14 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
             return (
               <Button
                 key={pageNum}
-                size="sm"
+                size="xs"
+                borderRadius="full"
                 variant={page === pageNum ? "solid" : "outline"}
-                colorScheme="blue"
+                bg={page === pageNum ? t.accentHex : undefined}
+                color={page === pageNum ? "white" : undefined}
+                borderColor={t.borderColor}
                 onClick={() => setPage(pageNum)}
-                minW="34px"
+                minW="28px"
               >
                 {pageNum}
               </Button>
@@ -945,13 +878,13 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
         </HStack>
 
         <Button
-          size={{ base: "sm", md: "sm" }}
+          size="xs"
+          borderRadius="full"
+          borderColor={t.borderColor}
           onClick={() => setPage((p) => p + 1)}
           isDisabled={page >= totalPages}
           rightIcon={<ChevronRightIcon />}
           variant="outline"
-          colorScheme="blue"
-          flex={{ base: 1, sm: "initial" }}
         >
           Next
         </Button>
@@ -964,145 +897,152 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
       <StatsCards />
 
       <Box
-        bg={cardBg}
+        bg={t.surfaceBg}
         borderWidth="1px"
-        borderColor={borderColor}
-        rounded={{ base: "2xl", md: "3xl" }}
+        borderColor={t.borderColor}
+        borderRadius="18px"
+        boxShadow={t.cardShadow}
         overflow="hidden"
-        shadow="sm"
-        position="relative"
       >
-        <Box
-          h="1"
-          bgGradient="linear(to-r, blue.400, purple.500, pink.400)"
-          position="absolute"
-          top="0"
-          left="0"
-          right="0"
-        />
-
-        <Box p={{ base: 4, md: 6 }}>
+        <Box p={{ base: 3.5, md: 4 }} borderBottomWidth="1px" borderColor={t.borderColor}>
           <Flex
-            direction={{ base: "column", md: "row" }}
-            align={{ base: "stretch", md: "center" }}
+            direction={{ base: "column", lg: "row" }}
+            align={{ base: "stretch", lg: "center" }}
             justify="space-between"
-            gap={{ base: 3, md: 4 }}
-            mb={{ base: 4, md: 6 }}
+            gap={3}
           >
-            <HStack spacing={3} align="flex-start">
-              <Flex p={2.5} bg={useColorModeValue("purple.50", "purple.900")} color={useColorModeValue("purple.600", "purple.300")} borderRadius="xl" flexShrink={0}>
-                <Icon as={FiHash} boxSize={5} />
-              </Flex>
+            <HStack spacing={3} flexWrap="wrap" flex={1}>
               <Box minW={0}>
-                <Heading size="sm" fontWeight="900" letterSpacing="tight" textTransform="uppercase">
-                  <Box as="span" color={useColorModeValue("gray.900", "white")}>ORGANIZATION </Box>
-                  <Box as="span" bgGradient={useColorModeValue("linear(to-r, purple.500, purple.700)", "linear(to-r, purple.300, purple.500)")} bgClip="text">
-                    STRUCTURE
-                  </Box>
+                <Heading size="sm" fontWeight="800" color={t.headingColor}>
+                  Organization Directory
                 </Heading>
-                <Text fontSize="10px" fontWeight="700" color="gray.500" mt={0.5} letterSpacing="wider" textTransform="uppercase" noOfLines={2}>
+                <Text fontSize="xs" color={t.mutedColor} noOfLines={1}>
                   {companyName
                     ? `${canManageDepartments ? "Manage" : "View"} departments for ${companyName}`
-                    : `Select a company to ${
-                        canManageDepartments ? "view and manage" : "view"
-                      } departments`}
+                    : `Select a company to ${canManageDepartments ? "view and manage" : "view"} departments`}
                 </Text>
               </Box>
+              <InputGroup size="sm" maxW={{ base: "100%", md: "320px" }}>
+                <InputLeftElement pointerEvents="none" color={t.mutedColor}>
+                  <FiSearch />
+                </InputLeftElement>
+                <Input
+                  aria-label="Search departments"
+                  borderRadius="full"
+                  bg={t.subtleSurfaceBg}
+                  borderColor={t.borderColor}
+                  placeholder="Department name or code"
+                  value={search}
+                  onChange={event => setSearch(event.target.value)}
+                />
+              </InputGroup>
             </HStack>
 
-            <Tooltip
-              label={
-                !companyId
-                  ? "Please select a company first"
-                  : !canManageDepartments
-                    ? "Only company Admins and HR Admins can manage departments"
-                    : "Add new department"
-              }
-              hasArrow
-            >
-              <Button
-                leftIcon={<Icon as={FiPlus} />}
-                colorScheme="blue"
-                size={{ base: "sm", md: "md" }}
-                width={{ base: "100%", md: "auto" }}
-                onClick={handleCreate}
-                isDisabled={!companyId || !canManageDepartments}
-                rounded="full"
-                bgGradient="linear(to-r, blue.500, purple.600)"
-                color="white"
-                _hover={{
-                  bgGradient: "linear(to-r, blue.600, purple.700)",
-                }}
-              >
-                Add Department
-              </Button>
-            </Tooltip>
-          </Flex>
+            <HStack spacing={2} flexWrap="wrap" justify={{ base: "stretch", lg: "flex-end" }}>
+              <HStack display={{ base: "none", lg: "flex" }} p={1} bg={t.subtleSurfaceBg} borderRadius="full" borderWidth="1px" borderColor={t.borderColor} spacing={0.5}>
+                <Button size="xs" borderRadius="full" leftIcon={<FiList />} variant="ghost" fontWeight={viewMode === "table" ? "700" : "600"} bg={viewMode === "table" ? t.pillBg : "transparent"} color={viewMode === "table" ? t.pillColor : t.mutedColor} _hover={{ bg: viewMode === "table" ? t.pillBg : t.hoverSurfaceBg }} _active={{ bg: t.pillBg }} onClick={() => setViewMode("table")}>Table</Button>
+                <Button size="xs" borderRadius="full" leftIcon={<FiLayers />} variant="ghost" fontWeight={viewMode === "compact" ? "700" : "600"} bg={viewMode === "compact" ? t.pillBg : "transparent"} color={viewMode === "compact" ? t.pillColor : t.mutedColor} _hover={{ bg: viewMode === "compact" ? t.pillBg : t.hoverSurfaceBg }} _active={{ bg: t.pillBg }} onClick={() => setViewMode("compact")}>Compact</Button>
+              </HStack>
 
-          <FormControl mb={4} maxW="420px"><FormLabel fontSize="sm">Search departments</FormLabel><Input aria-label="Search departments" placeholder="Department name or code" value={search} onChange={event => setSearch(event.target.value)} /></FormControl>
-          {departmentStore.scopeNotice ? <Alert status="info" mb={4}><AlertIcon />{departmentStore.scopeNotice}</Alert> : null}
+              <Tooltip
+                label={
+                  !companyId
+                    ? "Please select a company first"
+                    : !canManageDepartments
+                      ? "Only company Admins and HR Admins can manage departments"
+                      : "Add new department"
+                }
+                hasArrow
+              >
+                <Button
+                  leftIcon={<Icon as={FiPlus} />}
+                  size="sm"
+                  width={{ base: "100%", md: "auto" }}
+                  onClick={handleCreate}
+                  isDisabled={!companyId || !canManageDepartments}
+                  borderRadius="full"
+                  px={5}
+                  bg={t.accentHex}
+                  color="white"
+                  _hover={{ opacity: 0.92 }}
+                >
+                  Add Department
+                </Button>
+              </Tooltip>
+            </HStack>
+          </Flex>
+        </Box>
+
+        <Box>
+          {departmentStore.scopeNotice ? <Box p={{ base: 3, md: 4 }} pb={0}><Alert status="info" borderRadius="12px"><AlertIcon />{departmentStore.scopeNotice}</Alert></Box> : null}
           {departmentStore.isLoading ? (
-            <Flex justify="center" py={{ base: 10, md: 16 }}>
-              <Spinner size={{ base: "md", md: "xl" }} color="blue.500" />
+            <Flex justify="center" py={{ base: 10, md: 14 }}>
+              <Spinner size={{ base: "md", md: "lg" }} color={t.accentHex} />
             </Flex>
           ) : departmentStore.error ? (
-            <Box
-              p={{ base: 3, md: 4 }}
-              bg={errorBg}
-              rounded="xl"
-              borderWidth="1px"
-              borderColor={errorBorder}
-            >
-              <Text
-                color={errorText}
-                textAlign="center"
-                fontSize={{ base: "sm", md: "md" }}
+            <Box p={{ base: 3, md: 4 }}>
+              <Box
+                p={{ base: 3, md: 4 }}
+                bg={errorBg}
+                borderRadius="14px"
+                borderWidth="1px"
+                borderColor={errorBorder}
               >
-                {departmentStore.error}
-              </Text>
+                <Text
+                  color={errorText}
+                  textAlign="center"
+                  fontSize={{ base: "sm", md: "md" }}
+                >
+                  {departmentStore.error}
+                </Text>
+              </Box>
             </Box>
           ) : departmentStore.departments.length === 0 ? (
-            <Box
-              p={{ base: 6, md: 12 }}
-              textAlign="center"
-              bg={emptyStateBg}
-              rounded="2xl"
-              borderWidth="1px"
-              borderColor={emptyStateBorder}
-              borderStyle="dashed"
-            >
-              <Icon as={FiHash} boxSize={{ base: 8, md: 12 }} color={statTextColor} mb={3} />
-
-              <Text
-                fontSize={{ base: "md", md: "lg" }}
-                fontWeight="800"
-                color={emptyStateText}
+            <Box p={{ base: 4, md: 6 }}>
+              <Box
+                p={{ base: 6, md: 10 }}
+                textAlign="center"
+                bg={t.subtleSurfaceBg}
+                borderRadius="16px"
+                borderWidth="1px"
+                borderColor={t.borderColor}
+                borderStyle="dashed"
               >
-                No departments found
-              </Text>
+                <Icon as={FiHash} boxSize={{ base: 8, md: 10 }} color={t.mutedColor} mb={3} />
 
-              <Text
-                fontSize={{ base: "xs", md: "sm" }}
-                color={emptyStateSubtext}
-                mt={2}
-              >
-                {departmentStore.scopeNotice || (searchTerm ? "No departments match this search." : companyName
-                  ? `No departments have been created for ${companyName} yet.`
-                  : "Please select a company to view its departments.")}
-              </Text>
-
-              {companyId && canManageDepartments ? (
-                <Button
-                  leftIcon={<AddIcon />}
-                  colorScheme="blue"
-                  size="sm"
-                  mt={4}
-                  rounded="full"
-                  onClick={handleCreate}
+                <Text
+                  fontSize={{ base: "md", md: "lg" }}
+                  fontWeight="800"
+                  color={t.headingColor}
                 >
-                  Create department
-                </Button>
-              ) : null}
+                  No departments found
+                </Text>
+
+                <Text
+                  fontSize={{ base: "xs", md: "sm" }}
+                  color={t.mutedColor}
+                  mt={1.5}
+                >
+                  {departmentStore.scopeNotice || (searchTerm ? "No departments match this search." : companyName
+                    ? `No departments have been created for ${companyName} yet.`
+                    : "Please select a company to view its departments.")}
+                </Text>
+
+                {companyId && canManageDepartments ? (
+                  <Button
+                    leftIcon={<AddIcon />}
+                    size="sm"
+                    mt={4}
+                    borderRadius="full"
+                    px={5}
+                    bg={t.accentHex}
+                    color="white"
+                    onClick={handleCreate}
+                  >
+                    Create department
+                  </Button>
+                ) : null}
+              </Box>
             </Box>
           ) : (
             <>
@@ -1181,6 +1121,7 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
           <ModalFooter gap={3}>
             <Button
               variant="ghost"
+              borderRadius="full"
               onClick={() => {
                 setHeadDept(null);
                 setDepartmentHeadId("");
@@ -1190,7 +1131,11 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
               Cancel
             </Button>
             <Button
-              colorScheme="blue"
+              borderRadius="full"
+              px={5}
+              bg={t.accentHex}
+              color="white"
+              _hover={{ opacity: 0.92 }}
               onClick={confirmAssignHead}
               isLoading={departmentStore.isSubmitting}
               leftIcon={<Icon as={FiUserCheck} />}
@@ -1395,15 +1340,15 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
                 <Text fontWeight="700">No employees found in this department.</Text>
               </Box>
             ) : (
-              <Box overflowX="auto">
+              <Box borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" overflowX="auto">
                 <Table size="sm">
-                  <Thead bg={headerBg}>
+                  <Thead bg={t.tableHeadBg}>
                     <Tr>
-                      <Th color="white">Employee</Th>
-                      <Th color="white">Role</Th>
-                      <Th color="white">Team</Th>
-                      <Th color="white">Office Location</Th>
-                      <Th color="white">Status</Th>
+                      <Th>Employee</Th>
+                      <Th>Role</Th>
+                      <Th>Team</Th>
+                      <Th>Office Location</Th>
+                      <Th>Status</Th>
                     </Tr>
                   </Thead>
                   <Tbody>

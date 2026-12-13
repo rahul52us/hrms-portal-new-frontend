@@ -2,6 +2,7 @@
 
 import { locationStore, OfficeLocationItem } from "@/app/store/locationStore/locationStore";
 import stores from "@/app/store/stores";
+import { useWorkspaceV2Tokens, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
 import { AddIcon } from "@chakra-ui/icons";
 import {
   Badge,
@@ -22,8 +23,11 @@ import {
   ModalFooter,
   ModalHeader,
   ModalOverlay,
+  SimpleGrid,
   Spinner,
+  Stack,
   Table,
+  TableContainer,
   Tbody,
   Td,
   Text,
@@ -37,7 +41,7 @@ import {
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
-import { FiEdit2, FiMapPin, FiPlus, FiSearch, FiTrash2, FiAlertCircle } from "react-icons/fi";
+import { FiAlertCircle, FiCheckCircle, FiEdit2, FiFileText, FiLayers, FiList, FiMapPin, FiPlus, FiSearch, FiTrash2 } from "react-icons/fi";
 import LocationModal from "./LocationModal";
 
 type LocationTableProps = {
@@ -56,6 +60,8 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
     onClose: onDeleteClose,
   } = useDisclosure();
 
+  const t = useWorkspaceV2Tokens();
+  const [viewMode, setViewMode] = useState<"table" | "compact">("table");
   const [selectedLocation, setSelectedLocation] = useState<OfficeLocationItem | null>(null);
   const [deleteLocation, setDeleteLocation] = useState<OfficeLocationItem | null>(null);
   const [page, setPage] = useState(1);
@@ -125,192 +131,266 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
     await locationStore.fetchLocations(companyId, page, limit, search);
   };
 
+  const activeCount = locationStore.locations.filter((loc) => loc.is_active !== false).length;
+
   return (
-    <Box
-      bg={cardBg}
-      borderWidth="1px"
-      borderColor={borderColor}
-      borderRadius="2xl"
-      overflow="hidden"
-      shadow="sm"
-    >
-      <Box h="1" bgGradient="linear(to-r, blue.400, purple.500, pink.400)" />
-      <Box p={{ base: 4, md: 6 }}>
-        <Flex
-          align={{ base: "stretch", md: "center" }}
-          justify="space-between"
-          gap={4}
-          direction={{ base: "column", md: "row" }}
-          mb={5}
-        >
-          <HStack spacing={3} align="flex-start">
-            <Flex p={2.5} bg={useColorModeValue("blue.50", "blue.900")} color={useColorModeValue("blue.600", "blue.300")} borderRadius="xl" flexShrink={0}>
-              <Icon as={FiMapPin} boxSize={5} />
-            </Flex>
-            <Box minW={0}>
-              <Heading size="sm" fontWeight="900" letterSpacing="tight" textTransform="uppercase">
-                <Box as="span" color={useColorModeValue("gray.900", "white")}>OFFICE </Box>
-                <Box as="span" bgGradient={useColorModeValue("linear(to-r, blue.500, blue.700)", "linear(to-r, blue.300, blue.500)")} bgClip="text">
-                  DIRECTORY
-                </Box>
-              </Heading>
-              <Text fontSize="10px" fontWeight="700" color="gray.500" mt={0.5} letterSpacing="wider" textTransform="uppercase" noOfLines={2}>
-                {companyName
-                  ? `${canManageLocations ? "Manage" : "View"} locations for ${companyName}`
-                  : "Select a company to view its locations"}
-              </Text>
-            </Box>
-          </HStack>
-          <Flex gap={3} align={{ base: "stretch", md: "center" }} direction={{ base: "column", sm: "row" }}>
-            <InputGroup maxW={{ base: "100%", md: "260px" }}>
-              <InputLeftElement pointerEvents="none">
-                <Icon as={FiSearch} color={muted} />
-              </InputLeftElement>
-              <Input
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                }}
-                placeholder="Search location"
-                borderRadius="full"
-              />
-            </InputGroup>
-            <Tooltip
-              label={
-                !companyId
-                  ? "Please select a company first"
-                  : !canManageLocations
-                    ? "Only Admins and Super Admins can manage locations"
-                    : "Add new location"
-              }
-              hasArrow
-            >
-              <Button
-                leftIcon={<Icon as={FiPlus} />}
-                colorScheme="blue"
-                onClick={openCreate}
-                isDisabled={!companyId || !canManageLocations}
-                borderRadius="full"
-                bgGradient="linear(to-r, blue.500, purple.600)"
-                color="white"
+    <Box>
+      {companyId && locationStore.locations.length > 0 && (
+        <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={{ base: 2.5, md: 3.5 }} mb={{ base: 3, md: 3.5 }}>
+          <V2StatCard label="Total Locations" value={locationStore.pagination?.total || locationStore.locations.length} detail="Registered work sites" icon={FiMapPin} accent="blue" />
+          <V2StatCard label="Active in View" value={activeCount} detail={`Out of ${locationStore.locations.length} shown`} icon={FiCheckCircle} accent="green" />
+          <V2StatCard label="Page" value={`${page} / ${totalPages}`} detail="Directory navigation" icon={FiFileText} accent="purple" />
+        </SimpleGrid>
+      )}
+
+      <Box
+        bg={t.surfaceBg}
+        borderWidth="1px"
+        borderColor={t.borderColor}
+        borderRadius="18px"
+        boxShadow={t.cardShadow}
+        overflow="hidden"
+      >
+        <Box p={{ base: 3.5, md: 4 }} borderBottomWidth="1px" borderColor={t.borderColor}>
+          <Flex
+            align={{ base: "stretch", lg: "center" }}
+            justify="space-between"
+            gap={3}
+            direction={{ base: "column", lg: "row" }}
+          >
+            <HStack spacing={3} flexWrap="wrap" flex={1}>
+              <Box minW={0}>
+                <Heading size="sm" fontWeight="800" color={t.headingColor}>
+                  Office Directory
+                </Heading>
+                <Text fontSize="xs" color={t.mutedColor} noOfLines={1}>
+                  {companyName
+                    ? `${canManageLocations ? "Manage" : "View"} locations for ${companyName}`
+                    : "Select a company to view its locations"}
+                </Text>
+              </Box>
+              <InputGroup size="sm" maxW={{ base: "100%", md: "300px" }}>
+                <InputLeftElement pointerEvents="none" color={t.mutedColor}>
+                  <FiSearch />
+                </InputLeftElement>
+                <Input
+                  value={search}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Search location"
+                  borderRadius="full"
+                  bg={t.subtleSurfaceBg}
+                  borderColor={t.borderColor}
+                />
+              </InputGroup>
+            </HStack>
+
+            <HStack spacing={2} flexWrap="wrap" justify={{ base: "stretch", lg: "flex-end" }}>
+              <HStack display={{ base: "none", lg: "flex" }} p={1} bg={t.subtleSurfaceBg} borderRadius="full" borderWidth="1px" borderColor={t.borderColor} spacing={0.5}>
+                <Button size="xs" borderRadius="full" leftIcon={<FiList />} variant="ghost" fontWeight={viewMode === "table" ? "700" : "600"} bg={viewMode === "table" ? t.pillBg : "transparent"} color={viewMode === "table" ? t.pillColor : t.mutedColor} _hover={{ bg: viewMode === "table" ? t.pillBg : t.hoverSurfaceBg }} _active={{ bg: t.pillBg }} onClick={() => setViewMode("table")}>Table</Button>
+                <Button size="xs" borderRadius="full" leftIcon={<FiLayers />} variant="ghost" fontWeight={viewMode === "compact" ? "700" : "600"} bg={viewMode === "compact" ? t.pillBg : "transparent"} color={viewMode === "compact" ? t.pillColor : t.mutedColor} _hover={{ bg: viewMode === "compact" ? t.pillBg : t.hoverSurfaceBg }} _active={{ bg: t.pillBg }} onClick={() => setViewMode("compact")}>Compact</Button>
+              </HStack>
+              <Tooltip
+                label={
+                  !companyId
+                    ? "Please select a company first"
+                    : !canManageLocations
+                      ? "Only Admins and Super Admins can manage locations"
+                      : "Add new location"
+                }
+                hasArrow
               >
-                Add Location
-              </Button>
-            </Tooltip>
+                <Button
+                  size="sm"
+                  leftIcon={<Icon as={FiPlus} />}
+                  onClick={openCreate}
+                  isDisabled={!companyId || !canManageLocations}
+                  borderRadius="full"
+                  px={5}
+                  bg={t.accentHex}
+                  color="white"
+                  _hover={{ opacity: 0.92 }}
+                  width={{ base: "100%", sm: "auto" }}
+                >
+                  Add Location
+                </Button>
+              </Tooltip>
+            </HStack>
           </Flex>
-        </Flex>
+        </Box>
 
         {locationStore.isLoading ? (
           <Flex justify="center" py={12}>
-            <Spinner size="xl" color="blue.500" />
+            <Spinner size="lg" color={t.accentHex} />
           </Flex>
         ) : locationStore.error ? (
-          <Box p={4} bg={errorBg} borderRadius="xl">
-            <Text color={errorText} textAlign="center">
-              {locationStore.error}
-            </Text>
+          <Box p={{ base: 3.5, md: 4 }}>
+            <Box p={4} bg={errorBg} borderRadius="14px">
+              <Text color={errorText} textAlign="center" fontSize="sm">
+                {locationStore.error}
+              </Text>
+            </Box>
           </Box>
         ) : locationStore.locations.length === 0 ? (
-          <Box p={{ base: 6, md: 10 }} textAlign="center" bg={emptyBg} borderRadius="2xl" borderWidth="1px" borderStyle="dashed">
-            <Icon as={FiMapPin} boxSize={10} color={muted} mb={3} />
-            <Text fontWeight="800">No locations found</Text>
-            <Text mt={1} color={muted} fontSize="sm">
-              {companyName ? `No locations have been created for ${companyName} yet.` : "Select a company to get started."}
-            </Text>
-            {companyId && canManageLocations ? (
-              <Button leftIcon={<AddIcon />} colorScheme="blue" size="sm" mt={4} onClick={openCreate}>
-                Create location
-              </Button>
-            ) : null}
+          <Box p={{ base: 4, md: 6 }}>
+            <Box p={{ base: 6, md: 10 }} textAlign="center" bg={t.subtleSurfaceBg} borderRadius="16px" borderWidth="1px" borderColor={t.borderColor} borderStyle="dashed">
+              <Icon as={FiMapPin} boxSize={10} color={t.mutedColor} mb={3} />
+              <Text fontWeight="800" color={t.headingColor}>No locations found</Text>
+              <Text mt={1} color={t.mutedColor} fontSize="sm">
+                {companyName ? `No locations have been created for ${companyName} yet.` : "Select a company to get started."}
+              </Text>
+              {companyId && canManageLocations ? (
+                <Button leftIcon={<AddIcon />} borderRadius="full" px={5} bg={t.accentHex} color="white" size="sm" mt={4} onClick={openCreate}>
+                  Create location
+                </Button>
+              ) : null}
+            </Box>
           </Box>
         ) : (
           <>
-            <Box overflowX="auto">
-              <Table variant="simple">
-                <Thead bg={headerBg}>
-                  <Tr>
-                    <Th color="white">Location</Th>
-                    <Th color="white">Address</Th>
-                    <Th color="white">City / State</Th>
-                    <Th color="white">Status</Th>
-                    {canManageLocations ? <Th color="white" textAlign="right">Actions</Th> : null}
-                  </Tr>
-                </Thead>
-                <Tbody>
-                  {locationStore.locations.map((location) => (
-                    <Tr key={location._id} _hover={{ bg: rowHoverBg }}>
-                      <Td>
-                        <VStack align="start" spacing={1}>
-                          <Text fontWeight="800">{location.name}</Text>
-                          <Badge colorScheme="purple" borderRadius="full">
-                            {location.code}
-                          </Badge>
-                        </VStack>
-                      </Td>
-                      <Td maxW="320px">
-                        <Text noOfLines={2}>{location.address || "--"}</Text>
-                        <Text fontSize="xs" color={muted}>
-                          {location.pinCode || ""}
-                        </Text>
-                      </Td>
-                      <Td>
-                        <Text fontWeight="600">{location.city || "--"}</Text>
-                        <Text fontSize="sm" color={muted}>
-                          {[location.state, location.country].filter(Boolean).join(", ") || "--"}
-                        </Text>
-                        <Text fontSize="xs" color={muted}>
-                          {location.latitude !== null && location.latitude !== undefined && location.longitude !== null && location.longitude !== undefined
-                            ? `${location.latitude}, ${location.longitude}`
-                            : "Attendance coordinates not set"}
-                        </Text>
-                      </Td>
-                      <Td>
-                        <Badge colorScheme={location.is_active === false ? "red" : "green"} borderRadius="full">
+            {viewMode === "table" && (
+              <Box display={{ base: "none", lg: "block" }}>
+                <TableContainer overflowX="auto">
+                  <Table variant="simple" size="sm">
+                    <Thead bg={t.tableHeadBg}>
+                      <Tr>
+                        <Th>Location</Th>
+                        <Th>Address</Th>
+                        <Th>City / State</Th>
+                        <Th>Status</Th>
+                        {canManageLocations ? <Th textAlign="right">Actions</Th> : null}
+                      </Tr>
+                    </Thead>
+                    <Tbody>
+                      {locationStore.locations.map((location) => (
+                        <Tr key={location._id} _hover={{ bg: t.hoverSurfaceBg }}>
+                          <Td>
+                            <VStack align="start" spacing={1}>
+                              <Text fontWeight="700" fontSize="sm" color={t.headingColor}>{location.name}</Text>
+                              <Badge colorScheme="purple" borderRadius="full" px={2} fontSize="xs">
+                                {location.code}
+                              </Badge>
+                            </VStack>
+                          </Td>
+                          <Td maxW="320px" whiteSpace="normal">
+                            <Text fontSize="sm" noOfLines={2}>{location.address || "--"}</Text>
+                            <Text fontSize="xs" color={t.mutedColor}>
+                              {location.pinCode || ""}
+                            </Text>
+                          </Td>
+                          <Td whiteSpace="normal">
+                            <Text fontWeight="600" fontSize="sm">{location.city || "--"}</Text>
+                            <Text fontSize="xs" color={t.mutedColor}>
+                              {[location.state, location.country].filter(Boolean).join(", ") || "--"}
+                            </Text>
+                            <Text fontSize="xs" color={t.mutedColor}>
+                              {location.latitude !== null && location.latitude !== undefined && location.longitude !== null && location.longitude !== undefined
+                                ? `${location.latitude}, ${location.longitude}`
+                                : "Attendance coordinates not set"}
+                            </Text>
+                          </Td>
+                          <Td>
+                            <Badge colorScheme={location.is_active === false ? "red" : "green"} borderRadius="full" px={2.5}>
+                              {location.is_active === false ? "Inactive" : "Active"}
+                            </Badge>
+                          </Td>
+                          {canManageLocations ? (
+                            <Td textAlign="right">
+                              <HStack justify="flex-end" spacing={1}>
+                                <Tooltip label="Edit location" hasArrow>
+                                  <IconButton
+                                    aria-label="Edit location"
+                                    icon={<Icon as={FiEdit2} />}
+                                    size="sm"
+                                    variant="ghost"
+                                    borderRadius="full"
+                                    colorScheme="blue"
+                                    onClick={() => openEdit(location)}
+                                  />
+                                </Tooltip>
+                                <Tooltip label="Delete location" hasArrow>
+                                  <IconButton
+                                    aria-label="Delete location"
+                                    icon={<Icon as={FiTrash2} />}
+                                    size="sm"
+                                    variant="ghost"
+                                    borderRadius="full"
+                                    colorScheme="red"
+                                    onClick={() => openDelete(location)}
+                                  />
+                                </Tooltip>
+                              </HStack>
+                            </Td>
+                          ) : null}
+                        </Tr>
+                      ))}
+                    </Tbody>
+                  </Table>
+                </TableContainer>
+              </Box>
+            )}
+
+            <Box display={{ base: "block", lg: viewMode === "compact" ? "block" : "none" }} p={{ base: 3, md: 3.5 }}>
+              <Stack spacing={2.5}>
+                {locationStore.locations.map((location) => (
+                  <Flex
+                    key={location._id}
+                    p={3}
+                    borderRadius="14px"
+                    borderWidth="1px"
+                    borderColor={t.borderColor}
+                    borderLeftWidth="4px"
+                    borderLeftColor={location.is_active === false ? "red.400" : "green.400"}
+                    bg={t.subtleSurfaceBg}
+                    justify="space-between"
+                    align={{ base: "start", sm: "center" }}
+                    direction={{ base: "column", sm: "row" }}
+                    gap={2.5}
+                  >
+                    <Box minW={0}>
+                      <HStack spacing={2} flexWrap="wrap">
+                        <Text fontWeight="700" fontSize="sm" color={t.headingColor}>{location.name}</Text>
+                        <Badge colorScheme="purple" borderRadius="full" px={2} fontSize="xs">{location.code}</Badge>
+                        <Badge colorScheme={location.is_active === false ? "red" : "green"} borderRadius="full" px={2}>
                           {location.is_active === false ? "Inactive" : "Active"}
                         </Badge>
-                      </Td>
-                      {canManageLocations ? (
-                        <Td>
-                          <HStack justify="flex-end">
-                            <Tooltip label="Edit location" hasArrow>
-                              <IconButton
-                                aria-label="Edit location"
-                                icon={<Icon as={FiEdit2} />}
-                                size="sm"
-                                variant="ghost"
-                                colorScheme="blue"
-                                onClick={() => openEdit(location)}
-                              />
-                            </Tooltip>
-                            <Tooltip label="Delete location" hasArrow>
-                              <IconButton
-                                aria-label="Delete location"
-                                icon={<Icon as={FiTrash2} />}
-                                size="sm"
-                                variant="ghost"
-                                colorScheme="red"
-                                onClick={() => openDelete(location)}
-                              />
-                            </Tooltip>
-                          </HStack>
-                        </Td>
-                      ) : null}
-                    </Tr>
-                  ))}
-                </Tbody>
-              </Table>
+                      </HStack>
+                      <Text fontSize="xs" color={t.mutedColor} mt={0.5}>
+                        {location.address || "No street address"}{location.pinCode ? ` · ${location.pinCode}` : ""}
+                      </Text>
+                      <Text fontSize="xs" color={t.mutedColor} mt={0.5}>
+                        {[location.city, location.state, location.country].filter(Boolean).join(", ") || "--"} ·{" "}
+                        {location.latitude !== null && location.latitude !== undefined && location.longitude !== null && location.longitude !== undefined
+                          ? `${location.latitude}, ${location.longitude}`
+                          : "Coordinates not set"}
+                      </Text>
+                    </Box>
+                    {canManageLocations ? (
+                      <HStack spacing={1} flexShrink={0}>
+                        <Tooltip label="Edit location" hasArrow>
+                          <IconButton aria-label="Edit location" icon={<Icon as={FiEdit2} />} size="sm" variant="ghost" borderRadius="full" colorScheme="blue" onClick={() => openEdit(location)} />
+                        </Tooltip>
+                        <Tooltip label="Delete location" hasArrow>
+                          <IconButton aria-label="Delete location" icon={<Icon as={FiTrash2} />} size="sm" variant="ghost" borderRadius="full" colorScheme="red" onClick={() => openDelete(location)} />
+                        </Tooltip>
+                      </HStack>
+                    ) : null}
+                  </Flex>
+                ))}
+              </Stack>
             </Box>
 
-            <Flex justify="space-between" align="center" mt={5} gap={3}>
-              <Text fontSize="sm" color={muted}>
-                Page {page} of {totalPages} - {locationStore.pagination?.total || 0} total
+            <Flex justify="space-between" align="center" px={{ base: 3.5, md: 4 }} py={3} borderTopWidth="1px" borderColor={t.borderColor} gap={3}>
+              <Text fontSize="xs" fontWeight="600" color={t.mutedColor}>
+                Page {page} of {totalPages} · {locationStore.pagination?.total || 0} total
               </Text>
-              <HStack>
-                <Button size="sm" variant="outline" onClick={() => setPage((value) => Math.max(1, value - 1))} isDisabled={page <= 1}>
+              <HStack spacing={2}>
+                <Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} onClick={() => setPage((value) => Math.max(1, value - 1))} isDisabled={page <= 1}>
                   Prev
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setPage((value) => Math.min(totalPages, value + 1))} isDisabled={page >= totalPages}>
+                <Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} onClick={() => setPage((value) => Math.min(totalPages, value + 1))} isDisabled={page >= totalPages}>
                   Next
                 </Button>
               </HStack>
@@ -363,10 +443,10 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
             </VStack>
           </ModalBody>
           <ModalFooter gap={3}>
-            <Button variant="ghost" onClick={onDeleteClose} isDisabled={locationStore.isSubmitting}>
+            <Button variant="ghost" borderRadius="full" onClick={onDeleteClose} isDisabled={locationStore.isSubmitting}>
               Cancel
             </Button>
-            <Button colorScheme="red" onClick={confirmDelete} isLoading={locationStore.isSubmitting} leftIcon={<Icon as={FiTrash2} />}>
+            <Button colorScheme="red" borderRadius="full" px={5} onClick={confirmDelete} isLoading={locationStore.isSubmitting} leftIcon={<Icon as={FiTrash2} />}>
               Delete
             </Button>
           </ModalFooter>
