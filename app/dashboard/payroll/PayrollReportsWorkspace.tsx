@@ -11,6 +11,7 @@ import {
   Flex,
   FormControl,
   FormLabel,
+  HStack,
   Input,
   Select,
   SimpleGrid,
@@ -31,7 +32,8 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FiDownload, FiRefreshCw } from "react-icons/fi";
+import { FiBriefcase, FiDollarSign, FiDownload, FiMinusCircle, FiRefreshCw, FiUsers } from "react-icons/fi";
+import { useWorkspaceV2Tokens, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
 
 type Props = { companyId: string };
 type ReportType = "register" | "variance" | "cost" | "deductions" | "departments";
@@ -70,9 +72,10 @@ export default function PayrollReportsWorkspace({ companyId }: Props) {
   const [report, setReport] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const surface = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
+  const t = useWorkspaceV2Tokens();
+  const surface = t.surfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
 
   useEffect(() => {
     if (!companyId) return;
@@ -173,29 +176,55 @@ export default function PayrollReportsWorkspace({ companyId }: Props) {
     </>;
   };
 
-  return <Stack spacing={5}>
-    <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={5}>
-      <Flex gap={4} align={{ base: "stretch", lg: "end" }} direction={{ base: "column", lg: "row" }}>
-        <FormControl maxW={{ lg: "260px" }}><FormLabel>Finalized payroll</FormLabel><Select value={runId} onChange={(event) => { setRunId(event.target.value); setPage(1); }}>{runs.map((run) => <option key={run._id} value={run._id}>{run.periodKey} | version {run.finalizationVersion}</option>)}</Select></FormControl>
-        <FormControl maxW={{ lg: "260px" }}><FormLabel>Report</FormLabel><Select value={type} onChange={(event) => { setType(event.target.value as ReportType); setPage(1); }}>{REPORTS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</Select></FormControl>
-        {["register", "variance"].includes(type) ? <FormControl maxW={{ lg: "280px" }}><FormLabel>Employee search</FormLabel><Input value={search} placeholder="Name, code, department..." onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></FormControl> : null}
-        <Button leftIcon={<FiRefreshCw />} variant="outline" isLoading={loading} onClick={() => void load()}>Refresh</Button>
-        <Button leftIcon={<FiDownload />} colorScheme="blue" isLoading={exporting} isDisabled={!runId || !report} onClick={() => void download()}>Export CSV</Button>
+  return <Stack spacing={{ base: 3, md: 3.5 }}>
+    <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 4, md: 5 }} boxShadow={t.cardShadow}>
+      <Flex gap={3} align={{ base: "stretch", lg: "end" }} direction={{ base: "column", lg: "row" }} flexWrap="wrap">
+        <FormControl maxW={{ lg: "260px" }}><FormLabel fontSize="xs" fontWeight="700" color={muted} mb={1}>Finalized payroll</FormLabel><Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={runId} onChange={(event) => { setRunId(event.target.value); setPage(1); }}>{runs.map((run) => <option key={run._id} value={run._id}>{run.periodKey} | version {run.finalizationVersion}</option>)}</Select></FormControl>
+        <FormControl maxW={{ lg: "260px" }}><FormLabel fontSize="xs" fontWeight="700" color={muted} mb={1}>Report</FormLabel><Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={type} onChange={(event) => { setType(event.target.value as ReportType); setPage(1); }}>{REPORTS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</Select></FormControl>
+        {["register", "variance"].includes(type) ? <FormControl maxW={{ lg: "280px" }}><FormLabel fontSize="xs" fontWeight="700" color={muted} mb={1}>Employee search</FormLabel><Input size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={search} placeholder="Name, code, department..." onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></FormControl> : null}
+        <Button size="sm" h="34px" borderRadius="full" borderColor={border} leftIcon={<FiRefreshCw />} variant="outline" isLoading={loading} onClick={() => void load()}>Refresh</Button>
+        <Button size="sm" h="34px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiDownload />} isLoading={exporting} isDisabled={!runId || !report} onClick={() => void download()}>Export CSV</Button>
       </Flex>
-      <Text mt={3} fontSize="sm" color={muted}>{selectedDefinition.description} Reports always use the selected immutable finalization version.</Text>
+      <Text mt={3} fontSize="xs" color={muted}>{selectedDefinition.description} Reports always use the selected immutable finalization version.</Text>
     </Box>
 
-    {!runs.length ? <Alert status="info"><AlertIcon /><AlertDescription>Finalize a payroll run before using payroll reports.</AlertDescription></Alert> : null}
-    {loading && !report ? <Skeleton h="320px" borderRadius="md" /> : null}
+    {!runs.length ? <Alert status="info" borderRadius="14px"><AlertIcon /><AlertDescription>Finalize a payroll run before using payroll reports.</AlertDescription></Alert> : null}
+    {loading && !report ? <Skeleton h="320px" borderRadius="18px" /> : null}
     {report ? <>
-      <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={4}>{summaryCards.map((item) => <Stat key={item.label} bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={4}><StatLabel>{item.label}</StatLabel><StatNumber fontSize="xl">{item.value}</StatNumber></Stat>)}</SimpleGrid>
-      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" overflow="hidden">
-        <Flex p={4} justify="space-between" align="center"><Box><Text fontWeight="800">{selectedDefinition.label}</Text><Text fontSize="sm" color={muted}>{pagination.total} row(s) | {report.source.periodKey} | finalization v{report.source.finalizationVersion}</Text></Box></Flex>
-        <TableContainer><Table size="sm"><Thead><Tr>{reportColumns(type).map((column, index) => <Th key={column} isNumeric={index >= (type === "register" ? 2 : type === "variance" ? 2 : type === "deductions" ? 2 : 1)}>{column}</Th>)}</Tr></Thead><Tbody>
-          {rows.map((row: any, index: number) => <Tr key={row.employeeId || row.key || `${row.code}-${index}`}>{rowCells(row)}</Tr>)}
-          {!rows.length ? <Tr><Td colSpan={reportColumns(type).length}><Text py={6} textAlign="center" color={muted}>No report rows match this scope.</Text></Td></Tr> : null}
-        </Tbody></Table></TableContainer>
-        <Flex p={3} borderTopWidth="1px" borderColor={border} justify="flex-end" align="center" gap={3}><Button size="sm" variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</Button><Text fontSize="sm">{pagination.page} / {pagination.totalPages}</Text><Button size="sm" variant="outline" isDisabled={page >= pagination.totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button></Flex>
+      <SimpleGrid columns={{ base: 2, xl: 4 }} spacing={{ base: 2.5, md: 3.5 }}>
+        <V2StatCard label={summaryCards[0].label} value={summaryCards[0].value} detail="Headcount in report" icon={FiUsers} accent="blue" />
+        <V2StatCard label={summaryCards[1].label} value={summaryCards[1].value} detail="Earned total" icon={FiDollarSign} accent="green" />
+        <V2StatCard label={summaryCards[2].label} value={summaryCards[2].value} detail="Taxes & deductions" icon={FiMinusCircle} accent="orange" />
+        <V2StatCard label={summaryCards[3].label} value={summaryCards[3].value} detail="CTC burden" icon={FiBriefcase} accent="purple" />
+      </SimpleGrid>
+      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden">
+        <Flex p={{ base: 3.5, md: 4 }} borderBottomWidth="1px" borderColor={border} justify="space-between" align="center"><Box><Text fontWeight="800" color={t.headingColor}>{selectedDefinition.label}</Text><Text fontSize="xs" color={muted}>{pagination.total} row(s) | {report.source.periodKey} | finalization v{report.source.finalizationVersion}</Text></Box></Flex>
+        <Box display={{ base: "none", lg: "block" }}>
+          <TableContainer overflowX="auto"><Table size="sm"><Thead bg={t.tableHeadBg}><Tr>{reportColumns(type).map((column, index) => <Th key={column} isNumeric={index >= (type === "register" ? 2 : type === "variance" ? 2 : type === "deductions" ? 2 : 1)}>{column}</Th>)}</Tr></Thead><Tbody>
+            {rows.map((row: any, index: number) => <Tr key={row.employeeId || row.key || `${row.code}-${index}`} _hover={{ bg: t.hoverSurfaceBg }}>{rowCells(row)}</Tr>)}
+            {!rows.length ? <Tr><Td colSpan={reportColumns(type).length}><Text py={8} textAlign="center" color={muted}>No report rows match this scope.</Text></Td></Tr> : null}
+          </Tbody></Table></TableContainer>
+        </Box>
+        <Stack display={{ base: "flex", lg: "none" }} spacing={2.5} p={3.5}>
+          {!rows.length ? <Text py={6} textAlign="center" fontSize="sm" color={muted}>No report rows match this scope.</Text> : rows.map((row: any, index: number) => (
+            <Box key={row.employeeId || row.key || `${row.code}-${index}`} p={3.5} borderWidth="1px" borderColor={border} borderRadius="14px" bg={t.subtleSurfaceBg}>
+              <Flex justify="space-between" align="start" gap={2}>
+                <Box minW={0}>
+                  <Text fontWeight="800" fontSize="sm" color={t.headingColor}>{row.employeeName || row.name || row.label}</Text>
+                  <Text fontSize="xs" color={muted}>{row.employeeCode || row.code || `${row.employeeCount ?? 0} employees`}</Text>
+                </Box>
+                {row.netPayMinor !== undefined ? <Badge borderRadius="full" px={2.5} colorScheme="green">{money(row.netPayMinor, currency, minorUnits)}</Badge> : null}
+              </Flex>
+              <SimpleGrid columns={2} spacing={2} mt={2} pt={2} borderTopWidth="1px" borderColor={border}>
+                {row.grossEarningsMinor !== undefined ? <Box><Text fontSize="10px" fontWeight="700" color={muted}>GROSS</Text><Text fontSize="xs" fontWeight="700">{money(row.grossEarningsMinor, currency, minorUnits)}</Text></Box> : null}
+                {row.employerCostMinor !== undefined ? <Box><Text fontSize="10px" fontWeight="700" color={muted}>EMPLOYER COST</Text><Text fontSize="xs" fontWeight="700">{money(row.employerCostMinor, currency, minorUnits)}</Text></Box> : null}
+                {row.netVarianceMinor !== undefined ? <Box><Text fontSize="10px" fontWeight="700" color={muted}>NET VARIANCE</Text><Text fontSize="xs" fontWeight="700">{money(row.netVarianceMinor, currency, minorUnits)}</Text></Box> : null}
+                {row.amountMinor !== undefined ? <Box><Text fontSize="10px" fontWeight="700" color={muted}>AMOUNT</Text><Text fontSize="xs" fontWeight="700">{money(row.amountMinor, currency, minorUnits)}</Text></Box> : null}
+              </SimpleGrid>
+            </Box>
+          ))}
+        </Stack>
+        <Flex px={{ base: 3.5, md: 4 }} py={3} borderTopWidth="1px" borderColor={border} justify="space-between" align="center" gap={2} flexWrap="wrap"><Text fontSize="xs" fontWeight="600" color={muted}>{pagination.total} row(s)</Text><HStack spacing={1.5}><Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Prev</Button><Badge borderRadius="full" px={2.5} py={0.5} bg={t.subtleSurfaceBg} color={t.headingColor} borderWidth="1px" borderColor={border}>{pagination.page} / {pagination.totalPages}</Badge><Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page >= pagination.totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack></Flex>
       </Box>
     </> : null}
   </Stack>;

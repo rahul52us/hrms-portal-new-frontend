@@ -358,7 +358,7 @@ export const V2StatCard: React.FC<V2StatCardProps> = ({
       borderWidth="1px"
       borderColor={t.borderColor}
       borderRadius="16px"
-      p={{ base: 3.5, md: 4 }}
+      p={{ base: 3, md: 4 }}
       h="full"
       display="flex"
       flexDirection="column"
@@ -372,15 +372,17 @@ export const V2StatCard: React.FC<V2StatCardProps> = ({
       }}
       minW={0}
     >
-      <Flex justify="space-between" align="center" gap={3}>
+      <Flex justify="space-between" align="center" gap={{ base: 2, md: 3 }}>
         <Box minW={0} flex="1">
           <Text
-            fontSize="10px"
+            fontSize={{ base: "9.5px", md: "10px" }}
             fontWeight="800"
             color={t.mutedColor}
             textTransform="uppercase"
-            letterSpacing="0.08em"
-            lineHeight="1.3"
+            letterSpacing={{ base: "0.03em", md: "0.08em" }}
+            lineHeight="1.25"
+            wordBreak="normal"
+            overflowWrap="normal"
           >
             {label}
           </Text>
@@ -400,16 +402,16 @@ export const V2StatCard: React.FC<V2StatCardProps> = ({
 
         <Flex
           flexShrink={0}
-          w="38px"
-          h="38px"
-          borderRadius="12px"
+          w={{ base: "32px", md: "38px" }}
+          h={{ base: "32px", md: "38px" }}
+          borderRadius={{ base: "10px", md: "12px" }}
           align="center"
           justify="center"
           bgGradient={palette.iconBg}
           color="white"
           boxShadow="sm"
         >
-          <Icon as={icon} boxSize="18px" />
+          <Icon as={icon} boxSize={{ base: "15px", md: "18px" }} />
         </Flex>
       </Flex>
 

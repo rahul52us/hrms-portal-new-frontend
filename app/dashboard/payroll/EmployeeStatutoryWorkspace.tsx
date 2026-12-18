@@ -1,6 +1,7 @@
 "use client";
 
 import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import axios from "axios";
 import {
   Badge,
@@ -184,10 +185,11 @@ export default function EmployeeStatutoryWorkspace({ companyId, canManage }: Pro
   const [declarationReason, setDeclarationReason] = useState("");
   const [reviewReason, setReviewReason] = useState("");
 
-  const surface = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const subtle = useColorModeValue("gray.50", "whiteAlpha.50");
+  const t = useWorkspaceV2Tokens();
+  const surface = t.surfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
+  const subtle = t.tableHeadBg;
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -386,40 +388,58 @@ export default function EmployeeStatutoryWorkspace({ companyId, canManage }: Pro
   const taxEnabled = enabledModules.has("income_tax_withholding");
 
   return (
-    <Stack spacing={4}>
-      <Flex gap={3} align={{ base: "stretch", md: "center" }} direction={{ base: "column", md: "row" }}>
+    <Stack spacing={{ base: 3, md: 3.5 }}>
+      <Flex gap={2.5} p={{ base: 3.5, md: 4 }} bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" boxShadow={t.cardShadow} align={{ base: "stretch", md: "center" }} direction={{ base: "column", md: "row" }}>
         <Box position="relative" flex="1" maxW="420px">
-          <Box position="absolute" left={3} top="50%" transform="translateY(-50%)" color={muted}><FiSearch /></Box>
-          <Input pl={9} value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search employee name, code or email" />
+          <Box position="absolute" left={3} top="50%" transform="translateY(-50%)" color={muted} zIndex={1} pointerEvents="none"><FiSearch /></Box>
+          <Input size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} pl={9} value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search employee name, code or email" />
         </Box>
-        <Select maxW={{ base: "full", md: "220px" }} value={setup} onChange={(event) => { setSetup(event.target.value); setPage(1); }}>
+        <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} maxW={{ base: "full", md: "220px" }} value={setup} onChange={(event) => { setSetup(event.target.value); setPage(1); }}>
           <option value="all">All setup states</option>
           <option value="configured">Identifiers configured</option>
           <option value="missing">Identifiers missing</option>
         </Select>
-        <Button leftIcon={<FiRefreshCw />} variant="outline" onClick={() => void loadEmployees()} isLoading={loading}>Refresh</Button>
+        <Button size="sm" h="34px" borderRadius="full" borderColor={border} leftIcon={<FiRefreshCw />} variant="outline" onClick={() => void loadEmployees()} isLoading={loading}>Refresh</Button>
       </Flex>
 
-      <Box borderWidth="1px" borderColor={border} borderRadius="md" bg={surface} overflow="hidden">
-        <TableContainer>
-          <Table size="sm">
-            <Thead bg={subtle}><Tr><Th>Employee</Th><Th>Statutory identifiers</Th><Th>Current tax year</Th><Th textAlign="right">Action</Th></Tr></Thead>
-            <Tbody>
-              {loading ? [1, 2, 3, 4].map((item) => <Tr key={item}><Td colSpan={4}><Skeleton h="42px" /></Td></Tr>) : employees.map((employee) => (
-                <Tr key={employee._id}>
-                  <Td><HStack><Avatar size="sm" name={employeeName(employee)} src={employee.pic} /><Box><Text fontWeight="700">{employeeName(employee)}</Text><Text fontSize="xs" color={muted}>{employee.code || employee.username}{employee.designation ? " | " + employee.designation : ""}</Text></Box></HStack></Td>
-                  <Td>{employee.statutorySetup ? <Box><Badge colorScheme="green">Configured</Badge><Text mt={1} fontSize="xs" color={muted}>{employee.statutorySetup.countryCode} from {employee.statutorySetup.effectiveFrom}{employee.statutorySetup.identifierPreview ? " | " + employee.statutorySetup.identifierPreview : ""}</Text></Box> : <Badge colorScheme="orange">Missing</Badge>}</Td>
-                  <Td>{employee.taxDeclaration ? <HStack><Badge colorScheme={statusScheme(employee.taxDeclaration.status)}>{employee.taxDeclaration.status}</Badge><Text fontSize="xs">{employee.currentTaxYear} v{employee.taxDeclaration.versionNumber}</Text></HStack> : <Text fontSize="sm" color={muted}>No declaration for {employee.currentTaxYear}</Text>}</Td>
-                  <Td textAlign="right"><Button size="sm" variant="outline" onClick={() => openEmployee(employee)}>Manage</Button></Td>
-                </Tr>
-              ))}
-              {!loading && employees.length === 0 ? <Tr><Td colSpan={4}><Text py={8} textAlign="center" color={muted}>No employees match these filters.</Text></Td></Tr> : null}
-            </Tbody>
-          </Table>
-        </TableContainer>
-        <Flex px={4} py={3} borderTopWidth="1px" borderColor={border} justify="space-between" align="center">
-          <Text fontSize="sm" color={muted}>{total} matching employees</Text>
-          <HStack><Button size="sm" variant="outline" isDisabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</Button><Text fontSize="sm">{page} / {Math.max(totalPages, 1)}</Text><Button size="sm" variant="outline" isDisabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack>
+      <Box borderWidth="1px" borderColor={border} borderRadius="18px" bg={surface} boxShadow={t.cardShadow} overflow="hidden">
+        <Box display={{ base: "none", lg: "block" }}>
+          <TableContainer overflowX="auto">
+            <Table size="sm">
+              <Thead bg={subtle}><Tr><Th>Employee</Th><Th>Statutory identifiers</Th><Th>Current tax year</Th><Th textAlign="right">Action</Th></Tr></Thead>
+              <Tbody>
+                {loading ? [1, 2, 3, 4].map((item) => <Tr key={item}><Td colSpan={4}><Skeleton h="42px" borderRadius="10px" /></Td></Tr>) : employees.map((employee) => (
+                  <Tr key={employee._id} _hover={{ bg: t.hoverSurfaceBg }}>
+                    <Td><HStack><Avatar size="sm" name={employeeName(employee)} src={employee.pic} /><Box><Text fontWeight="700" color={t.headingColor}>{employeeName(employee)}</Text><Text fontSize="xs" color={muted}>{employee.code || employee.username}{employee.designation ? " | " + employee.designation : ""}</Text></Box></HStack></Td>
+                    <Td>{employee.statutorySetup ? <Box><Badge borderRadius="full" px={2.5} colorScheme="green">Configured</Badge><Text mt={1} fontSize="xs" color={muted}>{employee.statutorySetup.countryCode} from {employee.statutorySetup.effectiveFrom}{employee.statutorySetup.identifierPreview ? " | " + employee.statutorySetup.identifierPreview : ""}</Text></Box> : <Badge borderRadius="full" px={2.5} colorScheme="orange">Missing</Badge>}</Td>
+                    <Td>{employee.taxDeclaration ? <HStack><Badge borderRadius="full" px={2.5} colorScheme={statusScheme(employee.taxDeclaration.status)}>{employee.taxDeclaration.status}</Badge><Text fontSize="xs">{employee.currentTaxYear} v{employee.taxDeclaration.versionNumber}</Text></HStack> : <Text fontSize="xs" color={muted}>No declaration for {employee.currentTaxYear}</Text>}</Td>
+                    <Td textAlign="right"><Button size="xs" h="30px" px={3.5} borderRadius="full" borderColor={border} variant="outline" onClick={() => openEmployee(employee)}>Manage</Button></Td>
+                  </Tr>
+                ))}
+                {!loading && employees.length === 0 ? <Tr><Td colSpan={4}><Text py={8} textAlign="center" color={muted}>No employees match these filters.</Text></Td></Tr> : null}
+              </Tbody>
+            </Table>
+          </TableContainer>
+        </Box>
+        <Stack display={{ base: "flex", lg: "none" }} spacing={2.5} p={3.5}>
+          {loading ? [1, 2, 3].map((item) => <Skeleton key={item} h="88px" borderRadius="14px" />) : employees.length === 0 ? (
+            <Text py={8} textAlign="center" fontSize="sm" color={muted}>No employees match these filters.</Text>
+          ) : employees.map((employee) => (
+            <Box key={employee._id} p={3.5} borderWidth="1px" borderColor={border} borderLeftWidth="4px" borderLeftColor={employee.statutorySetup ? "green.400" : "orange.400"} borderRadius="14px" bg={t.subtleSurfaceBg}>
+              <Flex justify="space-between" align="center" gap={2}>
+                <HStack minW={0}><Avatar size="sm" name={employeeName(employee)} src={employee.pic} /><Box minW={0}><Text fontWeight="800" fontSize="sm" color={t.headingColor} noOfLines={1}>{employeeName(employee)}</Text><Text fontSize="xs" color={muted} noOfLines={1}>{employee.code || employee.username}</Text></Box></HStack>
+                <Button size="xs" h="28px" borderRadius="full" borderColor={border} bg={surface} variant="outline" flexShrink={0} onClick={() => openEmployee(employee)}>Manage</Button>
+              </Flex>
+              <Flex mt={2.5} pt={2} borderTopWidth="1px" borderColor={border} justify="space-between" align="center" flexWrap="wrap" gap={1.5}>
+                <Badge borderRadius="full" px={2} fontSize="10px" colorScheme={employee.statutorySetup ? "green" : "orange"}>{employee.statutorySetup ? "Configured" : "Missing"}</Badge>
+                <Text fontSize="xs" color={muted}>{employee.taxDeclaration ? `${employee.currentTaxYear} (${employee.taxDeclaration.status})` : `No declaration ${employee.currentTaxYear}`}</Text>
+              </Flex>
+            </Box>
+          ))}
+        </Stack>
+        <Flex px={{ base: 3.5, md: 4 }} py={3} borderTopWidth="1px" borderColor={border} justify="space-between" align="center" gap={2} flexWrap="wrap">
+          <Text fontSize="xs" fontWeight="600" color={muted}>{total} matching employees</Text>
+          <HStack spacing={1.5}><Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Prev</Button><Badge borderRadius="full" px={2.5} py={0.5} bg={t.subtleSurfaceBg} color={t.headingColor} borderWidth="1px" borderColor={border}>{page} / {Math.max(totalPages, 1)}</Badge><Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack>
         </Flex>
       </Box>
 

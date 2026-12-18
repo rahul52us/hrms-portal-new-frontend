@@ -23,6 +23,7 @@ import {
   Badge,
   Box,
   Button,
+  Flex,
   FormControl,
   FormLabel,
   HStack,
@@ -46,7 +47,8 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FiPlay, FiRefreshCw } from "react-icons/fi";
+import { FiAlertCircle, FiCheckCircle, FiClock, FiLayers, FiPlay, FiRefreshCw } from "react-icons/fi";
+import { useWorkspaceV2Tokens, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
 
 const today = () => {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -86,6 +88,7 @@ export default function LeaveYearEndPanel({
   borderColor: string;
   muted: string;
 }) {
+  const t = useWorkspaceV2Tokens();
   const toast = useToast();
   const confirm = useDisclosure();
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -181,20 +184,20 @@ export default function LeaveYearEndPanel({
   return (
     <Stack spacing={5}>
       <Box>
-        <Text fontWeight="800">Year-end carry-forward and lapse</Text>
-        <Text fontSize="sm" color={muted}>
+        <Text fontWeight="800" color={t.headingColor}>Year-end carry-forward and lapse</Text>
+        <Text fontSize="xs" color={muted}>
           Close ended leave years using the policy effective on each year&apos;s final day. Every movement is posted to the leave ledger.
         </Text>
       </Box>
 
       <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3} maxW="1100px">
         <FormControl>
-          <FormLabel fontSize="sm">Search employees</FormLabel>
-          <Input size="sm" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name or employee code" />
+          <FormLabel fontSize="xs" fontWeight="700" color={muted} mb={1}>Search employees</FormLabel>
+          <Input size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={borderColor} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name or employee code" />
         </FormControl>
         <FormControl isRequired={!canRunCompany}>
-          <FormLabel fontSize="sm">Processing scope</FormLabel>
-          <Select size="sm" value={employeeId} onChange={(event) => setEmployeeId(event.target.value)}>
+          <FormLabel fontSize="xs" fontWeight="700" color={muted} mb={1}>Processing scope</FormLabel>
+          <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={borderColor} value={employeeId} onChange={(event) => setEmployeeId(event.target.value)}>
             {canRunCompany ? <option value="">Entire company</option> : <option value="">Select employee</option>}
             {employees.map((employee) => (
               <option key={employee._id} value={employee._id}>
@@ -204,12 +207,17 @@ export default function LeaveYearEndPanel({
           </Select>
         </FormControl>
         <FormControl isRequired>
-          <FormLabel fontSize="sm">Process ended years as of</FormLabel>
+          <FormLabel fontSize="xs" fontWeight="700" color={muted} mb={1}>Process ended years as of</FormLabel>
           <HStack>
-            <Input size="sm" type="date" max={today()} value={asOf} onChange={(event) => setAsOf(event.target.value)} />
+            <Input size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={borderColor} type="date" max={today()} value={asOf} onChange={(event) => setAsOf(event.target.value)} />
             <Button
               size="sm"
-              colorScheme="blue"
+              h="34px"
+              borderRadius="full"
+              px={4}
+              bg={t.accentHex}
+              color="white"
+              _hover={{ opacity: 0.92 }}
               leftIcon={<FiPlay />}
               onClick={confirm.onOpen}
               isLoading={running}
@@ -221,75 +229,90 @@ export default function LeaveYearEndPanel({
         </FormControl>
       </SimpleGrid>
 
-      <Alert status="info" borderRadius="md">
+      <Alert status="info" borderRadius="14px">
         <AlertIcon />
-        <AlertDescription fontSize="sm">
+        <AlertDescription fontSize="xs">
           Pending leave or encashment requests keep their reserved units. Those closures remain partial and finish automatically on a later run after the requests are decided.
         </AlertDescription>
       </Alert>
 
       {latest ? (
         <SimpleGrid columns={{ base: 2, md: 4 }} spacing={3}>
-          {[
-            ["Carried", latest.carriedUnits || 0],
-            ["Lapsed", latest.lapsedUnits || 0],
-            ["Expired", latest.expiredUnits || 0],
-            ["Needs attention", (latest.partialClosures || 0) + (latest.configurationErrors || 0) + (latest.deferredExpiryLots || 0) + (latest.failedItems || 0)],
-          ].map(([label, value]) => (
-            <Stat key={String(label)} borderWidth="1px" borderColor={borderColor} borderRadius="md" p={3}>
-              <StatLabel color={muted}>{label}</StatLabel>
-              <StatNumber fontSize="xl">{value}</StatNumber>
-            </Stat>
-          ))}
+          <V2StatCard label="Carried" value={latest.carriedUnits || 0} detail="Units carried" icon={FiCheckCircle} accent="green" />
+          <V2StatCard label="Lapsed" value={latest.lapsedUnits || 0} detail="Policy cap lapsed" icon={FiLayers} accent="blue" />
+          <V2StatCard label="Expired" value={latest.expiredUnits || 0} detail="Lot expiry" icon={FiClock} accent="purple" />
+          <V2StatCard label="Needs Attention" value={(latest.partialClosures || 0) + (latest.configurationErrors || 0) + (latest.deferredExpiryLots || 0) + (latest.failedItems || 0)} detail="Partial or failed" icon={FiAlertCircle} accent="orange" />
         </SimpleGrid>
       ) : null}
 
       <Box>
         <HStack justify="space-between" mb={3}>
-          <Text fontWeight="800">Closure history</Text>
-          <Button size="xs" variant="ghost" leftIcon={<FiRefreshCw />} onClick={load} isLoading={loading}>
+          <Text fontWeight="800" color={t.headingColor}>Closure history</Text>
+          <Button size="xs" borderRadius="full" borderColor={borderColor} variant="outline" leftIcon={<FiRefreshCw />} onClick={load} isLoading={loading}>
             Refresh
           </Button>
         </HStack>
         {loading ? (
-          <Stack><Skeleton h="44px" /><Skeleton h="44px" /></Stack>
+          <Stack spacing={2}><Skeleton h="44px" borderRadius="12px" /><Skeleton h="44px" borderRadius="12px" /></Stack>
         ) : closures.length === 0 ? (
-          <Box py={10} textAlign="center" borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="md">
-            <Text color={muted}>No ended leave-year balances have been processed.</Text>
+          <Box py={10} textAlign="center" borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="16px" bg={t.subtleSurfaceBg}>
+            <Text fontWeight="600" color={muted}>No ended leave-year balances have been processed.</Text>
           </Box>
         ) : (
-          <TableContainer borderWidth="1px" borderColor={borderColor} borderRadius="md">
-            <Table size="sm">
-              <Thead><Tr><Th>Employee</Th><Th>Leave type</Th><Th>Source year</Th><Th isNumeric>Carried</Th><Th isNumeric>Lapsed</Th><Th isNumeric>Pending</Th><Th>Status</Th></Tr></Thead>
-              <Tbody>
-                {closures.map((item) => (
-                  <Tr key={item._id}>
-                    <Td><Text fontWeight="600">{item.employee?.name || "Employee"}</Text><Text fontSize="xs" color={muted}>{item.employee?.code || item.employee?.username}</Text></Td>
-                    <Td>{item.leaveType?.name || "Leave"} <Badge ml={1}>{item.leaveType?.code}</Badge></Td>
-                    <Td><Text>{item.sourceLeaveYearStart}</Text><Text fontSize="xs" color={muted}>to {item.sourceLeaveYearEnd}</Text></Td>
-                    <Td isNumeric>{item.carriedUnits || 0}</Td>
-                    <Td isNumeric>{item.lapsedUnits || 0}</Td>
-                    <Td isNumeric>{item.pendingUnits || 0}</Td>
-                    <Td><Badge colorScheme={statusColor(item.status)}>{item.status.replaceAll("_", " ")}</Badge>{item.message ? <Text mt={1} maxW="260px" whiteSpace="normal" fontSize="xs" color={muted}>{item.message}</Text> : null}</Td>
-                  </Tr>
-                ))}
-              </Tbody>
-            </Table>
-          </TableContainer>
+          <>
+            <Box display={{ base: "none", lg: "block" }}>
+              <TableContainer borderWidth="1px" borderColor={borderColor} borderRadius="14px" overflowX="auto">
+                <Table size="sm">
+                  <Thead bg={t.tableHeadBg}><Tr><Th>Employee</Th><Th>Leave type</Th><Th>Source year</Th><Th isNumeric>Carried</Th><Th isNumeric>Lapsed</Th><Th isNumeric>Pending</Th><Th>Status</Th></Tr></Thead>
+                  <Tbody>
+                    {closures.map((item) => (
+                      <Tr key={item._id} _hover={{ bg: t.hoverSurfaceBg }}>
+                        <Td><Text fontWeight="700" color={t.headingColor}>{item.employee?.name || "Employee"}</Text><Text fontSize="xs" color={muted}>{item.employee?.code || item.employee?.username}</Text></Td>
+                        <Td>{item.leaveType?.name || "Leave"} <Badge borderRadius="full" px={2} ml={1}>{item.leaveType?.code}</Badge></Td>
+                        <Td><Text fontSize="sm">{item.sourceLeaveYearStart}</Text><Text fontSize="xs" color={muted}>to {item.sourceLeaveYearEnd}</Text></Td>
+                        <Td isNumeric fontWeight="600">{item.carriedUnits || 0}</Td>
+                        <Td isNumeric>{item.lapsedUnits || 0}</Td>
+                        <Td isNumeric>{item.pendingUnits || 0}</Td>
+                        <Td><Badge borderRadius="full" px={2.5} colorScheme={statusColor(item.status)}>{item.status.replaceAll("_", " ")}</Badge>{item.message ? <Text mt={1} maxW="260px" whiteSpace="normal" fontSize="xs" color={muted}>{item.message}</Text> : null}</Td>
+                      </Tr>
+                    ))}
+                  </Tbody>
+                </Table>
+              </TableContainer>
+            </Box>
+            <Stack display={{ base: "flex", lg: "none" }} spacing={2.5}>
+              {closures.map((item) => (
+                <Box key={item._id} p={3.5} borderWidth="1px" borderColor={borderColor} borderLeftWidth="4px" borderLeftColor={`${statusColor(item.status)}.400`} borderRadius="14px" bg={t.subtleSurfaceBg}>
+                  <Flex justify="space-between" align="start" gap={2} flexWrap="wrap">
+                    <Box minW={0}>
+                      <Text fontWeight="800" fontSize="sm" color={t.headingColor}>{item.employee?.name || "Employee"}</Text>
+                      <Text fontSize="xs" color={muted}>{item.leaveType?.name || "Leave"} ({item.leaveType?.code}) · {item.sourceLeaveYearStart} to {item.sourceLeaveYearEnd}</Text>
+                    </Box>
+                    <Badge borderRadius="full" px={2.5} colorScheme={statusColor(item.status)}>{item.status.replaceAll("_", " ")}</Badge>
+                  </Flex>
+                  <SimpleGrid columns={3} spacing={2} mt={2.5} pt={2} borderTopWidth="1px" borderColor={borderColor}>
+                    <Box><Text fontSize="10px" fontWeight="700" color={muted}>CARRIED</Text><Text fontSize="xs" fontWeight="700">{item.carriedUnits || 0}</Text></Box>
+                    <Box><Text fontSize="10px" fontWeight="700" color={muted}>LAPSED</Text><Text fontSize="xs" fontWeight="700">{item.lapsedUnits || 0}</Text></Box>
+                    <Box><Text fontSize="10px" fontWeight="700" color={muted}>PENDING</Text><Text fontSize="xs" fontWeight="700">{item.pendingUnits || 0}</Text></Box>
+                  </SimpleGrid>
+                  {item.message ? <Text mt={2} fontSize="xs" color={muted}>{item.message}</Text> : null}
+                </Box>
+              ))}
+            </Stack>
+          </>
         )}
       </Box>
 
       <Box>
-        <Text fontWeight="800" mb={3}>Processing runs</Text>
-        <Stack spacing={0} borderWidth={runs.length ? "1px" : 0} borderColor={borderColor} borderRadius="md" overflow="hidden">
-          {runs.length === 0 ? <Text py={8} textAlign="center" color={muted}>No year-end runs yet.</Text> : runs.map((run, index) => (
-            <HStack key={run._id} p={3} justify="space-between" align="start" borderBottomWidth={index === runs.length - 1 ? 0 : "1px"}>
+        <Text fontWeight="800" color={t.headingColor} mb={3}>Processing runs</Text>
+        <Stack spacing={2}>{runs.length === 0 ? <Box py={8} textAlign="center" borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="14px" bg={t.subtleSurfaceBg}><Text color={muted}>No year-end runs yet.</Text></Box> : runs.map((run) => (
+            <HStack key={run._id} p={3.5} borderWidth="1px" borderColor={borderColor} borderRadius="14px" bg={t.subtleSurfaceBg} justify="space-between" align="start">
               <Box>
-                <HStack><Badge colorScheme={statusColor(run.status)}>{run.status}</Badge><Text fontWeight="600">{run.trigger === "scheduler" ? "Scheduled run" : "Manual run"}</Text></HStack>
+                <HStack><Badge borderRadius="full" px={2} colorScheme={statusColor(run.status)}>{run.status}</Badge><Text fontWeight="700" fontSize="sm" color={t.headingColor}>{run.trigger === "scheduler" ? "Scheduled run" : "Manual run"}</Text></HStack>
                 <Text mt={1} fontSize="xs" color={muted}>{formatDateTime(run.startedAt)} · as of {run.asOf}{run.employee ? ` · ${run.employee.name || run.employee.code}` : " · entire company"}</Text>
                 {run.failures?.length ? <Text mt={1} fontSize="xs" color="red.500">{run.failures[0].message}</Text> : null}
               </Box>
-              <Text fontSize="sm" color={muted}>{run.processedBalances || 0} balances</Text>
+              <Badge borderRadius="full" px={2.5} py={1}>{run.processedBalances || 0} balances</Badge>
             </HStack>
           ))}
         </Stack>

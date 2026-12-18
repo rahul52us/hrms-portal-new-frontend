@@ -1228,86 +1228,16 @@ const PermissionsPage = observer(() => {
       description="You do not have permission to manage access roles or user permission overrides."
       fallbackHref="/dashboard/profile"
     >
-      <Box w="full" maxW={isSuperadmin ? "1520px" : "1500px"} mx="auto" minW={0}>
+      <Box w="full" maxW="1520px" mx="auto" minW={0} overflowX="hidden">
         <Box>
           <Stack spacing={{ base: 3, md: 3.5 }}>
-            {isSuperadmin ? (
-              <V2PageHeader
-                eyebrow="Access Control"
-                titlePrefix="Permissions"
-                titleHighlight="Matrix"
-                subtitle="Manage company-wide role defaults, operational access roles, and user permission overrides."
-                icon={FiShield}
-                actions={
-                  <HStack
-                    spacing={2}
-                    rounded="full"
-                    bg={softCardBg}
-                    borderWidth="1px"
-                    borderColor={borderColor}
-                    px={3.5}
-                    py={1.5}
-                    fontSize="xs"
-                    fontWeight="800"
-                    color="teal.500"
-                    whiteSpace="nowrap"
-                    flexShrink={0}
-                  >
-                    <Box h="2" w="2" rounded="full" bg="teal.400" />
-                    <Text>LIVE SYNC</Text>
-                  </HStack>
-                }
-              />
-            ) : (
-            <Box
-              rounded="2xl"
-              bg={cardBgColor}
-              borderWidth="1px"
-              borderColor={borderColor}
-              px={{ base: 4, md: 6 }}
-              py={{ base: 4, md: 5 }}
-              boxShadow="sm"
-            >
-              <Flex align={{ base: "flex-start", md: "center" }} justify="space-between" gap={4} flexWrap="wrap">
-                <HStack spacing={{ base: 3, md: 4 }} minW={0}>
-                  <Flex
-                    flexShrink={0}
-                    w={{ base: "42px", md: "48px" }}
-                    h={{ base: "42px", md: "48px" }}
-                    bgGradient="linear(to-br, blue.500, purple.600)"
-                    borderRadius="2xl"
-                    align="center"
-                    justify="center"
-                    color="white"
-                    boxShadow="0 8px 20px rgba(20, 184, 166, 0.25)"
-                  >
-                    <Icon as={FiShield} boxSize={{ base: 5, md: 6 }} />
-                  </Flex>
-                  <Box minW={0}>
-                    <Heading
-                      size={{ base: "md", md: "lg" }}
-                      fontWeight="800"
-                      letterSpacing="tight"
-                      color={textColor}
-                      lineHeight="1.2"
-                    >
-                      Permissions{" "}
-                      <Box as="span" bgGradient="linear(to-r, teal.500, blue.500)" bgClip="text">
-                        Matrix
-                      </Box>
-                    </Heading>
-
-                    <Text
-                      mt={1}
-                      fontSize={{ base: "xs", md: "sm" }}
-                      color={textSecondaryColor}
-                      fontWeight="500"
-                    >
-                      Manage company-wide role defaults, operational access roles, and user permission overrides.
-                    </Text>
-                  </Box>
-                </HStack>
-
+            <V2PageHeader
+              eyebrow="Access Control"
+              titlePrefix="Permissions"
+              titleHighlight="Matrix"
+              subtitle="Manage company-wide role defaults, operational access roles, and user permission overrides."
+              icon={FiShield}
+              actions={
                 <HStack
                   spacing={2}
                   rounded="full"
@@ -1317,7 +1247,7 @@ const PermissionsPage = observer(() => {
                   px={3.5}
                   py={1.5}
                   fontSize="xs"
-                  fontWeight="700"
+                  fontWeight="800"
                   color="teal.500"
                   whiteSpace="nowrap"
                   flexShrink={0}
@@ -1325,19 +1255,19 @@ const PermissionsPage = observer(() => {
                   <Box h="2" w="2" rounded="full" bg="teal.400" />
                   <Text>LIVE SYNC</Text>
                 </HStack>
-              </Flex>
-            </Box>
-            )}
+              }
+            />
 
-            <Tabs isLazy variant="unstyled" colorScheme="blue">
+            <Tabs isLazy variant="unstyled" colorScheme="blue" minW={0} maxW="100%">
               <Box
-                bg={isSuperadmin ? cardBgColor : softCardBg}
+                bg={cardBgColor}
                 borderWidth="1px"
                 borderColor={borderColor}
                 borderRadius="2xl"
                 p={1.5}
-                boxShadow={isSuperadmin ? t.cardShadow : undefined}
-                w={{ base: "full", md: isSuperadmin ? "fit-content" : "full" }}
+                boxShadow={t.cardShadow}
+                w={{ base: "full", md: "fit-content" }}
+                maxW="100%"
               >
                 <TabList
                   display="flex"
@@ -1357,10 +1287,10 @@ const PermissionsPage = observer(() => {
                       color={textSecondaryColor}
                       transition="all 0.2s"
                       _selected={{
-                        bg: isSuperadmin ? t.pillBg : cardBgColor,
-                        color: isSuperadmin ? t.pillColor : "blue.500",
+                        bg: t.pillBg,
+                        color: t.pillColor,
                         fontWeight: "700",
-                        boxShadow: isSuperadmin ? "none" : "sm",
+                        boxShadow: "none",
                       }}
                     >
                       Role permissions
@@ -1377,10 +1307,10 @@ const PermissionsPage = observer(() => {
                     color={textSecondaryColor}
                     transition="all 0.2s"
                     _selected={{
-                      bg: isSuperadmin ? t.pillBg : cardBgColor,
-                      color: isSuperadmin ? t.pillColor : "blue.500",
+                      bg: t.pillBg,
+                      color: t.pillColor,
                       fontWeight: "700",
-                      boxShadow: isSuperadmin ? "none" : "sm",
+                      boxShadow: "none",
                     }}
                   >
                     Role assignment
@@ -1396,10 +1326,10 @@ const PermissionsPage = observer(() => {
                     color={textSecondaryColor}
                     transition="all 0.2s"
                     _selected={{
-                      bg: isSuperadmin ? t.pillBg : cardBgColor,
-                      color: isSuperadmin ? t.pillColor : "blue.500",
+                      bg: t.pillBg,
+                      color: t.pillColor,
                       fontWeight: "700",
-                      boxShadow: isSuperadmin ? "none" : "sm",
+                      boxShadow: "none",
                     }}
                   >
                     User overrides

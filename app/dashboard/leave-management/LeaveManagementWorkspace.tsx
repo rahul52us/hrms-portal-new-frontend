@@ -1,8 +1,8 @@
 "use client";
 
 import PermissionGate from "@/app/component/common/PermissionGate";
+import { useWorkspaceV2Tokens, V2PageHeader, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
 import { formatPolicyDate } from "@/app/config/utils/policyDates";
-import { PageBanner } from "@/app/component/common/PageBanner/PageBanner";
 import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
 import { departmentStore } from "@/app/store/departmentStore/departmentStore";
 import { locationStore } from "@/app/store/locationStore/locationStore";
@@ -46,7 +46,7 @@ import {
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useState } from "react";
-import { FiArchive, FiCalendar, FiEdit2, FiGitBranch, FiLink, FiPlus, FiSearch, FiTag, FiTrash2 } from "react-icons/fi";
+import { FiArchive, FiCalendar, FiEdit2, FiGitBranch, FiLink, FiPlus, FiRefreshCw, FiSearch, FiTag, FiTrash2 } from "react-icons/fi";
 import PolicyAssignmentDrawer, {
   AssignmentScopeOption,
 } from "../workforce-policies/components/PolicyAssignmentDrawer";
@@ -109,10 +109,11 @@ const LeaveManagementWorkspace = observer(function LeaveManagementWorkspace() {
   const archiveDisclosure = useDisclosure();
   const draftCancelDisclosure = useDisclosure();
 
-  const pageBg = useColorModeValue("gray.50", "gray.900");
-  const surface = useColorModeValue("white", "gray.800");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
+  const t = useWorkspaceV2Tokens();
+  const pageBg = t.subtleSurfaceBg;
+  const surface = t.surfaceBg;
+  const borderColor = t.borderColor;
+  const muted = t.mutedColor;
 
   useEffect(() => {
     if (isSuperadmin) companyStore.getManagedCompanies().catch(() => undefined);
@@ -248,35 +249,39 @@ const LeaveManagementWorkspace = observer(function LeaveManagementWorkspace() {
   };
 
   const LeaveTypeList = () => workforcePolicyStore.catalogIsLoading("leaveTypes") ? (
-    <Stack><Skeleton h="88px" /><Skeleton h="88px" /></Stack>
+    <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={3}><Skeleton h="110px" borderRadius="14px" /><Skeleton h="110px" borderRadius="14px" /><Skeleton h="110px" borderRadius="14px" /></SimpleGrid>
   ) : filteredTypes.length === 0 ? (
-    <Box py={12} borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="md" textAlign="center">
-      <Text color={muted}>No leave types found.</Text>
+    <Box py={12} borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="16px" bg={pageBg} textAlign="center">
+      <Text fontWeight="600" color={muted}>No leave types found.</Text>
     </Box>
   ) : (
-    <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={3}>
+    <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={{ base: 2.5, md: 3 }}>
       {filteredTypes.map((item) => (
-        <Box key={item._id} borderWidth="1px" borderColor={borderColor} borderRadius="md" p={4}>
-          <Flex justify="space-between" gap={3}>
-            <HStack align="start">
-              <Box boxSize="12px" mt={1.5} borderRadius="sm" bg={item.color} flexShrink={0} />
-              <Box>
-                <HStack><Text fontWeight="800">{item.name}</Text><Badge>{item.code}</Badge></HStack>
-                <Text mt={1} fontSize="sm" color={muted}>{item.description || "No description"}</Text>
-              </Box>
-            </HStack>
-            <Badge colorScheme={item.status === "active" ? "green" : "gray"}>{item.status}</Badge>
+        <Box key={item._id} bg={pageBg} borderWidth="1px" borderColor={borderColor} borderLeftWidth="4px" borderLeftColor={item.color || t.accentHex} borderRadius="14px" p={{ base: 3.5, md: 4 }} minW={0} display="flex" flexDirection="column" justifyContent="space-between" gap={2.5}>
+          <Box>
+            <Flex justify="space-between" gap={2} align="center">
+              <HStack spacing={2} minW={0} flex={1}>
+                <Box boxSize="9px" borderRadius="full" bg={item.color || t.accentHex} flexShrink={0} />
+                <Text fontWeight="800" fontSize="sm" color={t.headingColor} noOfLines={1}>{item.name}</Text>
+                <Badge borderRadius="full" px={2} fontSize="10px" flexShrink={0}>{item.code}</Badge>
+              </HStack>
+              <Badge borderRadius="full" px={2} fontSize="10px" colorScheme={item.status === "active" ? "green" : "gray"} flexShrink={0}>{item.status}</Badge>
+            </Flex>
+            <Text mt={1} fontSize="xs" color={muted} noOfLines={2}>{item.description || "No description"}</Text>
+          </Box>
+          <Flex flexWrap="wrap" gap={1.5} align="center">
+            <Badge borderRadius="full" px={2} py={0.5} fontSize="10px" colorScheme={item.paid ? "blue" : "orange"}>{item.paid ? "Paid" : "Unpaid"}</Badge>
+            <Badge borderRadius="full" px={2} py={0.5} fontSize="10px">{item.balanceTracked ? "Tracked" : "No balance"}</Badge>
+            <Badge borderRadius="full" px={2} py={0.5} fontSize="10px">{item.unit}</Badge>
+            {item.allowHalfDay ? <Badge borderRadius="full" px={2} py={0.5} fontSize="10px">Half day</Badge> : null}
           </Flex>
-          <HStack mt={4} spacing={2} flexWrap="wrap">
-            <Badge colorScheme={item.paid ? "blue" : "orange"}>{item.paid ? "Paid" : "Unpaid"}</Badge>
-            <Badge>{item.balanceTracked ? "Balance tracked" : "No balance"}</Badge>
-            <Badge>{item.unit}</Badge>
-            {item.allowHalfDay ? <Badge>Half day</Badge> : null}
-          </HStack>
           {canManage && item.status === "active" ? (
-            <HStack mt={4} justify="end">
-              <Button size="xs" variant="ghost" leftIcon={<FiEdit2 />} onClick={() => openType(item)}>Edit</Button>
-              <Button size="xs" variant="ghost" colorScheme="red" leftIcon={<FiArchive />} onClick={() => openArchive({ kind: "type", item })}>Archive</Button>
+            <HStack pt={2} borderTopWidth="1px" borderColor={borderColor} justify="space-between" spacing={2}>
+              <Text fontSize="11px" fontWeight="600" color={muted}>Configuration</Text>
+              <HStack spacing={1.5}>
+                <Button size="xs" h="28px" px={3} borderRadius="full" variant="outline" borderColor={borderColor} bg={surface} leftIcon={<FiEdit2 />} onClick={() => openType(item)}>Edit</Button>
+                <Button size="xs" h="28px" px={2.5} borderRadius="full" variant="ghost" colorScheme="red" leftIcon={<FiArchive />} onClick={() => openArchive({ kind: "type", item })}>Archive</Button>
+              </HStack>
             </HStack>
           ) : null}
         </Box>
@@ -285,42 +290,59 @@ const LeaveManagementWorkspace = observer(function LeaveManagementWorkspace() {
   );
 
   const LeavePolicyList = () => workforcePolicyStore.catalogIsLoading("leavePolicies") ? (
-    <Stack><Skeleton h="110px" /><Skeleton h="110px" /></Stack>
+    <Stack spacing={2.5}><Skeleton h="110px" borderRadius="14px" /><Skeleton h="110px" borderRadius="14px" /></Stack>
   ) : filteredPolicies.length === 0 ? (
-    <Box py={12} borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="md" textAlign="center">
-      <Text color={muted}>No leave policies found. Create leave types first, then build a policy.</Text>
+    <Box py={12} borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="16px" bg={pageBg} textAlign="center">
+      <Text fontWeight="600" color={muted}>No leave policies found. Create leave types first, then build a policy.</Text>
     </Box>
   ) : (
-    <Stack spacing={0} borderWidth="1px" borderColor={borderColor} borderRadius="md" overflow="hidden">
-      {filteredPolicies.map((item, index) => (
-        <Flex key={item._id} p={4} direction={{ base: "column", lg: "row" }} justify="space-between" gap={4} borderBottomWidth={index === filteredPolicies.length - 1 ? "0" : "1px"}>
+    <Stack spacing={2.5}>
+      {filteredPolicies.map((item) => (
+        <Flex key={item._id} bg={pageBg} borderWidth="1px" borderColor={borderColor} borderLeftWidth="4px" borderLeftColor={item.status === "active" ? "green.400" : "gray.400"} borderRadius="14px" p={4} direction={{ base: "column", lg: "row" }} justify="space-between" gap={3.5}>
           <Box minW={0}>
-            <HStack flexWrap="wrap"><Text fontWeight="800">{item.name}</Text><Badge>{item.code}</Badge><Badge colorScheme={item.status === "active" ? "green" : "gray"}>{item.status}</Badge></HStack>
-            <Text mt={1} fontSize="sm" color={muted}>{item.description || "No description"}</Text>
-            <HStack mt={2} fontSize="xs" color={muted} flexWrap="wrap">
+            <HStack flexWrap="wrap"><Text fontWeight="800" color={t.headingColor}>{item.name}</Text><Badge borderRadius="full" px={2}>{item.code}</Badge><Badge borderRadius="full" px={2.5} colorScheme={item.status === "active" ? "green" : "gray"}>{item.status}</Badge></HStack>
+            <Text mt={1} fontSize="xs" color={muted}>{item.description || "No description"}</Text>
+            <HStack mt={2} fontSize="xs" color={muted} flexWrap="wrap" spacing={3}>
               <Text>{item.latestPublishedVersion ? `Published v${item.latestPublishedVersion.versionNumber} from ${formatDate(item.latestPublishedVersion.effectiveFrom)}` : "Not published"}</Text>
               <Text>{item.assignmentCount || 0} assignment{item.assignmentCount === 1 ? "" : "s"}</Text>
-              {item.draftVersion ? <Badge colorScheme="orange">Draft v{item.draftVersion.versionNumber}</Badge> : null}
+              {item.draftVersion ? <Badge borderRadius="full" px={2} colorScheme="orange">Draft v{item.draftVersion.versionNumber}</Badge> : null}
             </HStack>
           </Box>
-          <HStack alignSelf={{ lg: "center" }} flexWrap="wrap">
-            <Button size="sm" variant="ghost" leftIcon={<FiGitBranch />} onClick={() => openHistory(item)}>History</Button>
-            {canManage && item.latestPublishedVersion ? <Button size="sm" variant="outline" leftIcon={<FiLink />} onClick={() => openAssignment(null, item._id)}>Assign</Button> : null}
+          <HStack alignSelf={{ lg: "center" }} flexWrap="wrap" spacing={2}>
+            <Button size="xs" borderRadius="full" variant="outline" borderColor={borderColor} bg={surface} leftIcon={<FiGitBranch />} onClick={() => openHistory(item)}>History</Button>
+            {canManage && item.latestPublishedVersion ? <Button size="xs" borderRadius="full" variant="outline" borderColor={borderColor} bg={surface} leftIcon={<FiLink />} onClick={() => openAssignment(null, item._id)}>Assign</Button> : null}
             {canManage && item.status === "active" && item.draftVersion ? (
               <>
-                <Button size="sm" colorScheme="blue" leftIcon={<FiEdit2 />} onClick={() => openPolicy("edit_draft", item, item.draftVersion)}>Edit draft</Button>
-                <Button size="sm" variant="ghost" colorScheme="red" leftIcon={<FiTrash2 />} onClick={() => { setDraftCancelTarget(item); draftCancelDisclosure.onOpen(); }}>Discard draft</Button>
+                <Button size="xs" borderRadius="full" px={3} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiEdit2 />} onClick={() => openPolicy("edit_draft", item, item.draftVersion)}>Edit draft</Button>
+                <Button size="xs" borderRadius="full" variant="ghost" colorScheme="red" leftIcon={<FiTrash2 />} onClick={() => { setDraftCancelTarget(item); draftCancelDisclosure.onOpen(); }}>Discard draft</Button>
               </>
             ) : null}
             {canManage && item.status === "active" && !item.draftVersion && item.latestPublishedVersion ? (
-              <Button size="sm" colorScheme="blue" variant="outline" leftIcon={<FiPlus />} onClick={() => openPolicy("new_version", item, item.latestPublishedVersion)}>New version</Button>
+              <Button size="xs" borderRadius="full" variant="outline" borderColor={borderColor} bg={surface} leftIcon={<FiPlus />} onClick={() => openPolicy("new_version", item, item.latestPublishedVersion)}>New version</Button>
             ) : null}
-            {canManage && item.status === "active" ? <Button size="sm" variant="ghost" colorScheme="red" leftIcon={<FiArchive />} onClick={() => openArchive({ kind: "policy", item })}>Archive</Button> : null}
+            {canManage && item.status === "active" ? <Button size="xs" borderRadius="full" variant="ghost" colorScheme="red" leftIcon={<FiArchive />} onClick={() => openArchive({ kind: "policy", item })}>Archive</Button> : null}
           </HStack>
         </Flex>
       ))}
     </Stack>
   );
+
+  const tabStyle = {
+    borderRadius: "12px",
+    fontSize: "xs",
+    fontWeight: "600",
+    px: { base: 3, md: 3.5 },
+    py: 2,
+    whiteSpace: "nowrap" as const,
+    flexShrink: 0,
+    color: muted,
+    _selected: {
+      bg: t.pillBg,
+      color: t.pillColor,
+      fontWeight: "700",
+      boxShadow: "xs",
+    },
+  };
 
   return (
     <PermissionGate
@@ -329,87 +351,96 @@ const LeaveManagementWorkspace = observer(function LeaveManagementWorkspace() {
       description="This account does not have permission to view leave operations or configurations."
       fallbackHref="/dashboard/profile"
     >
-      <Box minH="100dvh" bg={pageBg}>
-        <Stack spacing={6} maxW="1500px" mx="auto">
-          <Stack spacing={6}>
-            <PageBanner
-              titlePrefix="LEAVE"
-              titleHighlight="MANAGEMENT"
-              subtitle={`CONFIGURE LEAVE TYPES AND POLICIES FOR ${activeCompany?.company_name?.toUpperCase() || "YOUR COMPANY"}`}
-              icon={FiCalendar}
-              statLabel={`${activeAssignments} ACTIVE SCOPE`}
-              statIcon={FiLink}
-              showBackButton={true}
-              colorScheme="blue"
-            />
-            <SimpleGrid columns={{ base: 2, md: 3 }} spacing={4} w="full">
-              {[
-                { label: "Leave types", value: workforcePolicyStore.catalogState.leaveTypes.loaded ? workforcePolicyStore.leaveTypes.filter((item) => item.status === "active").length : "--", icon: FiTag },
-                { label: "Leave policies", value: workforcePolicyStore.catalogState.leavePolicies.loaded ? workforcePolicyStore.leavePolicies.filter((item) => item.status === "active").length : "--", icon: FiCalendar },
-                { label: "Active on page", value: workforcePolicyStore.assignmentsLoaded ? activeAssignments : "--", icon: FiLink },
-              ].map((stat) => (
-                <HStack key={stat.label} bg={surface} borderWidth="1px" borderColor={borderColor} borderRadius="xl" p={4} minW={0} shadow="sm">
-                  <Center bg={useColorModeValue("blue.50", "blue.900")} color="blue.500" w={12} h={12} borderRadius="lg" flexShrink={0}>
-                    <Icon as={stat.icon} boxSize={5} />
-                  </Center>
-                  <Box minW={0} ml={3}>
-                    <Text fontSize="sm" color={muted} noOfLines={1} fontWeight="medium">{stat.label}</Text>
-                    <Text fontWeight="bold" fontSize="2xl" lineHeight="1">{stat.value}</Text>
+      <Box w="full" minW={0}>
+        <Stack spacing={{ base: 3, md: 3.5 }} w="full" minW={0} maxW="1520px" mx="auto">
+          <V2PageHeader
+            icon={FiCalendar}
+            eyebrow="TIME OFF & POLICIES"
+            titlePrefix="Leave"
+            titleHighlight="Management"
+            subtitle={`Configure leave types, policies, balances, requests, and year-end closures for ${activeCompany?.company_name || "your company"}.`}
+            actions={
+              <HStack spacing={2} flexWrap="wrap">
+                <Badge px={3} py={1} borderRadius="full" bg={pageBg} borderWidth="1px" borderColor={borderColor} color={t.pillColor} fontSize="xs" fontWeight="700">
+                  {workforcePolicyStore.assignmentsLoaded ? activeAssignments : "--"} Active Scope
+                </Badge>
+                <Button size="sm" h="34px" variant="outline" borderRadius="full" borderColor={borderColor} bg={surface} leftIcon={<FiRefreshCw />} onClick={() => { void refresh(); }}>
+                  Refresh
+                </Button>
+              </HStack>
+            }
+          />
+          <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={{ base: 2.5, md: 3.5 }} w="full">
+            <V2StatCard label="Leave Types" value={workforcePolicyStore.catalogState.leaveTypes.loaded ? workforcePolicyStore.leaveTypes.filter((item) => item.status === "active").length : "--"} detail="Active categories" icon={FiTag} accent="blue" />
+            <V2StatCard label="Leave Policies" value={workforcePolicyStore.catalogState.leavePolicies.loaded ? workforcePolicyStore.leavePolicies.filter((item) => item.status === "active").length : "--"} detail="Configured rulesets" icon={FiCalendar} accent="purple" />
+            <Box gridColumn={{ base: "span 2", sm: "auto" }} minW={0}>
+              <V2StatCard label="Active Scope" value={workforcePolicyStore.assignmentsLoaded ? activeAssignments : "--"} detail="Scoped assignments" icon={FiLink} accent="teal" />
+            </Box>
+          </SimpleGrid>
+
+          {!companyId ? <Alert status="warning" borderRadius="14px"><AlertIcon /><AlertDescription>Select a company before managing leave policies.</AlertDescription></Alert> : null}
+          {(catalogKeys.split(",") as PolicyCatalogKey[]).some((key) => workforcePolicyStore.catalogState[key]?.error) ? <Alert status="error" borderRadius="14px"><AlertIcon /><AlertDescription>{(catalogKeys.split(",") as PolicyCatalogKey[]).map((key) => workforcePolicyStore.catalogState[key]?.error).filter(Boolean).join(" ")}</AlertDescription><Button ml="auto" size="xs" borderRadius="full" variant="outline" onClick={() => { void loadCatalogs(true).catch(() => undefined); }}>Retry</Button></Alert> : null}
+
+          <Tabs index={tabIndex} onChange={setTabIndex} variant="unstyled" isLazy lazyBehavior="unmount" minW={0} maxW="100%">
+            <TabList
+              bg={surface}
+              p={1.5}
+              borderRadius="16px"
+              borderWidth="1px"
+              borderColor={borderColor}
+              boxShadow={t.cardShadow}
+              flexWrap={{ base: "nowrap", md: "wrap" }}
+              overflowX={{ base: "auto", md: "visible" }}
+              gap={1}
+              display="flex"
+              w={{ base: "full", md: "fit-content" }}
+              maxW="100%"
+              sx={{ scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}
+            >
+              {canViewConfiguration ? <Tab {...tabStyle}>Leave types</Tab> : null}
+              {canViewConfiguration ? <Tab {...tabStyle}>Leave policies</Tab> : null}
+              {canViewConfiguration ? <Tab {...tabStyle}>Assignments</Tab> : null}
+              {canViewConfiguration ? <Tab {...tabStyle}>Coverage</Tab> : null}
+              {canViewOperations ? <Tab {...tabStyle}>Requests</Tab> : null}
+              {canViewOperations ? <Tab {...tabStyle}>Encashments</Tab> : null}
+              {canViewOperations ? <Tab {...tabStyle}>Comp-off claims</Tab> : null}
+              {canViewOperations ? <Tab {...tabStyle}>Balances</Tab> : null}
+              {canManageBalances ? <Tab {...tabStyle}>Year-end</Tab> : null}
+            </TabList>
+
+            <Box mt={3} bg={surface} borderWidth="1px" borderColor={borderColor} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden" minW={0} maxW="100%">
+              {canViewConfiguration && tabIndex < 3 ? (
+                <Flex px={{ base: 3.5, md: 4 }} py={3} borderBottomWidth="1px" borderColor={borderColor} direction={{ base: "column", sm: "row" }} justify="space-between" align={{ base: "stretch", sm: "center" }} gap={2.5}>
+                  <Box flex={1}>
+                    {tabIndex < 2 ? (
+                      <InputGroup size="sm" maxW={{ base: "full", md: "300px" }}>
+                        <InputLeftElement pointerEvents="none" h="34px" color={muted}><FiSearch /></InputLeftElement>
+                        <Input h="34px" borderRadius="full" bg={pageBg} borderColor={borderColor} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search leave configuration..." />
+                      </InputGroup>
+                    ) : (
+                      <Text fontSize="sm" fontWeight="800" color={t.headingColor}>Leave Policy Assignments</Text>
+                    )}
                   </Box>
-                </HStack>
-              ))}
-            </SimpleGrid>
-          </Stack>
-
-          {!companyId ? <Alert status="warning" borderRadius="md"><AlertIcon /><AlertDescription>Select a company before managing leave policies.</AlertDescription></Alert> : null}
-          {(catalogKeys.split(",") as PolicyCatalogKey[]).some((key) => workforcePolicyStore.catalogState[key]?.error) ? <Alert status="error" borderRadius="md"><AlertIcon /><AlertDescription>{(catalogKeys.split(",") as PolicyCatalogKey[]).map((key) => workforcePolicyStore.catalogState[key]?.error).filter(Boolean).join(" ")}</AlertDescription><Button ml="auto" size="sm" variant="outline" onClick={() => { void loadCatalogs(true).catch(() => undefined); }}>Retry</Button></Alert> : null}
-
-          <Box bg={surface} borderWidth="1px" borderColor={borderColor} borderRadius="xl" overflow="hidden" shadow="sm">
-            <Tabs index={tabIndex} onChange={setTabIndex} variant="soft-rounded" colorScheme="blue" size="sm" isLazy lazyBehavior="unmount">
-              <Box px={5} pt={5} pb={3} borderBottomWidth="1px" borderColor={borderColor} overflowX="auto" css={{ "&::-webkit-scrollbar": { display: "none" } }}>
-                <Flex direction={{ base: "column", md: "row" }} justify="space-between" align={{ md: "center" }} gap={4}>
-                  <TabList
-                    gap={2}
-                    flexWrap="nowrap"
-                    w="max-content"
-                    bg={useColorModeValue("gray.100", "gray.900")}
-                    p={1}
-                    borderRadius="full"
-                    display="inline-flex"
-                  >
-                    {canViewConfiguration ? <Tab whiteSpace="nowrap" fontWeight="medium" color={muted} fontSize="sm" px={{ base: 4, md: 6 }} py={2} borderRadius="full" _selected={{ bgGradient: "linear(to-r, blue.500, purple.600)", color: "white", boxShadow: "md" }} transition="all 0.2s">Leave types</Tab> : null}
-                    {canViewConfiguration ? <Tab whiteSpace="nowrap" fontWeight="medium" color={muted} fontSize="sm" px={{ base: 4, md: 6 }} py={2} borderRadius="full" _selected={{ bgGradient: "linear(to-r, blue.500, purple.600)", color: "white", boxShadow: "md" }} transition="all 0.2s">Leave policies</Tab> : null}
-                    {canViewConfiguration ? <Tab whiteSpace="nowrap" fontWeight="medium" color={muted} fontSize="sm" px={{ base: 4, md: 6 }} py={2} borderRadius="full" _selected={{ bgGradient: "linear(to-r, blue.500, purple.600)", color: "white", boxShadow: "md" }} transition="all 0.2s">Assignments</Tab> : null}
-                    {canViewConfiguration ? <Tab whiteSpace="nowrap" fontWeight="medium" color={muted} fontSize="sm" px={{ base: 4, md: 6 }} py={2} borderRadius="full" _selected={{ bgGradient: "linear(to-r, blue.500, purple.600)", color: "white", boxShadow: "md" }} transition="all 0.2s">Coverage</Tab> : null}
-                    {canViewOperations ? <Tab whiteSpace="nowrap" fontWeight="medium" color={muted} fontSize="sm" px={{ base: 4, md: 6 }} py={2} borderRadius="full" _selected={{ bgGradient: "linear(to-r, blue.500, purple.600)", color: "white", boxShadow: "md" }} transition="all 0.2s">Requests</Tab> : null}
-                    {canViewOperations ? <Tab whiteSpace="nowrap" fontWeight="medium" color={muted} fontSize="sm" px={{ base: 4, md: 6 }} py={2} borderRadius="full" _selected={{ bgGradient: "linear(to-r, blue.500, purple.600)", color: "white", boxShadow: "md" }} transition="all 0.2s">Encashments</Tab> : null}
-                    {canViewOperations ? <Tab whiteSpace="nowrap" fontWeight="medium" color={muted} fontSize="sm" px={{ base: 4, md: 6 }} py={2} borderRadius="full" _selected={{ bgGradient: "linear(to-r, blue.500, purple.600)", color: "white", boxShadow: "md" }} transition="all 0.2s">Comp-off claims</Tab> : null}
-                    {canViewOperations ? <Tab whiteSpace="nowrap" fontWeight="medium" color={muted} fontSize="sm" px={{ base: 4, md: 6 }} py={2} borderRadius="full" _selected={{ bgGradient: "linear(to-r, blue.500, purple.600)", color: "white", boxShadow: "md" }} transition="all 0.2s">Balances</Tab> : null}
-                    {canManageBalances ? <Tab whiteSpace="nowrap" fontWeight="medium" color={muted} fontSize="sm" px={{ base: 4, md: 6 }} py={2} borderRadius="full" _selected={{ bgGradient: "linear(to-r, blue.500, purple.600)", color: "white", boxShadow: "md" }} transition="all 0.2s">Year-end</Tab> : null}
-                  </TabList>
-                  <HStack>
-                    {canViewConfiguration && tabIndex < 2 ? <InputGroup size="sm" maxW="250px"><InputLeftElement><FiSearch /></InputLeftElement><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search" borderRadius="lg" /></InputGroup> : null}
-                    {canViewConfiguration && canManage && companyId && tabIndex < 3 ? (
-                      <Button size="sm" colorScheme="blue" leftIcon={<FiPlus />} flexShrink={0} borderRadius="lg" onClick={() => tabIndex === 0 ? openType() : tabIndex === 1 ? openPolicy("create") : openAssignment()}>
-                        {tabIndex === 0 ? "New leave type" : tabIndex === 1 ? "New policy" : "New assignment"}
-                      </Button>
-                    ) : null}
-                  </HStack>
+                  {canManage && companyId ? (
+                    <Button size="sm" h="34px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} flexShrink={0} onClick={() => tabIndex === 0 ? openType() : tabIndex === 1 ? openPolicy("create") : openAssignment()}>
+                      {tabIndex === 0 ? "New leave type" : tabIndex === 1 ? "New policy" : "New assignment"}
+                    </Button>
+                  ) : null}
                 </Flex>
-              </Box>
-              <TabPanels>
-                {canViewConfiguration ? <TabPanel><LeaveTypeList /></TabPanel> : null}
-                {canViewConfiguration ? <TabPanel><LeavePolicyList /></TabPanel> : null}
-                {canViewConfiguration ? <TabPanel><PolicyAssignmentsPanel companyId={companyId} canManage={canManage} borderColor={borderColor} muted={muted} lockedResourceType="leave_policy" onEndAssignment={(assignment) => openAssignment(assignment)} refreshKey={assignmentRevision} /></TabPanel> : null}
-                {canViewConfiguration ? <TabPanel><LeaveCoveragePanel companyId={companyId} borderColor={borderColor} muted={muted} onManageAssignments={() => setTabIndex(2)} /></TabPanel> : null}
-                {canViewOperations ? <TabPanel><LeaveRequestsPanel companyId={companyId} borderColor={borderColor} muted={muted} /></TabPanel> : null}
-                {canViewOperations ? <TabPanel><LeaveEncashmentsPanel companyId={companyId} canSettle={canSettleEncashments} borderColor={borderColor} muted={muted} /></TabPanel> : null}
-                {canViewOperations ? <TabPanel><CompOffClaimsPanel companyId={companyId} borderColor={borderColor} muted={muted} /></TabPanel> : null}
-                {canViewOperations ? <TabPanel><LeaveBalancesPanel companyId={companyId} borderColor={borderColor} muted={muted} /></TabPanel> : null}
-                {canManageBalances ? <TabPanel><LeaveYearEndPanel companyId={companyId} borderColor={borderColor} muted={muted} /></TabPanel> : null}
+              ) : null}
+              <TabPanels minW={0}>
+                {canViewConfiguration ? <TabPanel p={{ base: 3.5, md: 4 }} minW={0}><LeaveTypeList /></TabPanel> : null}
+                {canViewConfiguration ? <TabPanel p={{ base: 3.5, md: 4 }} minW={0}><LeavePolicyList /></TabPanel> : null}
+                {canViewConfiguration ? <TabPanel p={{ base: 3.5, md: 4 }} minW={0}><PolicyAssignmentsPanel companyId={companyId} canManage={canManage} borderColor={borderColor} muted={muted} lockedResourceType="leave_policy" onEndAssignment={(assignment) => openAssignment(assignment)} refreshKey={assignmentRevision} /></TabPanel> : null}
+                {canViewConfiguration ? <TabPanel p={{ base: 3.5, md: 4 }} minW={0}><LeaveCoveragePanel companyId={companyId} borderColor={borderColor} muted={muted} onManageAssignments={() => setTabIndex(2)} /></TabPanel> : null}
+                {canViewOperations ? <TabPanel p={{ base: 3.5, md: 4 }} minW={0}><LeaveRequestsPanel companyId={companyId} borderColor={borderColor} muted={muted} /></TabPanel> : null}
+                {canViewOperations ? <TabPanel p={{ base: 3.5, md: 4 }} minW={0}><LeaveEncashmentsPanel companyId={companyId} canSettle={canSettleEncashments} borderColor={borderColor} muted={muted} /></TabPanel> : null}
+                {canViewOperations ? <TabPanel p={{ base: 3.5, md: 4 }} minW={0}><CompOffClaimsPanel companyId={companyId} borderColor={borderColor} muted={muted} /></TabPanel> : null}
+                {canViewOperations ? <TabPanel p={{ base: 3.5, md: 4 }} minW={0}><LeaveBalancesPanel companyId={companyId} borderColor={borderColor} muted={muted} /></TabPanel> : null}
+                {canManageBalances ? <TabPanel p={{ base: 3.5, md: 4 }} minW={0}><LeaveYearEndPanel companyId={companyId} borderColor={borderColor} muted={muted} /></TabPanel> : null}
               </TabPanels>
-            </Tabs>
-          </Box>
+            </Box>
+          </Tabs>
         </Stack>
 
         <LeaveTypeDrawer isOpen={typeDisclosure.isOpen} onClose={typeDisclosure.onClose} companyId={companyId} leaveType={editingLeaveType} onSaved={refresh} />

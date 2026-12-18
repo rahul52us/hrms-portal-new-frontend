@@ -451,11 +451,13 @@ const WorkforcePoliciesWorkspace = observer(() => {
               borderWidth="1px"
               borderColor={t.borderColor}
               boxShadow={t.cardShadow}
-              flexWrap="wrap"
+              flexWrap={{ base: "nowrap", md: "wrap" }}
+              overflowX={{ base: "auto", md: "visible" }}
               gap={1}
-              display="inline-flex"
-              w={{ base: "full", md: "auto" }}
+              display="flex"
+              w={{ base: "full", md: "fit-content" }}
               maxW="100%"
+              sx={{ scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}
             >
               {[
                 "Attendance policies",

@@ -1,6 +1,7 @@
 "use client";
 
 import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import axios from "axios";
 import {
   Badge,
@@ -202,10 +203,11 @@ export default function EmployeeCompensationWorkspace({ companyId, canManage }: 
   const [previewLoading, setPreviewLoading] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
 
-  const surface = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const subtle = useColorModeValue("gray.50", "whiteAlpha.50");
+  const t = useWorkspaceV2Tokens();
+  const surface = t.surfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
+  const subtle = t.tableHeadBg;
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -393,49 +395,70 @@ export default function EmployeeCompensationWorkspace({ companyId, canManage }: 
 
   if (!canManage) {
     return (
-      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={8}>
-        <Text fontWeight="700">Employee compensation access is restricted</Text>
-        <Text mt={1} fontSize="sm" color={muted}>A separate compensation permission is required because this screen contains sensitive salary data.</Text>
+      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={8} boxShadow={t.cardShadow}>
+        <Text fontWeight="700" color={t.headingColor}>Employee compensation access is restricted</Text>
+        <Text mt={1} fontSize="xs" color={muted}>A separate compensation permission is required because this screen contains sensitive salary data.</Text>
       </Box>
     );
   }
 
   return (
-    <Stack spacing={4}>
-      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" overflow="hidden">
-        <Flex p={4} gap={3} direction={{ base: "column", md: "row" }} borderBottomWidth="1px" borderColor={border}>
-          <HStack flex="1"><FiSearch /><Input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search employee name, code, username, or designation" /></HStack>
-          <Select maxW={{ md: "210px" }} value={assignmentStatus} onChange={(event) => { setAssignmentStatus(event.target.value); setPage(1); }}>
+    <Stack spacing={{ base: 3, md: 3.5 }}>
+      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden">
+        <Flex p={{ base: 3.5, md: 4 }} gap={2.5} direction={{ base: "column", md: "row" }} borderBottomWidth="1px" borderColor={border} align={{ md: "center" }}>
+          <HStack flex="1"><FiSearch /><Input size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search employee name, code, username, or designation" /></HStack>
+          <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} maxW={{ md: "210px" }} value={assignmentStatus} onChange={(event) => { setAssignmentStatus(event.target.value); setPage(1); }}>
             <option value="all">All employees</option>
             <option value="assigned">Currently assigned</option>
             <option value="scheduled">Future change scheduled</option>
             <option value="unassigned">Not assigned</option>
           </Select>
-          <Button leftIcon={<FiUploadCloud />} variant="outline" onClick={importDrawer.onOpen}>Bulk import</Button>
-          <IconButton aria-label="Refresh compensation" icon={<FiRefreshCw />} variant="outline" isLoading={loading} onClick={() => void loadEmployees()} />
+          <Button size="sm" h="34px" borderRadius="full" borderColor={border} leftIcon={<FiUploadCloud />} variant="outline" onClick={importDrawer.onOpen}>Bulk import</Button>
+          <IconButton aria-label="Refresh compensation" size="sm" h="34px" w="34px" borderRadius="full" borderColor={border} icon={<FiRefreshCw />} variant="outline" isLoading={loading} onClick={() => void loadEmployees()} />
         </Flex>
 
-        {loading ? <Stack p={4}>{[1, 2, 3, 4].map((item) => <Skeleton key={item} h="58px" />)}</Stack> : employees.length === 0 ? (
-          <Box py={14} textAlign="center"><Text fontWeight="700">No employees match this view</Text><Text mt={1} fontSize="sm" color={muted}>Change the search or assignment filter.</Text></Box>
+        {loading ? <Stack p={4} spacing={2.5}>{[1, 2, 3, 4].map((item) => <Skeleton key={item} h="58px" borderRadius="12px" />)}</Stack> : employees.length === 0 ? (
+          <Box py={14} textAlign="center"><Text fontWeight="700" color={t.headingColor}>No employees match this view</Text><Text mt={1} fontSize="xs" color={muted}>Change the search or assignment filter.</Text></Box>
         ) : (
-          <TableContainer>
-            <Table size="sm">
-              <Thead bg={subtle}><Tr><Th>Employee</Th><Th>Current compensation</Th><Th>Monthly gross / net</Th><Th>Upcoming change</Th><Th textAlign="right">Action</Th></Tr></Thead>
-              <Tbody>{employees.map((employee) => {
+          <>
+            <Box display={{ base: "none", lg: "block" }}>
+              <TableContainer overflowX="auto">
+                <Table size="sm">
+                  <Thead bg={subtle}><Tr><Th>Employee</Th><Th>Current compensation</Th><Th>Monthly gross / net</Th><Th>Upcoming change</Th><Th textAlign="right">Action</Th></Tr></Thead>
+                  <Tbody>{employees.map((employee) => {
+                    const current = employee.currentAssignment;
+                    const upcoming = employee.upcomingAssignment;
+                    return <Tr key={employee._id} _hover={{ bg: t.hoverSurfaceBg }}>
+                      <Td><HStack><Avatar size="sm" name={employeeName(employee)} src={employee.pic} /><Box><Text fontWeight="700" color={t.headingColor}>{employeeName(employee)}</Text><Text fontSize="xs" color={muted}>{employee.code || employee.username}{employee.designation ? ` | ${employee.designation}` : ""}</Text></Box></HStack></Td>
+                      <Td>{current ? <Box><Text fontWeight="600">{current.structureNameSnapshot}</Text><Text fontSize="xs" color={muted}>v{current.structureVersionNumber} since {dateKey(current.effectiveFrom)}</Text></Box> : <Badge borderRadius="full" px={2.5} colorScheme="orange">Not assigned</Badge>}</Td>
+                      <Td>{current ? <Box><Text>{formatMoney(current.totals?.monthlyGrossMinor, current.currency, current.currencyMinorUnits)}</Text><Text fontSize="xs" color={muted}>Net {formatMoney(current.totals?.monthlyNetMinor, current.currency, current.currencyMinorUnits)}</Text></Box> : "-"}</Td>
+                      <Td>{upcoming ? <Box><Badge borderRadius="full" px={2.5} colorScheme="blue">{dateKey(upcoming.effectiveFrom)}</Badge><Text mt={1} fontSize="xs">{upcoming.structureNameSnapshot} v{upcoming.structureVersionNumber}</Text></Box> : "-"}</Td>
+                      <Td textAlign="right"><IconButton aria-label={`Manage compensation for ${employeeName(employee)}`} title="Assign compensation and view history" icon={<FiEdit2 />} size="xs" borderRadius="full" variant="ghost" onClick={() => openEmployee(employee)} /></Td>
+                    </Tr>;
+                  })}</Tbody>
+                </Table>
+              </TableContainer>
+            </Box>
+            <Stack display={{ base: "flex", lg: "none" }} spacing={2.5} p={3.5}>
+              {employees.map((employee) => {
                 const current = employee.currentAssignment;
-                const upcoming = employee.upcomingAssignment;
-                return <Tr key={employee._id}>
-                  <Td><HStack><Avatar size="sm" name={employeeName(employee)} src={employee.pic} /><Box><Text fontWeight="700">{employeeName(employee)}</Text><Text fontSize="xs" color={muted}>{employee.code || employee.username}{employee.designation ? ` | ${employee.designation}` : ""}</Text></Box></HStack></Td>
-                  <Td>{current ? <Box><Text fontWeight="600">{current.structureNameSnapshot}</Text><Text fontSize="xs" color={muted}>v{current.structureVersionNumber} since {dateKey(current.effectiveFrom)}</Text></Box> : <Badge colorScheme="orange">Not assigned</Badge>}</Td>
-                  <Td>{current ? <Box><Text>{formatMoney(current.totals?.monthlyGrossMinor, current.currency, current.currencyMinorUnits)}</Text><Text fontSize="xs" color={muted}>Net {formatMoney(current.totals?.monthlyNetMinor, current.currency, current.currencyMinorUnits)}</Text></Box> : "-"}</Td>
-                  <Td>{upcoming ? <Box><Badge colorScheme="blue">{dateKey(upcoming.effectiveFrom)}</Badge><Text mt={1} fontSize="xs">{upcoming.structureNameSnapshot} v{upcoming.structureVersionNumber}</Text></Box> : "-"}</Td>
-                  <Td textAlign="right"><IconButton aria-label={`Manage compensation for ${employeeName(employee)}`} title="Assign compensation and view history" icon={<FiEdit2 />} size="sm" variant="ghost" onClick={() => openEmployee(employee)} /></Td>
-                </Tr>;
-              })}</Tbody>
-            </Table>
-          </TableContainer>
+                return (
+                  <Box key={employee._id} p={3.5} borderWidth="1px" borderColor={border} borderLeftWidth="4px" borderLeftColor={current ? "green.400" : "orange.400"} borderRadius="14px" bg={t.subtleSurfaceBg}>
+                    <Flex justify="space-between" align="center" gap={2}>
+                      <HStack minW={0}><Avatar size="sm" name={employeeName(employee)} src={employee.pic} /><Box minW={0}><Text fontWeight="800" fontSize="sm" color={t.headingColor} noOfLines={1}>{employeeName(employee)}</Text><Text fontSize="xs" color={muted} noOfLines={1}>{employee.code || employee.username}</Text></Box></HStack>
+                      <Button size="xs" h="28px" borderRadius="full" borderColor={border} bg={surface} variant="outline" leftIcon={<FiEdit2 />} flexShrink={0} onClick={() => openEmployee(employee)}>Manage</Button>
+                    </Flex>
+                    <SimpleGrid columns={2} spacing={2} mt={2.5} pt={2} borderTopWidth="1px" borderColor={border}>
+                      <Box><Text fontSize="10px" fontWeight="700" color={muted}>STRUCTURE</Text><Text fontSize="xs" fontWeight="700" noOfLines={1}>{current ? `${current.structureNameSnapshot} (v${current.structureVersionNumber})` : "Not assigned"}</Text></Box>
+                      <Box><Text fontSize="10px" fontWeight="700" color={muted}>MONTHLY GROSS</Text><Text fontSize="xs" fontWeight="700">{current ? formatMoney(current.totals?.monthlyGrossMinor, current.currency, current.currencyMinorUnits) : "-"}</Text></Box>
+                    </SimpleGrid>
+                  </Box>
+                );
+              })}
+            </Stack>
+          </>
         )}
-        <Flex p={4} borderTopWidth="1px" borderColor={border} justify="space-between" align="center"><Text fontSize="sm" color={muted}>{total} matching employee{total === 1 ? "" : "s"}</Text><HStack><Button size="sm" variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</Button><Text fontSize="sm">{page} / {Math.max(1, totalPages)}</Text><Button size="sm" variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack></Flex>
+        <Flex px={{ base: 3.5, md: 4 }} py={3} borderTopWidth="1px" borderColor={border} justify="space-between" align="center" gap={2} flexWrap="wrap"><Text fontSize="xs" fontWeight="600" color={muted}>{total} matching employee{total === 1 ? "" : "s"}</Text><HStack spacing={1.5}><Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Prev</Button><Badge borderRadius="full" px={2.5} py={0.5} bg={t.subtleSurfaceBg} color={t.headingColor} borderWidth="1px" borderColor={border}>{page} / {Math.max(1, totalPages)}</Badge><Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack></Flex>
       </Box>
 
       <DashboardDrawer

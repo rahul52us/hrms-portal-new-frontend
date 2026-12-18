@@ -1,25 +1,51 @@
 .workforce-calendar .fc {
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: rgba(15, 23, 42, 0.03);
   --fc-border-color: var(--chakra-colors-gray-200);
   --fc-today-bg-color: var(--chakra-colors-blue-50);
   font-size: 13px;
 }
-.workforce-calendar .fc .fc-col-header-cell-cushion { padding: 12px 4px; font-weight: 600; }
+.workforce-calendar .fc .fc-col-header-cell-cushion { padding: 12px 4px; font-weight: 700; }
 .workforce-calendar .fc .fc-daygrid-day-frame { min-height: 120px; }
-.workforce-calendar .fc .fc-daygrid-day-number { padding: 8px; }
+.workforce-calendar .fc .fc-daygrid-day-number { padding: 8px; font-weight: 600; }
 .workforce-calendar .fc .fc-event {
-  padding: 3px 5px;
+  padding: 3px 6px;
   margin: 3px 4px;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
   white-space: normal;
   overflow-wrap: anywhere;
   line-height: 1.35;
-  font-weight: 500;
+  font-weight: 600;
 }
 .workforce-calendar .fc .fc-daygrid-more-link { margin: 3px 5px; cursor: pointer; }
 .workforce-calendar .fc .fc-daygrid-day { cursor: pointer; }
 .workforce-calendar .fc .fc-daygrid-day:hover { background: var(--chakra-colors-blue-50); }
-.workforce-calendar .planner-day-button { padding: 2px 4px; border-radius: 3px; }
+.workforce-calendar .planner-day-button { padding: 2px 4px; border-radius: 6px; }
 .workforce-calendar .planner-day-button:focus-visible { outline: 2px solid var(--chakra-colors-blue-500); outline-offset: 2px; }
-.chakra-ui-dark .workforce-calendar .fc { --fc-border-color: var(--chakra-colors-gray-700); --fc-today-bg-color: var(--chakra-colors-gray-700); }
-.chakra-ui-dark .workforce-calendar .fc .fc-daygrid-day:hover { background: var(--chakra-colors-gray-700); }
+.chakra-ui-dark .workforce-calendar .fc {
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: rgba(255, 255, 255, 0.03);
+  --fc-border-color: rgba(255, 255, 255, 0.10);
+  --fc-today-bg-color: rgba(59, 130, 246, 0.14);
+  color: #E2E8F0;
+}
+.chakra-ui-dark .workforce-calendar .fc .fc-col-header,
+.chakra-ui-dark .workforce-calendar .fc .fc-col-header-cell,
+.chakra-ui-dark .workforce-calendar .fc th {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  color: #CBD5E1 !important;
+}
+.chakra-ui-dark .workforce-calendar .fc .fc-col-header-cell-cushion,
+.chakra-ui-dark .workforce-calendar .fc .fc-daygrid-day-number,
+.chakra-ui-dark .workforce-calendar .fc .planner-day-button {
+  color: #E2E8F0;
+}
+.chakra-ui-dark .workforce-calendar .fc .fc-day-other {
+  background-color: rgba(255, 255, 255, 0.02) !important;
+}
+.chakra-ui-dark .workforce-calendar .fc .fc-day-other .fc-daygrid-day-number,
+.chakra-ui-dark .workforce-calendar .fc .fc-day-other .planner-day-button {
+  color: #64748B;
+}
+.chakra-ui-dark .workforce-calendar .fc .fc-daygrid-day:hover { background: rgba(255, 255, 255, 0.06); }

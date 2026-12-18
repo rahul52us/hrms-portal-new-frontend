@@ -35,11 +35,13 @@ import {
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useState } from "react";
 import { FiCheck, FiEye, FiX } from "react-icons/fi";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 const color = (status: string) => ({ submitted: "orange", approved: "green", rejected: "red", cancelled: "gray", withdrawn: "gray" }[status] || "gray");
 const date = (value: string) => new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${value.slice(0, 10)}T00:00:00Z`));
 
 export default function LeaveRequestsPanel({ companyId, borderColor, muted }: { companyId: string; borderColor: string; muted: string }) {
+  const t = useWorkspaceV2Tokens();
   const toast = useToast();
   const details = useDisclosure();
   const canApprove = hasPermission(stores.auth.user, PERMISSION_KEYS.APPROVE_LEAVE_REQUESTS);
@@ -137,14 +139,18 @@ export default function LeaveRequestsPanel({ companyId, borderColor, muted }: { 
 
   return (
     <Stack spacing={4}>
-      <Flex justify="space-between" direction={{ base: "column", md: "row" }} gap={3}>
+      <Flex justify="space-between" direction={{ base: "column", md: "row" }} align={{ md: "center" }} gap={3}>
         <Box>
-          <Text fontWeight="800">Employee leave requests</Text>
-          <Text fontSize="sm" color={muted}>Requests are limited to your current company and HR scope.</Text>
+          <Text fontWeight="800" color={t.headingColor}>Employee leave requests</Text>
+          <Text fontSize="xs" color={muted}>Requests are limited to your current company and HR scope.</Text>
         </Box>
         <Select
           size="sm"
-          maxW="210px"
+          h="34px"
+          borderRadius="full"
+          bg={t.subtleSurfaceBg}
+          borderColor={borderColor}
+          w={{ base: "full", md: "210px" }}
           value={status}
           onChange={(event) => { setStatus(event.target.value); setPage(1); }}
         >
@@ -158,44 +164,44 @@ export default function LeaveRequestsPanel({ companyId, borderColor, muted }: { 
       </Flex>
 
       {loading ? (
-        <Stack><Skeleton h="92px" /><Skeleton h="92px" /></Stack>
+        <Stack spacing={2.5}><Skeleton h="92px" borderRadius="14px" /><Skeleton h="92px" borderRadius="14px" /></Stack>
       ) : items.length === 0 ? (
-        <Box py={12} textAlign="center" borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="md">
-          <Text color={muted}>No requests match this filter.</Text>
+        <Box py={12} textAlign="center" borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="16px" bg={t.subtleSurfaceBg}>
+          <Text fontWeight="600" color={muted}>No requests match this filter.</Text>
         </Box>
       ) : (
-        <Stack spacing={0} borderWidth="1px" borderColor={borderColor} borderRadius="md" overflow="hidden">
-          {items.map((request, index) => (
-            <Flex key={request._id} p={4} direction={{ base: "column", lg: "row" }} justify="space-between" gap={3} borderBottomWidth={index === items.length - 1 ? 0 : "1px"}>
-              <Box>
+        <Stack spacing={2.5}>
+          {items.map((request) => (
+            <Flex key={request._id} p={4} direction={{ base: "column", lg: "row" }} justify="space-between" gap={3} borderWidth="1px" borderColor={borderColor} borderLeftWidth="4px" borderLeftColor={`${color(request.status)}.400`} borderRadius="14px" bg={t.subtleSurfaceBg}>
+              <Box minW={0}>
                 <HStack flexWrap="wrap">
-                  <Text fontWeight="800">{request.employee?.name || "Employee"}</Text>
-                  <Text fontSize="sm" color={muted}>{request.employee?.code || request.employee?.username}</Text>
-                  <Badge colorScheme={color(request.status)}>{request.status}</Badge>
+                  <Text fontWeight="800" fontSize="sm" color={t.headingColor}>{request.employee?.name || "Employee"}</Text>
+                  <Text fontSize="xs" color={muted}>{request.employee?.code || request.employee?.username}</Text>
+                  <Badge borderRadius="full" px={2.5} colorScheme={color(request.status)}>{request.status}</Badge>
                   {request.cancellationStatus && request.cancellationStatus !== "none" ? (
-                    <Badge colorScheme={request.cancellationStatus === "submitted" ? "orange" : request.cancellationStatus === "rejected" ? "red" : "gray"}>
+                    <Badge borderRadius="full" px={2} colorScheme={request.cancellationStatus === "submitted" ? "orange" : request.cancellationStatus === "rejected" ? "red" : "gray"}>
                       Cancellation {request.cancellationStatus}
                     </Badge>
                   ) : null}
                   {request.documentRequirementSnapshot?.required ? (
-                    <Badge colorScheme={request.documentStatus === "pending" ? "red" : request.documentStatus === "submitted" ? "orange" : "green"}>
+                    <Badge borderRadius="full" px={2} colorScheme={request.documentStatus === "pending" ? "red" : request.documentStatus === "submitted" ? "orange" : "green"}>
                       Document {String(request.documentStatus || "pending").replace(/_/g, " ")}
                     </Badge>
                   ) : null}
                 </HStack>
-                <Text mt={1} fontSize="sm">{request.leaveTypeNameSnapshot} | {date(request.fromDate)}{request.toDate !== request.fromDate ? ` to ${date(request.toDate)}` : ""}</Text>
+                <Text mt={1} fontSize="sm" fontWeight="600">{request.leaveTypeNameSnapshot} | {date(request.fromDate)}{request.toDate !== request.fromDate ? ` to ${date(request.toDate)}` : ""}</Text>
                 <Text mt={1} fontSize="xs" color={muted}>{request.chargedUnits} {request.leaveUnit} charged | {request.reason}</Text>
               </Box>
-              <Button size="sm" variant="outline" leftIcon={<FiEye />} alignSelf={{ lg: "center" }} onClick={() => open(request)}>Review</Button>
+              <Button size="xs" h="30px" px={3.5} borderRadius="full" borderColor={borderColor} bg={t.surfaceBg} variant="outline" leftIcon={<FiEye />} alignSelf={{ lg: "center" }} onClick={() => open(request)}>Review</Button>
             </Flex>
           ))}
         </Stack>
       )}
 
-      <HStack justify="end">
-        <Button size="sm" variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</Button>
-        <Text fontSize="sm">Page {page} of {totalPages}</Text>
-        <Button size="sm" variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button>
+      <HStack justify="end" spacing={2}>
+        <Button size="xs" borderRadius="full" borderColor={borderColor} variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</Button>
+        <Badge borderRadius="full" px={2.5} py={0.5} bg={t.subtleSurfaceBg} color={t.headingColor} borderWidth="1px" borderColor={borderColor}>Page {page} of {totalPages}</Badge>
+        <Button size="xs" borderRadius="full" borderColor={borderColor} variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button>
       </HStack>
 
       <Drawer isOpen={details.isOpen} onClose={details.onClose} placement="right" size="lg">
