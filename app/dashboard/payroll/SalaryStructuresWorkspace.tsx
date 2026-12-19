@@ -1,6 +1,7 @@
 "use client";
 
 import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import axios from "axios";
 import {
   Badge,
@@ -220,10 +221,11 @@ export default function SalaryStructuresWorkspace({ companyId, canManage }: Prop
   const [previewLoading, setPreviewLoading] = useState(false);
   const [archiveReason, setArchiveReason] = useState("");
 
-  const surface = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const subtle = useColorModeValue("gray.50", "whiteAlpha.50");
+  const t = useWorkspaceV2Tokens();
+  const surface = t.surfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
+  const subtle = t.tableHeadBg;
 
   useEffect(() => {
     const timer = window.setTimeout(() => { setSearch(searchInput.trim()); setPage(1); }, 300);
@@ -493,39 +495,67 @@ export default function SalaryStructuresWorkspace({ companyId, canManage }: Prop
   }, [components, rules]);
 
   return (
-    <Stack spacing={4}>
-      <Flex bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={4} gap={3} direction={{ base: "column", lg: "row" }} align={{ base: "stretch", lg: "center" }} justify="space-between">
-        <Box><Text fontSize="lg" fontWeight="800">Salary structures</Text><Text fontSize="sm" color={muted}>Effective-dated templates with immutable published versions and exact calculation snapshots.</Text></Box>
-        {canManage ? <Button leftIcon={<FiPlus />} colorScheme="blue" onClick={openCreate}>New structure</Button> : null}
+    <Stack spacing={{ base: 3, md: 3.5 }}>
+      <Flex bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 3.5, md: 4 }} boxShadow={t.cardShadow} gap={3} direction={{ base: "column", lg: "row" }} align={{ base: "stretch", lg: "center" }} justify="space-between">
+        <Box><Text fontSize="md" fontWeight="800" color={t.headingColor}>Salary structures</Text><Text fontSize="xs" color={muted}>Effective-dated templates with immutable published versions and exact calculation snapshots.</Text></Box>
+        {canManage ? <Button size="sm" h="34px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={openCreate}>New structure</Button> : null}
       </Flex>
 
-      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" overflow="hidden">
-        <Flex p={4} gap={3} direction={{ base: "column", md: "row" }} borderBottomWidth="1px" borderColor={border}>
-          <HStack flex="1"><FiSearch /><Input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search structure name or code" /></HStack>
-          <Select maxW={{ md: "180px" }} value={status} onChange={(event) => { setStatus(event.target.value as typeof status); setPage(1); }}><option value="active">Active</option><option value="archived">Archived</option><option value="all">All statuses</option></Select>
-          <IconButton aria-label="Refresh salary structures" icon={<FiRefreshCw />} variant="outline" isLoading={loading} onClick={() => void loadStructures()} />
+      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden">
+        <Flex p={{ base: 3.5, md: 4 }} gap={2.5} direction={{ base: "column", md: "row" }} borderBottomWidth="1px" borderColor={border} align={{ md: "center" }}>
+          <HStack flex="1"><FiSearch /><Input size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search structure name or code" /></HStack>
+          <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} maxW={{ md: "180px" }} value={status} onChange={(event) => { setStatus(event.target.value as typeof status); setPage(1); }}><option value="active">Active</option><option value="archived">Archived</option><option value="all">All statuses</option></Select>
+          <IconButton aria-label="Refresh salary structures" size="sm" h="34px" w="34px" borderRadius="full" borderColor={border} icon={<FiRefreshCw />} variant="outline" isLoading={loading} onClick={() => void loadStructures()} />
         </Flex>
-        {loading ? <Stack p={4}>{[1, 2, 3].map((item) => <Skeleton key={item} h="56px" />)}</Stack> : items.length === 0 ? (
-          <Box py={14} textAlign="center"><Text fontWeight="700">No salary structures found</Text><Text mt={1} fontSize="sm" color={muted}>Create a draft using the active salary components.</Text></Box>
+        {loading ? <Stack p={4} spacing={2.5}>{[1, 2, 3].map((item) => <Skeleton key={item} h="56px" borderRadius="12px" />)}</Stack> : items.length === 0 ? (
+          <Box py={14} textAlign="center"><Text fontWeight="700" color={t.headingColor}>No salary structures found</Text><Text mt={1} fontSize="xs" color={muted}>Create a draft using the active salary components.</Text></Box>
         ) : (
-          <TableContainer><Table size="sm"><Thead bg={subtle}><Tr><Th>Structure</Th><Th>Version state</Th><Th>Effective period</Th><Th>Monthly preview</Th><Th>Status</Th><Th textAlign="right">Actions</Th></Tr></Thead><Tbody>
-            {items.map((structure) => {
-              const version = structure.draftVersion || structure.latestPublishedVersion;
-              return <Tr key={structure._id}>
-                <Td><Text fontWeight="700">{structure.name}</Text><Text fontSize="xs" color={muted}>{structure.code}</Text></Td>
-                <Td>{structure.draftVersion ? <Badge colorScheme="orange">Draft v{structure.draftVersion.versionNumber}</Badge> : structure.latestPublishedVersion ? <Badge colorScheme="green">Published v{structure.latestPublishedVersion.versionNumber}</Badge> : <Badge>Not published</Badge>}</Td>
-                <Td fontSize="sm">{structure.latestPublishedVersion?.effectiveFrom ? `${String(structure.latestPublishedVersion.effectiveFrom).slice(0, 10)}${structure.latestPublishedVersion.effectiveTo ? ` to ${String(structure.latestPublishedVersion.effectiveTo).slice(0, 10)}` : " onward"}` : "-"}</Td>
-                <Td><Text fontSize="sm">Gross {formatMoney(version?.preview?.monthlyGrossMinor, { currency: version?.currency || settings.currency, currencyMinorUnits: version?.currencyMinorUnits ?? settings.currencyMinorUnits })}</Text><Text fontSize="xs" color={muted}>Net {formatMoney(version?.preview?.monthlyNetMinor, { currency: version?.currency || settings.currency, currencyMinorUnits: version?.currencyMinorUnits ?? settings.currencyMinorUnits })}</Text></Td>
-                <Td><Badge colorScheme={structure.status === "active" ? "green" : "gray"}>{structure.status}</Badge></Td>
-                <Td><HStack justify="flex-end"><IconButton aria-label={`Open ${structure.name}`} title="Open structure" icon={<FiEdit2 />} size="sm" variant="ghost" onClick={() => void loadDetail(structure)} />
-                  {canManage && structure.status === "active" ? <IconButton aria-label={`Archive ${structure.name}`} title={structure.draftVersion ? "Cancel the draft before archiving" : "Archive"} icon={<FiArchive />} size="sm" variant="ghost" colorScheme="red" isDisabled={Boolean(structure.draftVersion)} onClick={() => { setSelected(structure); setArchiveReason(""); archiveDialog.onOpen(); }} /> : null}
-                  {canManage && structure.status === "archived" ? <IconButton aria-label={`Restore ${structure.name}`} title="Restore" icon={<FiRotateCcw />} size="sm" variant="ghost" onClick={() => void restore(structure)} /> : null}
-                </HStack></Td>
-              </Tr>;
-            })}
-          </Tbody></Table></TableContainer>
+          <>
+            <Box display={{ base: "none", lg: "block" }}>
+              <TableContainer overflowX="auto"><Table size="sm"><Thead bg={subtle}><Tr><Th>Structure</Th><Th>Version state</Th><Th>Effective period</Th><Th>Monthly preview</Th><Th>Status</Th><Th textAlign="right">Actions</Th></Tr></Thead><Tbody>
+                {items.map((structure) => {
+                  const version = structure.draftVersion || structure.latestPublishedVersion;
+                  return <Tr key={structure._id} _hover={{ bg: t.hoverSurfaceBg }}>
+                    <Td><Text fontWeight="700" color={t.headingColor}>{structure.name}</Text><Text fontSize="xs" color={muted}>{structure.code}</Text></Td>
+                    <Td>{structure.draftVersion ? <Badge borderRadius="full" px={2.5} colorScheme="orange">Draft v{structure.draftVersion.versionNumber}</Badge> : structure.latestPublishedVersion ? <Badge borderRadius="full" px={2.5} colorScheme="green">Published v{structure.latestPublishedVersion.versionNumber}</Badge> : <Badge borderRadius="full" px={2.5}>Not published</Badge>}</Td>
+                    <Td fontSize="sm">{structure.latestPublishedVersion?.effectiveFrom ? `${String(structure.latestPublishedVersion.effectiveFrom).slice(0, 10)}${structure.latestPublishedVersion.effectiveTo ? ` to ${String(structure.latestPublishedVersion.effectiveTo).slice(0, 10)}` : " onward"}` : "-"}</Td>
+                    <Td><Text fontSize="sm">Gross {formatMoney(version?.preview?.monthlyGrossMinor, { currency: version?.currency || settings.currency, currencyMinorUnits: version?.currencyMinorUnits ?? settings.currencyMinorUnits })}</Text><Text fontSize="xs" color={muted}>Net {formatMoney(version?.preview?.monthlyNetMinor, { currency: version?.currency || settings.currency, currencyMinorUnits: version?.currencyMinorUnits ?? settings.currencyMinorUnits })}</Text></Td>
+                    <Td><Badge borderRadius="full" px={2.5} colorScheme={structure.status === "active" ? "green" : "gray"}>{structure.status}</Badge></Td>
+                    <Td><HStack justify="flex-end" spacing={1}><IconButton aria-label={`Open ${structure.name}`} title="Open structure" icon={<FiEdit2 />} size="xs" borderRadius="full" variant="ghost" onClick={() => void loadDetail(structure)} />
+                      {canManage && structure.status === "active" ? <IconButton aria-label={`Archive ${structure.name}`} title={structure.draftVersion ? "Cancel the draft before archiving" : "Archive"} icon={<FiArchive />} size="xs" borderRadius="full" variant="ghost" colorScheme="red" isDisabled={Boolean(structure.draftVersion)} onClick={() => { setSelected(structure); setArchiveReason(""); archiveDialog.onOpen(); }} /> : null}
+                      {canManage && structure.status === "archived" ? <IconButton aria-label={`Restore ${structure.name}`} title="Restore" icon={<FiRotateCcw />} size="xs" borderRadius="full" variant="ghost" onClick={() => void restore(structure)} /> : null}
+                    </HStack></Td>
+                  </Tr>;
+                })}
+              </Tbody></Table></TableContainer>
+            </Box>
+            <Stack display={{ base: "flex", lg: "none" }} spacing={2.5} p={3.5}>
+              {items.map((structure) => {
+                const version = structure.draftVersion || structure.latestPublishedVersion;
+                return (
+                  <Box key={structure._id} p={3.5} borderWidth="1px" borderColor={border} borderLeftWidth="4px" borderLeftColor={structure.status === "active" ? "green.400" : "gray.400"} borderRadius="14px" bg={t.subtleSurfaceBg}>
+                    <Flex justify="space-between" align="start" gap={2}>
+                      <Box minW={0}><Text fontWeight="800" fontSize="sm" color={t.headingColor}>{structure.name}</Text><Text fontSize="xs" color={muted}>{structure.code}</Text></Box>
+                      {structure.draftVersion ? <Badge borderRadius="full" px={2} fontSize="10px" colorScheme="orange">Draft v{structure.draftVersion.versionNumber}</Badge> : structure.latestPublishedVersion ? <Badge borderRadius="full" px={2} fontSize="10px" colorScheme="green">v{structure.latestPublishedVersion.versionNumber}</Badge> : <Badge borderRadius="full" px={2} fontSize="10px">Draft</Badge>}
+                    </Flex>
+                    <SimpleGrid columns={2} spacing={2} mt={2.5} pt={2} borderTopWidth="1px" borderColor={border}>
+                      <Box><Text fontSize="10px" fontWeight="700" color={muted}>GROSS</Text><Text fontSize="xs" fontWeight="700">{formatMoney(version?.preview?.monthlyGrossMinor, { currency: version?.currency || settings.currency, currencyMinorUnits: version?.currencyMinorUnits ?? settings.currencyMinorUnits })}</Text></Box>
+                      <Box><Text fontSize="10px" fontWeight="700" color={muted}>NET</Text><Text fontSize="xs" fontWeight="700">{formatMoney(version?.preview?.monthlyNetMinor, { currency: version?.currency || settings.currency, currencyMinorUnits: version?.currencyMinorUnits ?? settings.currencyMinorUnits })}</Text></Box>
+                    </SimpleGrid>
+                    <Flex mt={2.5} pt={2} borderTopWidth="1px" borderColor={border} justify="space-between" align="center">
+                      <Badge borderRadius="full" px={2} fontSize="10px" colorScheme={structure.status === "active" ? "green" : "gray"}>{structure.status}</Badge>
+                      <HStack spacing={1.5}>
+                        <Button size="xs" h="28px" borderRadius="full" variant="outline" borderColor={border} bg={surface} leftIcon={<FiEdit2 />} onClick={() => void loadDetail(structure)}>Open</Button>
+                        {canManage && structure.status === "archived" ? <Button size="xs" h="28px" borderRadius="full" variant="outline" leftIcon={<FiRotateCcw />} onClick={() => void restore(structure)}>Restore</Button> : null}
+                      </HStack>
+                    </Flex>
+                  </Box>
+                );
+              })}
+            </Stack>
+          </>
         )}
-        <Flex p={4} borderTopWidth="1px" borderColor={border} justify="space-between" align="center"><Text fontSize="sm" color={muted}>{total} matching structure{total === 1 ? "" : "s"}</Text><HStack><Button size="sm" variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</Button><Text fontSize="sm">{page} / {Math.max(1, totalPages)}</Text><Button size="sm" variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack></Flex>
+        <Flex px={{ base: 3.5, md: 4 }} py={3} borderTopWidth="1px" borderColor={border} justify="space-between" align="center" gap={2} flexWrap="wrap"><Text fontSize="xs" fontWeight="600" color={muted}>{total} matching structure{total === 1 ? "" : "s"}</Text><HStack spacing={1.5}><Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Prev</Button><Badge borderRadius="full" px={2.5} py={0.5} bg={t.subtleSurfaceBg} color={t.headingColor} borderWidth="1px" borderColor={border}>{page} / {Math.max(1, totalPages)}</Badge><Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack></Flex>
       </Box>
 
       <DashboardDrawer

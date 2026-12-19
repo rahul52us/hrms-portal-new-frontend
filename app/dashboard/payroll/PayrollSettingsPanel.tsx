@@ -17,6 +17,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useState } from "react";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type Props = { companyId: string; canManage: boolean };
 
@@ -57,9 +58,10 @@ export default function PayrollSettingsPanel({ companyId, canManage }: Props) {
   const [form, setForm] = useState(defaults);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const surface = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
+  const t = useWorkspaceV2Tokens();
+  const surface = t.surfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
 
   const load = useCallback(async () => {
     if (!companyId) return;
@@ -91,14 +93,14 @@ export default function PayrollSettingsPanel({ companyId, canManage }: Props) {
     }
   };
 
-  if (loading) return <Skeleton h="280px" borderRadius="md" />;
+  if (loading) return <Skeleton h="280px" borderRadius="18px" />;
 
   return (
-    <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={{ base: 4, md: 6 }}>
+    <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 4, md: 6 }} boxShadow={t.cardShadow}>
       <Stack spacing={6} maxW="900px">
         <Box>
-          <Text fontSize="lg" fontWeight="800">Payroll settings</Text>
-          <Text mt={1} fontSize="sm" color={muted}>Defaults copied into each salary-structure version. Existing published versions never change.</Text>
+          <Text fontSize="lg" fontWeight="800" color={t.headingColor}>Payroll settings</Text>
+          <Text mt={1} fontSize="xs" color={muted}>Defaults copied into each salary-structure version. Existing published versions never change.</Text>
         </Box>
         <SimpleGrid columns={{ base: 1, md: 2 }} spacing={5}>
           <FormControl isRequired>
@@ -179,7 +181,7 @@ export default function PayrollSettingsPanel({ companyId, canManage }: Props) {
             <FormHelperText>Company policy in years. Finalized payroll remains immutable and is never auto-deleted.</FormHelperText>
           </FormControl>
         </SimpleGrid>
-        {canManage ? <Button alignSelf="flex-start" colorScheme="blue" isLoading={saving} isDisabled={!/^[A-Z]{3}$/.test(form.currency) || form.payDay < 1 || form.payDay > 31 || form.payrollReminderDay < 1 || form.payrollReminderDay > 28} onClick={() => void save()}>Save settings</Button> : null}
+        {canManage ? <Button alignSelf="flex-start" size="sm" h="36px" borderRadius="full" px={5} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} isLoading={saving} isDisabled={!/^[A-Z]{3}$/.test(form.currency) || form.payDay < 1 || form.payDay > 31 || form.payrollReminderDay < 1 || form.payrollReminderDay > 28} onClick={() => void save()}>Save settings</Button> : null}
       </Stack>
     </Box>
   );

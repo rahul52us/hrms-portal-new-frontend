@@ -43,6 +43,7 @@ import {
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FiDollarSign, FiEye, FiRefreshCw } from "react-icons/fi";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type Props = {
   companyId: string;
@@ -78,6 +79,7 @@ const statusColor = (status: string) => ({
 }[status] || "gray");
 
 export default function LeaveEncashmentsPanel({ companyId, canSettle, borderColor, muted }: Props) {
+  const t = useWorkspaceV2Tokens();
   const toast = useToast();
   const details = useDisclosure();
   const cancelDialog = useDisclosure();
@@ -180,13 +182,13 @@ export default function LeaveEncashmentsPanel({ companyId, canSettle, borderColo
 
   return (
     <>
-      <Flex mb={4} direction={{ base: "column", md: "row" }} justify="space-between" gap={3}>
+      <Flex mb={4} direction={{ base: "column", md: "row" }} justify="space-between" align={{ md: "center" }} gap={3}>
         <Box>
-          <Text fontWeight="800">Leave encashment</Text>
-          <Text fontSize="sm" color={muted}>Track approvals and record payout after leave units have been debited.</Text>
+          <Text fontWeight="800" color={t.headingColor}>Leave encashment</Text>
+          <Text fontSize="xs" color={muted}>Track approvals and record payout after leave units have been debited.</Text>
         </Box>
-        <HStack>
-          <Select size="sm" value={status} onChange={(event) => setStatus(event.target.value)} maxW="180px">
+        <HStack flexWrap="wrap">
+          <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={borderColor} value={status} onChange={(event) => setStatus(event.target.value)} w={{ base: "full", sm: "190px" }}>
             <option value="">All statuses</option>
             <option value="submitted">Submitted</option>
             <option value="approved">Approved</option>
@@ -194,34 +196,38 @@ export default function LeaveEncashmentsPanel({ companyId, canSettle, borderColo
             <option value="withdrawn">Withdrawn</option>
             <option value="cancelled">Cancelled</option>
           </Select>
-          <Button size="sm" variant="outline" leftIcon={<FiRefreshCw />} onClick={load}>Refresh</Button>
+          <Button size="sm" h="34px" borderRadius="full" borderColor={borderColor} variant="outline" leftIcon={<FiRefreshCw />} onClick={load}>Refresh</Button>
         </HStack>
       </Flex>
 
       {items.length === 0 ? (
-        <Box py={12} borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="md" textAlign="center">
-          <Text color={muted}>No leave encashment requests found.</Text>
+        <Box py={12} borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="16px" bg={t.subtleSurfaceBg} textAlign="center">
+          <Text fontWeight="600" color={muted}>No leave encashment requests found.</Text>
         </Box>
       ) : (
-        <Stack spacing={0} borderWidth="1px" borderColor={borderColor} borderRadius="md" overflow="hidden">
-          {items.map((request, index) => (
+        <Stack spacing={2.5}>
+          {items.map((request) => (
             <Flex
               key={request._id}
               p={4}
               direction={{ base: "column", lg: "row" }}
               justify="space-between"
-              gap={4}
-              borderBottomWidth={index === items.length - 1 ? "0" : "1px"}
+              gap={3.5}
+              borderWidth="1px"
               borderColor={borderColor}
+              borderLeftWidth="4px"
+              borderLeftColor={`${statusColor(request.status)}.400`}
+              borderRadius="14px"
+              bg={t.subtleSurfaceBg}
             >
               <Box minW={0}>
                 <HStack flexWrap="wrap">
-                  <Text fontWeight="800">{request.employee?.name || request.employee?.username || "Employee"}</Text>
+                  <Text fontWeight="800" fontSize="sm" color={t.headingColor}>{request.employee?.name || request.employee?.username || "Employee"}</Text>
                   <Text fontSize="xs" color={muted}>{request.employee?.code || ""}</Text>
-                  <Badge>{request.leaveTypeCodeSnapshot}</Badge>
-                  <Badge colorScheme={statusColor(request.status)}>{label(request.status)}</Badge>
+                  <Badge borderRadius="full" px={2}>{request.leaveTypeCodeSnapshot}</Badge>
+                  <Badge borderRadius="full" px={2.5} colorScheme={statusColor(request.status)}>{label(request.status)}</Badge>
                   {request.status === "approved" ? (
-                    <Badge colorScheme={request.payoutStatus === "paid" ? "green" : "orange"}>
+                    <Badge borderRadius="full" px={2} colorScheme={request.payoutStatus === "paid" ? "green" : "orange"}>
                       Payout {label(request.payoutStatus)}
                     </Badge>
                   ) : null}
@@ -231,7 +237,7 @@ export default function LeaveEncashmentsPanel({ companyId, canSettle, borderColo
                 </Text>
                 <Text mt={1} fontSize="xs" color={muted}>Requested {formatDate(request.requestedAt)}</Text>
               </Box>
-              <Button alignSelf={{ lg: "center" }} size="sm" variant="outline" leftIcon={<FiEye />} onClick={() => open(request)}>View</Button>
+              <Button alignSelf={{ lg: "center" }} size="xs" h="30px" px={3.5} borderRadius="full" borderColor={borderColor} bg={t.surfaceBg} variant="outline" leftIcon={<FiEye />} onClick={() => open(request)}>View</Button>
             </Flex>
           ))}
         </Stack>

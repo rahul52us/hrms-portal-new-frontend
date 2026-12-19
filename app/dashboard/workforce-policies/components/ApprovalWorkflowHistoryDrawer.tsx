@@ -2,6 +2,7 @@
 
 import axios from "axios";
 import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import { formatPolicyDate } from "@/app/config/utils/policyDates";
 import {
   Alert,
@@ -41,6 +42,7 @@ type Props = {
 };
 
 export default function ApprovalWorkflowHistoryDrawer({ isOpen, onClose, companyId, workflow, canManage, onSaved }: Props) {
+  const t = useWorkspaceV2Tokens();
   const toast = useToast();
   const [versions, setVersions] = useState<ApprovalWorkflowVersion[]>([]);
   const [loading, setLoading] = useState(false);
@@ -83,16 +85,16 @@ export default function ApprovalWorkflowHistoryDrawer({ isOpen, onClose, company
       subtitle={`${workflow?.code} version history`}
       maxW={{ base: "100%", md: "50%" }}
       footerContent={
-        <Button variant="ghost" onClick={onClose}>Close</Button>
+        <Button variant="ghost" borderRadius="full" onClick={onClose}>Close</Button>
       }
     >
-      {loading ? <Stack spacing={3}><Skeleton h="100px" /><Skeleton h="100px" /></Stack> : error ? <Alert status="error"><AlertIcon /><AlertDescription>{error}</AlertDescription></Alert> : (
-        <Stack spacing={4}>
+      {loading ? <Stack spacing={3}><Skeleton h="100px" borderRadius="14px" /><Skeleton h="100px" borderRadius="14px" /></Stack> : error ? <Alert status="error" borderRadius="12px"><AlertIcon /><AlertDescription>{error}</AlertDescription></Alert> : (
+        <Stack spacing={3}>
           {versions.map((version) => (
-            <Box key={version._id} borderWidth="1px" borderRadius="md" p={4}>
+            <Box key={version._id} borderWidth="1px" borderColor={t.borderColor} bg={t.subtleSurfaceBg} borderRadius="14px" p={3.5}>
               <HStack justify="space-between" align="start">
-                <Box><Text fontWeight="800">Version {version.versionNumber}</Text><Text fontSize="xs" color="gray.500">Effective from {version.effectiveFrom ? formatPolicyDate(version.effectiveFrom) : "publication date"}</Text><Text fontSize="xs" color="gray.500">{version.changeReason || "No change reason recorded"}</Text></Box>
-                <Badge colorScheme={version.status === "published" ? "green" : version.status === "draft" ? "yellow" : "gray"}>{version.status}</Badge>
+                <Box><Text fontWeight="700" color={t.headingColor}>Version {version.versionNumber}</Text><Text fontSize="xs" color={t.mutedColor}>Effective from {version.effectiveFrom ? formatPolicyDate(version.effectiveFrom) : "publication date"}</Text><Text fontSize="xs" color={t.mutedColor}>{version.changeReason || "No change reason recorded"}</Text></Box>
+                <Badge borderRadius="full" px={2} colorScheme={version.status === "published" ? "green" : version.status === "draft" ? "yellow" : "gray"}>{version.status}</Badge>
               </HStack>
               <HStack mt={3} spacing={1} flexWrap="wrap">
                 {(version.applicableTo?.length ? version.applicableTo : workflow?.applicableTo || []).map((requestType) => (

@@ -19,6 +19,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { workforcePolicyStore } from "@/app/store/workforcePolicyStore/workforcePolicyStore";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 
@@ -47,6 +48,7 @@ const PolicyAuditPanel = observer(({
   borderColor: string;
   muted: string;
 }) => {
+  const t = useWorkspaceV2Tokens();
   const [entityType, setEntityType] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -80,14 +82,18 @@ const PolicyAuditPanel = observer(({
     <Stack spacing={4}>
       <SimpleGrid columns={{ base: 1, md: 2, xl: 4 }} spacing={3}>
         <FormControl minW={0}>
-          <FormLabel fontSize="sm" htmlFor="policy-audit-search">Search</FormLabel>
-          <Input id="policy-audit-search" size="sm" type="search" placeholder="Person or reason" maxLength={100} value={searchInput} onChange={(event) => { setSearchInput(event.target.value); setPage(1); }} />
+          <FormLabel fontSize="xs" fontWeight="700" color={t.mutedColor} htmlFor="policy-audit-search">Search</FormLabel>
+          <Input id="policy-audit-search" size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={t.borderColor} type="search" placeholder="Person or reason" maxLength={100} value={searchInput} onChange={(event) => { setSearchInput(event.target.value); setPage(1); }} />
         </FormControl>
         <FormControl minW={0}>
-          <FormLabel fontSize="sm" htmlFor="policy-audit-entity">Entity type</FormLabel>
+          <FormLabel fontSize="xs" fontWeight="700" color={t.mutedColor} htmlFor="policy-audit-entity">Entity type</FormLabel>
           <Select
             id="policy-audit-entity"
             size="sm"
+            h="34px"
+            borderRadius="full"
+            bg={t.subtleSurfaceBg}
+            borderColor={t.borderColor}
             value={entityType}
             onChange={(event) => { setEntityType(event.target.value); setPage(1); }}
             aria-label="Filter audit entity"
@@ -112,31 +118,31 @@ const PolicyAuditPanel = observer(({
           </Select>
         </FormControl>
         <FormControl minW={0}>
-          <FormLabel fontSize="sm" htmlFor="policy-audit-from">From date</FormLabel>
-          <Input id="policy-audit-from" size="sm" type="date" max={toDate || undefined} value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(1); }} />
+          <FormLabel fontSize="xs" fontWeight="700" color={t.mutedColor} htmlFor="policy-audit-from">From date</FormLabel>
+          <Input id="policy-audit-from" size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={t.borderColor} type="date" max={toDate || undefined} value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(1); }} />
         </FormControl>
         <FormControl minW={0} isInvalid={Boolean(dateError)}>
-          <FormLabel fontSize="sm" htmlFor="policy-audit-to">To date</FormLabel>
-          <Input id="policy-audit-to" size="sm" type="date" min={fromDate || undefined} value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(1); }} />
+          <FormLabel fontSize="xs" fontWeight="700" color={t.mutedColor} htmlFor="policy-audit-to">To date</FormLabel>
+          <Input id="policy-audit-to" size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={t.borderColor} type="date" min={fromDate || undefined} value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(1); }} />
         </FormControl>
       </SimpleGrid>
-      <Flex justify="flex-end"><Button size="sm" variant="ghost" isDisabled={!hasFilters} onClick={clearFilters}>Clear filters</Button></Flex>
+      <Flex justify="flex-end"><Button size="xs" variant="ghost" borderRadius="full" isDisabled={!hasFilters} onClick={clearFilters}>Clear filters</Button></Flex>
 
-      {dateError ? <Alert status="error" borderRadius="md"><AlertIcon /><AlertDescription>{dateError}</AlertDescription></Alert> : null}
+      {dateError ? <Alert status="error" borderRadius="12px"><AlertIcon /><AlertDescription>{dateError}</AlertDescription></Alert> : null}
 
       {!dateError && !searchPending && workforcePolicyStore.auditError ? (
-        <Alert status="error" borderRadius="md"><AlertIcon /><AlertDescription flex="1">{workforcePolicyStore.auditError}</AlertDescription><Button size="sm" onClick={() => setReload((value) => value + 1)}>Retry</Button></Alert>
+        <Alert status="error" borderRadius="12px"><AlertIcon /><AlertDescription flex="1">{workforcePolicyStore.auditError}</AlertDescription><Button size="sm" borderRadius="full" onClick={() => setReload((value) => value + 1)}>Retry</Button></Alert>
       ) : null}
 
       {dateError ? null : workforcePolicyStore.auditLoading || searchPending ? (
-        <Stack><Skeleton h="80px" /><Skeleton h="80px" /><Skeleton h="80px" /></Stack>
+        <Stack spacing={2.5}><Skeleton h="68px" borderRadius="14px" /><Skeleton h="68px" borderRadius="14px" /><Skeleton h="68px" borderRadius="14px" /></Stack>
       ) : workforcePolicyStore.auditError ? null : workforcePolicyStore.auditLogs.length === 0 ? (
-        <Box borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="md" py={12} textAlign="center">
-          <Text color={muted}>{hasFilters ? "No activity matches your filters." : "No policy activity has been recorded."}</Text>
+        <Box borderWidth="1px" borderStyle="dashed" borderColor={t.borderColor} bg={t.subtleSurfaceBg} borderRadius="16px" py={12} textAlign="center">
+          <Text color={t.mutedColor} fontWeight="600">{hasFilters ? "No activity matches your filters." : "No policy activity has been recorded."}</Text>
         </Box>
       ) : (
-        <Stack spacing={0} borderWidth="1px" borderColor={borderColor} borderRadius="md" overflow="hidden">
-          {workforcePolicyStore.auditLogs.map((log, index) => {
+        <Stack spacing={2.5}>
+          {workforcePolicyStore.auditLogs.map((log) => {
             const actor = log.actor?.name || log.actor?.username || "System";
             const detailText = [
               log.details?.scopeType ? `Scope: ${log.details.scopeType}` : "",
@@ -149,30 +155,33 @@ const PolicyAuditPanel = observer(({
                 direction={{ base: "column", md: "row" }}
                 justify="space-between"
                 gap={3}
-                p={4}
-                borderBottomWidth={index === workforcePolicyStore.auditLogs.length - 1 ? "0" : "1px"}
+                p={3.5}
+                borderRadius="14px"
+                bg={t.subtleSurfaceBg}
+                borderWidth="1px"
+                borderColor={t.borderColor}
               >
                 <Box minW={0} overflowWrap="anywhere">
-                  <HStack flexWrap="wrap">
-                    <Text fontWeight="800">{formatLabel(log.action)}</Text>
-                    <Badge colorScheme="blue">{formatLabel(log.entityType)}</Badge>
+                  <HStack flexWrap="wrap" spacing={2}>
+                    <Text fontWeight="700" fontSize="sm" color={t.headingColor}>{formatLabel(log.action)}</Text>
+                    <Badge borderRadius="full" px={2} colorScheme="blue">{formatLabel(log.entityType)}</Badge>
                   </HStack>
-                  <Text mt={1} fontSize="sm" color={muted}>{actor}{log.actor?.code ? ` (${log.actor.code})` : ""}</Text>
-                  {detailText ? <Text mt={2} fontSize="sm">{detailText}</Text> : null}
+                  <Text mt={1} fontSize="xs" color={t.mutedColor}>{actor}{log.actor?.code ? ` (${log.actor.code})` : ""}</Text>
+                  {detailText ? <Text mt={1.5} fontSize="xs" color={t.headingColor}>{detailText}</Text> : null}
                 </Box>
-                <Text fontSize="xs" color={muted} whiteSpace="nowrap">{formatDateTime(log.createdAt)}</Text>
+                <Text fontSize="xs" color={t.mutedColor} whiteSpace="nowrap">{formatDateTime(log.createdAt)}</Text>
               </Flex>
             );
           })}
         </Stack>
       )}
 
-      <Flex justify="space-between" align="center" gap={3} wrap="wrap">
-        <Text fontSize="sm" color={muted}>{dateError ? "--" : workforcePolicyStore.auditLoading || searchPending ? "Loading events..." : `${pagination.total} events`}</Text>
-        <HStack>
-          <Button size="sm" variant="outline" isDisabled={page <= 1 || Boolean(dateError) || searchPending || workforcePolicyStore.auditLoading} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</Button>
-          <Text fontSize="sm">{page} / {pagination.totalPages}</Text>
-          <Button size="sm" variant="outline" isDisabled={page >= pagination.totalPages || Boolean(dateError) || searchPending || workforcePolicyStore.auditLoading} onClick={() => setPage((value) => value + 1)}>Next</Button>
+      <Flex justify="space-between" align="center" gap={3} wrap="wrap" pt={2} borderTopWidth="1px" borderColor={t.borderColor}>
+        <Text fontSize="xs" fontWeight="600" color={t.mutedColor}>{dateError ? "--" : workforcePolicyStore.auditLoading || searchPending ? "Loading events..." : `${pagination.total} events`}</Text>
+        <HStack spacing={2}>
+          <Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} isDisabled={page <= 1 || Boolean(dateError) || searchPending || workforcePolicyStore.auditLoading} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</Button>
+          <Text fontSize="xs" fontWeight="700" color={t.mutedColor}>{page} / {pagination.totalPages}</Text>
+          <Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} isDisabled={page >= pagination.totalPages || Boolean(dateError) || searchPending || workforcePolicyStore.auditLoading} onClick={() => setPage((value) => value + 1)}>Next</Button>
         </HStack>
       </Flex>
     </Stack>

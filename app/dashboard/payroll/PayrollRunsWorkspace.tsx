@@ -1,6 +1,7 @@
 "use client";
 
 import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
+import { useWorkspaceV2Tokens, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
 import PayrollDraftResultsPanel from "./PayrollDraftResultsPanel";
 import PayrollFinalizedResultsPanel from "./PayrollFinalizedResultsPanel";
 import PayrollPayslipsPanel from "./PayrollPayslipsPanel";
@@ -232,10 +233,11 @@ export default function PayrollRunsWorkspace({ companyId, canManage, canApprove,
   const [runInputView, setRunInputView] = useState<"attendance" | "one_time" | "snapshots" | "results" | "validation" | "finalized" | "payslips">("attendance");
   const [reviewAction, setReviewAction] = useState<PayrollReviewAction>("submit");
   const [reviewReason, setReviewReason] = useState("");
-  const surface = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const subtle = useColorModeValue("gray.50", "whiteAlpha.50");
+  const t = useWorkspaceV2Tokens();
+  const surface = t.surfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
+  const subtle = t.tableHeadBg;
 
   const loadRuns = useCallback(async () => {
     if (!companyId || !canManage) return;
@@ -410,49 +412,80 @@ export default function PayrollRunsWorkspace({ companyId, canManage, canApprove,
   }
 
   return (
-    <Stack spacing={4}>
-      <Alert status="info" borderRadius="md" alignItems="flex-start">
+    <Stack spacing={{ base: 3, md: 3.5 }}>
+      <Alert status="info" borderRadius="14px" alignItems="flex-start">
         <AlertIcon mt={1} />
-        <AlertDescription>Create a run only after the matching cycle is locked under Attendance &gt; Payroll. The run snapshots that immutable attendance handoff.{" "}{canManageAttendance ? <Button as={Link} href={attendanceUrl} variant="link" size="sm">Open attendance payroll</Button> : "Ask an attendance payroll administrator to lock the matching cycle."}</AlertDescription>
+        <AlertDescription fontSize="xs">Create a run only after the matching cycle is locked under Attendance &gt; Payroll. The run snapshots that immutable attendance handoff.{" "}{canManageAttendance ? <Button as={Link} href={attendanceUrl} variant="link" size="xs">Open attendance payroll</Button> : "Ask an attendance payroll administrator to lock the matching cycle."}</AlertDescription>
       </Alert>
 
-      <Flex bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={4} gap={3} direction={{ base: "column", md: "row" }} justify="space-between" align={{ base: "stretch", md: "center" }}>
-        <Box><Text fontSize="lg" fontWeight="800">Payroll runs</Text><Text fontSize="sm" color={muted}>One auditable run per company payroll period.</Text></Box>
-        <HStack>
-          <Select value={status} maxW="190px" onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
+      <Flex bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 3.5, md: 4 }} boxShadow={t.cardShadow} gap={3} direction={{ base: "column", md: "row" }} justify="space-between" align={{ base: "stretch", md: "center" }}>
+        <Box><Text fontSize="md" fontWeight="800" color={t.headingColor}>Payroll runs</Text><Text fontSize="xs" color={muted}>One auditable run per company payroll period.</Text></Box>
+        <HStack flexWrap="wrap" spacing={2}>
+          <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={status} w={{ base: "full", sm: "190px" }} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
             <option value="all">All statuses</option><option value="draft">Draft</option><option value="calculating">Calculating</option><option value="review">Review</option><option value="approved">Approved</option><option value="finalized">Finalized</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option>
           </Select>
-          <IconButton aria-label="Refresh payroll runs" icon={<FiRefreshCw />} variant="outline" isLoading={loading} onClick={() => void loadRuns()} />
-          <Button leftIcon={<FiPlus />} colorScheme="blue" onClick={openCreate}>New payroll run</Button>
+          <IconButton aria-label="Refresh payroll runs" size="sm" h="34px" w="34px" borderRadius="full" borderColor={border} icon={<FiRefreshCw />} variant="outline" isLoading={loading} onClick={() => void loadRuns()} />
+          <Button size="sm" h="34px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={openCreate}>New payroll run</Button>
         </HStack>
       </Flex>
 
-      <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3}>
-        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={4}><Text fontSize="xs" color={muted}>DRAFT ON THIS PAGE</Text><Text mt={1} fontSize="2xl" fontWeight="800">{summary.draft}</Text></Box>
-        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={4}><Text fontSize="xs" color={muted}>IN PROCESS ON THIS PAGE</Text><Text mt={1} fontSize="2xl" fontWeight="800">{summary.active}</Text></Box>
-        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={4}><Text fontSize="xs" color={muted}>FINALIZED ON THIS PAGE</Text><Text mt={1} fontSize="2xl" fontWeight="800">{summary.finalized}</Text></Box>
+      <SimpleGrid columns={{ base: 2, md: 3 }} spacing={{ base: 2.5, md: 3.5 }}>
+        <V2StatCard label="Draft on Page" value={summary.draft} detail="Pending submission" icon={FiPlus} accent="orange" />
+        <V2StatCard label="In Process" value={summary.active} detail="Review or approved" icon={FiSend} accent="blue" />
+        <Box gridColumn={{ base: "span 2", md: "auto" }} minW={0}>
+          <V2StatCard label="Finalized" value={summary.finalized} detail="Immutable payrolls" icon={FiCheck} accent="green" />
+        </Box>
       </SimpleGrid>
 
-      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" overflow="hidden">
-        {loading ? <Stack p={4}>{[1, 2, 3].map((item) => <Skeleton key={item} h="62px" />)}</Stack> : runs.length === 0 ? (
-          <Box py={14} textAlign="center"><Text fontWeight="700">No payroll runs yet</Text><Text mt={1} fontSize="sm" color={muted}>Lock an attendance payroll input, then create the first draft run.</Text></Box>
+      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden">
+        {loading ? <Stack p={4} spacing={2.5}>{[1, 2, 3].map((item) => <Skeleton key={item} h="62px" borderRadius="12px" />)}</Stack> : runs.length === 0 ? (
+          <Box py={14} textAlign="center"><Text fontWeight="700" color={t.headingColor}>No payroll runs yet</Text><Text mt={1} fontSize="xs" color={muted}>Lock an attendance payroll input, then create the first draft run.</Text></Box>
         ) : (
-          <TableContainer><Table size="sm"><Thead bg={subtle}><Tr><Th>Period</Th><Th>Attendance source</Th><Th>Employees</Th><Th>Payroll units</Th><Th>Status</Th><Th>Created</Th><Th textAlign="right">Action</Th></Tr></Thead><Tbody>
-            {runs.map((run) => {
-              const totals = run.attendanceTotals?.payroll || {};
-              return <Tr key={run._id}>
-                <Td><Text fontWeight="800">{run.periodKey}</Text><Text fontSize="xs" color={muted}>Run v{run.version}</Text></Td>
-                <Td><Text>{run.cycleStartDate} to {run.cycleEndDate}</Text><Text fontSize="xs" color={muted}>Input v{run.attendancePayrollInputVersion} | Attendance v{run.attendancePeriodVersion}</Text></Td>
-                <Td><Text fontWeight="700">{run.attendanceInputStatus === "prepared" ? run.employeeInputCount : run.attendanceSummaryCount}</Text><HStack mt={1}><Badge colorScheme={run.attendanceInputStatus === "prepared" ? "green" : "orange"}>{run.attendanceInputStatus === "prepared" ? "Imported" : "Import pending"}</Badge>{run.employeeInputIssueCount ? <Badge colorScheme="red">{run.employeeInputIssueCount} issue{run.employeeInputIssueCount === 1 ? "" : "s"}</Badge> : null}</HStack></Td>
-                <Td><Text>{formatNumber(totals.paidDays)} paid | {formatNumber(totals.unpaidDays)} unpaid</Text><Text fontSize="xs" color={muted}>{formatNumber(totals.approvedOvertimeMinutes, 0)} approved OT minutes</Text></Td>
-                <Td><Badge colorScheme={run.status === "finalized" ? "green" : run.status === "failed" ? "red" : run.status === "draft" ? "orange" : "blue"}>{run.status}</Badge>{run.calculationVersion ? <Text mt={1} fontSize="xs" color={run.calculationStatus === "stale" ? "orange.500" : muted}>{run.calculationStatus === "stale" ? "Calculation stale" : `Calculated v${run.calculationVersion}`}</Text> : null}</Td>
-                <Td><Text>{creatorName(run)}</Text><Text fontSize="xs" color={muted}>{run.createdAt ? new Date(run.createdAt).toLocaleString() : "-"}</Text></Td>
-                <Td textAlign="right"><IconButton aria-label={`Inspect ${run.periodKey} payroll attendance inputs`} title="Inspect attendance inputs" icon={<FiEye />} size="sm" variant="ghost" onClick={() => openInputs(run)} /></Td>
-              </Tr>;
-            })}
-          </Tbody></Table></TableContainer>
+          <>
+            <Box display={{ base: "none", lg: "block" }}>
+              <TableContainer overflowX="auto"><Table size="sm"><Thead bg={subtle}><Tr><Th>Period</Th><Th>Attendance source</Th><Th>Employees</Th><Th>Payroll units</Th><Th>Status</Th><Th>Created</Th><Th textAlign="right">Action</Th></Tr></Thead><Tbody>
+                {runs.map((run) => {
+                  const totals = run.attendanceTotals?.payroll || {};
+                  return <Tr key={run._id} _hover={{ bg: t.hoverSurfaceBg }}>
+                    <Td><Text fontWeight="800" color={t.headingColor}>{run.periodKey}</Text><Text fontSize="xs" color={muted}>Run v{run.version}</Text></Td>
+                    <Td><Text fontSize="sm">{run.cycleStartDate} to {run.cycleEndDate}</Text><Text fontSize="xs" color={muted}>Input v{run.attendancePayrollInputVersion} | Attendance v{run.attendancePeriodVersion}</Text></Td>
+                    <Td><Text fontWeight="700">{run.attendanceInputStatus === "prepared" ? run.employeeInputCount : run.attendanceSummaryCount}</Text><HStack mt={1}><Badge borderRadius="full" px={2} colorScheme={run.attendanceInputStatus === "prepared" ? "green" : "orange"}>{run.attendanceInputStatus === "prepared" ? "Imported" : "Import pending"}</Badge>{run.employeeInputIssueCount ? <Badge borderRadius="full" px={2} colorScheme="red">{run.employeeInputIssueCount} issue{run.employeeInputIssueCount === 1 ? "" : "s"}</Badge> : null}</HStack></Td>
+                    <Td><Text fontSize="sm">{formatNumber(totals.paidDays)} paid | {formatNumber(totals.unpaidDays)} unpaid</Text><Text fontSize="xs" color={muted}>{formatNumber(totals.approvedOvertimeMinutes, 0)} approved OT minutes</Text></Td>
+                    <Td><Badge borderRadius="full" px={2.5} colorScheme={run.status === "finalized" ? "green" : run.status === "failed" ? "red" : run.status === "draft" ? "orange" : "blue"}>{run.status}</Badge>{run.calculationVersion ? <Text mt={1} fontSize="xs" color={run.calculationStatus === "stale" ? "orange.500" : muted}>{run.calculationStatus === "stale" ? "Calculation stale" : `Calculated v${run.calculationVersion}`}</Text> : null}</Td>
+                    <Td><Text fontSize="sm">{creatorName(run)}</Text><Text fontSize="xs" color={muted}>{run.createdAt ? new Date(run.createdAt).toLocaleString() : "-"}</Text></Td>
+                    <Td textAlign="right"><IconButton aria-label={`Inspect ${run.periodKey} payroll attendance inputs`} title="Inspect attendance inputs" icon={<FiEye />} size="xs" borderRadius="full" borderColor={border} variant="outline" onClick={() => openInputs(run)} /></Td>
+                  </Tr>;
+                })}
+              </Tbody></Table></TableContainer>
+            </Box>
+            <Stack display={{ base: "flex", lg: "none" }} spacing={2.5} p={3.5}>
+              {runs.map((run) => {
+                const totals = run.attendanceTotals?.payroll || {};
+                const empCount = run.attendanceInputStatus === "prepared" ? run.employeeInputCount : run.attendanceSummaryCount;
+                return (
+                  <Box key={run._id} p={3.5} borderWidth="1px" borderColor={border} borderLeftWidth="4px" borderLeftColor={run.status === "finalized" ? "green.400" : run.status === "failed" ? "red.400" : "blue.400"} borderRadius="14px" bg={t.subtleSurfaceBg}>
+                    <Flex justify="space-between" align="start" gap={2}>
+                      <Box minW={0}>
+                        <HStack spacing={2}><Text fontWeight="800" fontSize="sm" color={t.headingColor}>{run.periodKey}</Text><Text fontSize="xs" color={muted}>Run v{run.version}</Text></HStack>
+                        <Text fontSize="xs" color={muted}>{run.cycleStartDate} to {run.cycleEndDate}</Text>
+                      </Box>
+                      <Badge borderRadius="full" px={2.5} colorScheme={run.status === "finalized" ? "green" : run.status === "failed" ? "red" : run.status === "draft" ? "orange" : "blue"}>{run.status}</Badge>
+                    </Flex>
+                    <SimpleGrid columns={2} spacing={2} mt={2.5} pt={2} borderTopWidth="1px" borderColor={border}>
+                      <Box><Text fontSize="10px" fontWeight="700" color={muted}>EMPLOYEES</Text><Text fontSize="xs" fontWeight="700">{empCount} ({run.attendanceInputStatus === "prepared" ? "Imported" : "Pending"})</Text></Box>
+                      <Box><Text fontSize="10px" fontWeight="700" color={muted}>PAYROLL UNITS</Text><Text fontSize="xs" fontWeight="700">{formatNumber(totals.paidDays)} paid | {formatNumber(totals.unpaidDays)} LOP</Text></Box>
+                    </SimpleGrid>
+                    <Flex mt={2.5} pt={2} borderTopWidth="1px" borderColor={border} justify="space-between" align="center" gap={2} flexWrap="wrap">
+                      <Text fontSize="xs" color={muted}>Input v{run.attendancePayrollInputVersion} · {creatorName(run)}</Text>
+                      <Button size="xs" h="28px" px={3} borderRadius="full" borderColor={border} bg={surface} variant="outline" leftIcon={<FiEye />} onClick={() => openInputs(run)}>Inspect run</Button>
+                    </Flex>
+                  </Box>
+                );
+              })}
+            </Stack>
+          </>
         )}
-        <Flex p={4} borderTopWidth="1px" borderColor={border} justify="space-between" align="center"><Text fontSize="sm" color={muted}>{total} payroll run{total === 1 ? "" : "s"}</Text><HStack><Button size="sm" variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</Button><Text fontSize="sm">{page} / {totalPages}</Text><Button size="sm" variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack></Flex>
+        <Flex px={{ base: 3.5, md: 4 }} py={3} borderTopWidth="1px" borderColor={border} justify="space-between" align="center" gap={2} flexWrap="wrap"><Text fontSize="xs" fontWeight="600" color={muted}>{total} payroll run{total === 1 ? "" : "s"}</Text><HStack spacing={1.5}><Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Prev</Button><Badge borderRadius="full" px={2.5} py={0.5} bg={t.subtleSurfaceBg} color={t.headingColor} borderWidth="1px" borderColor={border}>{page} / {totalPages}</Badge><Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack></Flex>
       </Box>
 
       <DashboardDrawer
@@ -498,15 +531,34 @@ export default function PayrollRunsWorkspace({ companyId, canManage, canApprove,
             </Alert>
           ) : (
             <Stack spacing={4}>
-              <Flex gap={2} wrap="wrap" borderBottomWidth="1px" borderColor={border} pb={3}>
-                <Button size="sm" colorScheme="blue" variant={runInputView === "attendance" ? "solid" : "ghost"} onClick={() => setRunInputView("attendance")}>Attendance inputs</Button>
-                <Button size="sm" colorScheme="blue" variant={runInputView === "one_time" ? "solid" : "ghost"} onClick={() => setRunInputView("one_time")}>One-time inputs{selectedRun.oneTimeInputCount ? ` (${selectedRun.oneTimeInputCount})` : ""}</Button>
-                <Button size="sm" colorScheme="blue" variant={runInputView === "snapshots" ? "solid" : "ghost"} onClick={() => setRunInputView("snapshots")}>Employee snapshots{selectedRun.employeeSnapshotStatus === "prepared" ? ` (v${selectedRun.employeeSnapshotVersion || 1})` : ""}</Button>
-                <Button size="sm" colorScheme="blue" variant={runInputView === "results" ? "solid" : "ghost"} onClick={() => setRunInputView("results")}>Draft results{selectedRun.calculationVersion ? ` (v${selectedRun.calculationVersion})` : ""}</Button>
-                <Button size="sm" colorScheme="blue" variant={runInputView === "validation" ? "solid" : "ghost"} onClick={() => setRunInputView("validation")}>Validation</Button>
-                {selectedRun.finalizationVersion ? <Button size="sm" colorScheme="green" variant={runInputView === "finalized" ? "solid" : "ghost"} onClick={() => setRunInputView("finalized")}>Finalized results (v{selectedRun.finalizationVersion})</Button> : null}
-                {selectedRun.finalizationVersion ? <Button size="sm" colorScheme="green" variant={runInputView === "payslips" ? "solid" : "ghost"} onClick={() => setRunInputView("payslips")}>Payslips</Button> : null}
-              </Flex>
+              <HStack gap={1.5} flexWrap="wrap" p={1.5} bg={t.subtleSurfaceBg} borderRadius="14px" borderWidth="1px" borderColor={border}>
+                {[
+                  { key: "attendance" as const, label: "Attendance inputs" },
+                  { key: "one_time" as const, label: `One-time inputs${selectedRun.oneTimeInputCount ? ` (${selectedRun.oneTimeInputCount})` : ""}` },
+                  { key: "snapshots" as const, label: `Employee snapshots${selectedRun.employeeSnapshotStatus === "prepared" ? ` (v${selectedRun.employeeSnapshotVersion || 1})` : ""}` },
+                  { key: "results" as const, label: `Draft results${selectedRun.calculationVersion ? ` (v${selectedRun.calculationVersion})` : ""}` },
+                  { key: "validation" as const, label: "Validation" },
+                  ...(selectedRun.finalizationVersion ? [{ key: "finalized" as const, label: `Finalized results (v${selectedRun.finalizationVersion})` }, { key: "payslips" as const, label: "Payslips" }] : []),
+                ].map((subTab) => {
+                  const active = runInputView === subTab.key;
+                  return (
+                    <Button
+                      key={subTab.key}
+                      size="xs"
+                      borderRadius="10px"
+                      variant="ghost"
+                      fontWeight={active ? "700" : "600"}
+                      bg={active ? t.pillBg : "transparent"}
+                      color={active ? t.pillColor : muted}
+                      _hover={{ bg: active ? t.pillBg : t.hoverSurfaceBg }}
+                      _active={{ bg: t.pillBg }}
+                      onClick={() => setRunInputView(subTab.key)}
+                    >
+                      {subTab.label}
+                    </Button>
+                  );
+                })}
+              </HStack>
               {runInputView === "attendance" ? <Stack spacing={3}>
               <Flex gap={3} direction={{ base: "column", md: "row" }} justify="space-between">
                 <Input maxW={{ md: "340px" }} value={inputSearch} placeholder="Search employee name or code" onChange={(event) => { setInputSearch(event.target.value); setInputPage(1); }} />

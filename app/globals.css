@@ -74,6 +74,13 @@ select.chakra-select,
   appearance: none !important;
   background-image: none !important;
   line-height: 1.4;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+select::picker-icon {
+  display: none !important;
 }
 
 select::-ms-expand {

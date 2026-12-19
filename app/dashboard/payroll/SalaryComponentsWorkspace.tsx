@@ -41,14 +41,18 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useWorkspaceV2Tokens, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
 import {
   FiArchive,
   FiClock,
   FiEdit2,
+  FiLayers,
+  FiLink,
   FiPlus,
   FiRefreshCw,
   FiRotateCcw,
   FiSearch,
+  FiTag,
 } from "react-icons/fi";
 
 type ComponentCategory = "earning" | "deduction" | "employer_contribution" | "reimbursement";
@@ -158,10 +162,11 @@ export default function SalaryComponentsWorkspace({ companyId, canManage }: Prop
   const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
 
-  const surface = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const subtle = useColorModeValue("gray.50", "whiteAlpha.50");
+  const t = useWorkspaceV2Tokens();
+  const surface = t.surfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
+  const subtle = t.tableHeadBg;
   const effectiveCode = selected ? form.code : generateComponentCode(form.name);
 
   useEffect(() => {
@@ -301,116 +306,135 @@ export default function SalaryComponentsWorkspace({ companyId, canManage }: Prop
   );
 
   return (
-    <Stack spacing={4}>
+    <Stack spacing={{ base: 3, md: 3.5 }}>
       <Flex
         bg={surface}
         borderWidth="1px"
         borderColor={border}
-        borderRadius="md"
-        p={4}
+        borderRadius="18px"
+        p={{ base: 3.5, md: 4 }}
+        boxShadow={t.cardShadow}
         gap={3}
         direction={{ base: "column", lg: "row" }}
         align={{ base: "stretch", lg: "center" }}
         justify="space-between"
       >
         <Box>
-          <Text fontSize="lg" fontWeight="800">Salary components</Text>
-          <Text fontSize="sm" color={muted}>Reusable earning and deduction definitions. Calculation rules are added in salary structures.</Text>
+          <Text fontSize="md" fontWeight="800" color={t.headingColor}>Salary components</Text>
+          <Text fontSize="xs" color={muted}>Reusable earning and deduction definitions. Calculation rules are added in salary structures.</Text>
         </Box>
-        {canManage ? <Button leftIcon={<FiPlus />} colorScheme="blue" onClick={openCreate}>New component</Button> : null}
+        {canManage ? <Button size="sm" h="34px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={openCreate}>New component</Button> : null}
       </Flex>
 
-      <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3}>
-        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={4}>
-          <Text fontSize="xs" fontWeight="700" color={muted} textTransform="uppercase">Matching components</Text>
-          <Text mt={1} fontSize="2xl" fontWeight="800">{total}</Text>
-        </Box>
-        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={4}>
-          <Text fontSize="xs" fontWeight="700" color={muted} textTransform="uppercase">Configuration stage</Text>
-          <Text mt={1} fontWeight="700">Component master</Text>
-        </Box>
-        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={4}>
-          <Text fontSize="xs" fontWeight="700" color={muted} textTransform="uppercase">Next dependency</Text>
-          <Text mt={1} fontWeight="700">Versioned salary structures</Text>
-        </Box>
+      <SimpleGrid columns={{ base: 1, md: 3 }} spacing={{ base: 2.5, md: 3.5 }}>
+        <V2StatCard label="Matching Components" value={total} detail="Filtered master entries" icon={FiTag} accent="blue" />
+        <V2StatCard label="Configuration Stage" value="Master" detail="Component definitions" icon={FiLayers} accent="purple" />
+        <V2StatCard label="Next Dependency" value="Structures" detail="Versioned templates" icon={FiLink} accent="teal" />
       </SimpleGrid>
 
-      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" overflow="hidden">
-        <Flex p={4} gap={3} direction={{ base: "column", md: "row" }} borderBottomWidth="1px" borderColor={border}>
+      <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden">
+        <Flex p={{ base: 3.5, md: 4 }} gap={2.5} direction={{ base: "column", md: "row" }} borderBottomWidth="1px" borderColor={border} align={{ md: "center" }}>
           <HStack flex="1" minW={{ md: "260px" }}>
             <Icon as={FiSearch} color={muted} />
-            <Input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search name or code" />
+            <Input size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search name or code" />
           </HStack>
-          <Select value={category} onChange={(event) => { setCategory(event.target.value as ComponentCategory | ""); setPage(1); }} maxW={{ md: "230px" }}>
+          <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={category} onChange={(event) => { setCategory(event.target.value as ComponentCategory | ""); setPage(1); }} maxW={{ md: "230px" }}>
             <option value="">All categories</option>
             {Object.entries(categoryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </Select>
-          <Select value={status} onChange={(event) => { setStatus(event.target.value as typeof status); setPage(1); }} maxW={{ md: "180px" }}>
+          <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={status} onChange={(event) => { setStatus(event.target.value as typeof status); setPage(1); }} maxW={{ md: "180px" }}>
             <option value="active">Active</option>
             <option value="archived">Archived</option>
             <option value="all">All statuses</option>
           </Select>
-          <IconButton aria-label="Refresh components" icon={<FiRefreshCw />} variant="outline" onClick={() => void loadComponents()} isLoading={loading} />
+          <IconButton aria-label="Refresh components" size="sm" h="34px" w="34px" borderRadius="full" borderColor={border} icon={<FiRefreshCw />} variant="outline" onClick={() => void loadComponents()} isLoading={loading} />
         </Flex>
 
         {loading ? (
-          <Stack p={4} spacing={3}>{[1, 2, 3].map((value) => <Skeleton key={value} h="52px" />)}</Stack>
+          <Stack p={4} spacing={2.5}>{[1, 2, 3].map((value) => <Skeleton key={value} h="52px" borderRadius="12px" />)}</Stack>
         ) : items.length === 0 ? (
           <Box py={14} px={4} textAlign="center">
-            <Text fontWeight="700">No salary components found</Text>
-            <Text mt={1} fontSize="sm" color={muted}>Create the component definitions used by salary structures.</Text>
+            <Text fontWeight="700" color={t.headingColor}>No salary components found</Text>
+            <Text mt={1} fontSize="xs" color={muted}>Create the component definitions used by salary structures.</Text>
           </Box>
         ) : (
-          <TableContainer>
-            <Table size="sm">
-              <Thead bg={subtle}>
-                <Tr>
-                  <Th>Component</Th><Th>Category</Th><Th>Payroll impact</Th><Th>Behavior</Th><Th>Status</Th><Th textAlign="right">Actions</Th>
-                </Tr>
-              </Thead>
-              <Tbody>
-                {items.map((component) => (
-                  <Tr key={component._id}>
-                    <Td>
-                      <Text fontWeight="700">{component.name}</Text>
-                      <Text fontSize="xs" color={muted}>{component.code}{component.description ? ` | ${component.description}` : ""}</Text>
-                    </Td>
-                    <Td><Badge colorScheme={categorySchemes[component.category]}>{categoryLabels[component.category]}</Badge></Td>
-                    <Td fontSize="sm">{payImpact[component.category]}</Td>
-                    <Td>
-                      <HStack spacing={1} wrap="wrap">
-                        {component.taxable ? <Badge variant="outline">Taxable</Badge> : null}
-                        {component.prorateOnUnpaidDays ? <Badge variant="outline">Prorated for LOP</Badge> : <Badge variant="outline">Not prorated</Badge>}
-                        {component.statutoryWageBases?.includes("provident_fund") ? <Badge colorScheme="purple" variant="outline">PF wage</Badge> : null}
-                        {component.statutoryWageBases?.includes("employee_state_insurance") ? <Badge colorScheme="cyan" variant="outline">ESI wage</Badge> : null}
-                      </HStack>
-                    </Td>
-                    <Td><Badge colorScheme={component.status === "active" ? "green" : "gray"}>{component.status}</Badge></Td>
-                    <Td>
-                      <HStack justify="flex-end">
-                        <IconButton aria-label={`View ${component.name} history`} title="History" icon={<FiClock />} size="sm" variant="ghost" onClick={() => void openHistory(component)} />
-                        {canManage && component.status === "active" ? (
-                          <>
-                            <IconButton aria-label={`Edit ${component.name}`} title="Edit" icon={<FiEdit2 />} size="sm" variant="ghost" onClick={() => openEdit(component)} />
-                            <IconButton aria-label={`Archive ${component.name}`} title="Archive" icon={<FiArchive />} size="sm" variant="ghost" colorScheme="red" onClick={() => openArchive(component)} />
-                          </>
-                        ) : null}
-                        {canManage && component.status === "archived" ? <IconButton aria-label={`Restore ${component.name}`} title="Restore" icon={<FiRotateCcw />} size="sm" variant="ghost" colorScheme="blue" isDisabled={submitting} onClick={() => void restoreComponent(component)} /> : null}
-                      </HStack>
-                    </Td>
-                  </Tr>
-                ))}
-              </Tbody>
-            </Table>
-          </TableContainer>
+          <>
+            <Box display={{ base: "none", lg: "block" }}>
+              <TableContainer overflowX="auto">
+                <Table size="sm">
+                  <Thead bg={subtle}>
+                    <Tr>
+                      <Th>Component</Th><Th>Category</Th><Th>Payroll impact</Th><Th>Behavior</Th><Th>Status</Th><Th textAlign="right">Actions</Th>
+                    </Tr>
+                  </Thead>
+                  <Tbody>
+                    {items.map((component) => (
+                      <Tr key={component._id} _hover={{ bg: t.hoverSurfaceBg }}>
+                        <Td>
+                          <Text fontWeight="700" color={t.headingColor}>{component.name}</Text>
+                          <Text fontSize="xs" color={muted}>{component.code}{component.description ? ` | ${component.description}` : ""}</Text>
+                        </Td>
+                        <Td><Badge borderRadius="full" px={2.5} colorScheme={categorySchemes[component.category]}>{categoryLabels[component.category]}</Badge></Td>
+                        <Td fontSize="sm">{payImpact[component.category]}</Td>
+                        <Td>
+                          <HStack spacing={1} wrap="wrap">
+                            {component.taxable ? <Badge borderRadius="full" px={2} variant="outline">Taxable</Badge> : null}
+                            {component.prorateOnUnpaidDays ? <Badge borderRadius="full" px={2} variant="outline">Prorated for LOP</Badge> : <Badge borderRadius="full" px={2} variant="outline">Not prorated</Badge>}
+                            {component.statutoryWageBases?.includes("provident_fund") ? <Badge borderRadius="full" px={2} colorScheme="purple" variant="outline">PF wage</Badge> : null}
+                            {component.statutoryWageBases?.includes("employee_state_insurance") ? <Badge borderRadius="full" px={2} colorScheme="cyan" variant="outline">ESI wage</Badge> : null}
+                          </HStack>
+                        </Td>
+                        <Td><Badge borderRadius="full" px={2.5} colorScheme={component.status === "active" ? "green" : "gray"}>{component.status}</Badge></Td>
+                        <Td>
+                          <HStack justify="flex-end" spacing={1}>
+                            <IconButton aria-label={`View ${component.name} history`} title="History" icon={<FiClock />} size="xs" borderRadius="full" variant="ghost" onClick={() => void openHistory(component)} />
+                            {canManage && component.status === "active" ? (
+                              <>
+                                <IconButton aria-label={`Edit ${component.name}`} title="Edit" icon={<FiEdit2 />} size="xs" borderRadius="full" variant="ghost" onClick={() => openEdit(component)} />
+                                <IconButton aria-label={`Archive ${component.name}`} title="Archive" icon={<FiArchive />} size="xs" borderRadius="full" variant="ghost" colorScheme="red" onClick={() => openArchive(component)} />
+                              </>
+                            ) : null}
+                            {canManage && component.status === "archived" ? <IconButton aria-label={`Restore ${component.name}`} title="Restore" icon={<FiRotateCcw />} size="xs" borderRadius="full" variant="ghost" colorScheme="blue" isDisabled={submitting} onClick={() => void restoreComponent(component)} /> : null}
+                          </HStack>
+                        </Td>
+                      </Tr>
+                    ))}
+                  </Tbody>
+                </Table>
+              </TableContainer>
+            </Box>
+            <Stack display={{ base: "flex", lg: "none" }} spacing={2.5} p={3.5}>
+              {items.map((component) => (
+                <Box key={component._id} p={3.5} borderWidth="1px" borderColor={border} borderLeftWidth="4px" borderLeftColor={component.status === "active" ? "green.400" : "gray.400"} borderRadius="14px" bg={t.subtleSurfaceBg}>
+                  <Flex justify="space-between" align="start" gap={2}>
+                    <Box minW={0}>
+                      <Text fontWeight="800" fontSize="sm" color={t.headingColor}>{component.name}</Text>
+                      <Text fontSize="xs" color={muted}>{component.code} · {payImpact[component.category]}</Text>
+                    </Box>
+                    <Badge borderRadius="full" px={2} fontSize="10px" colorScheme={component.status === "active" ? "green" : "gray"}>{component.status}</Badge>
+                  </Flex>
+                  <Flex mt={2} gap={1.5} flexWrap="wrap">
+                    <Badge borderRadius="full" px={2} fontSize="10px" colorScheme={categorySchemes[component.category]}>{categoryLabels[component.category]}</Badge>
+                    {component.taxable ? <Badge borderRadius="full" px={2} fontSize="10px" variant="outline">Taxable</Badge> : null}
+                    <Badge borderRadius="full" px={2} fontSize="10px" variant="outline">{component.prorateOnUnpaidDays ? "Prorated" : "Fixed"}</Badge>
+                  </Flex>
+                  <Flex mt={2.5} pt={2} borderTopWidth="1px" borderColor={border} justify="flex-end" gap={1.5}>
+                    <Button size="xs" h="28px" borderRadius="full" variant="outline" borderColor={border} bg={surface} leftIcon={<FiClock />} onClick={() => void openHistory(component)}>History</Button>
+                    {canManage && component.status === "active" ? <Button size="xs" h="28px" borderRadius="full" variant="outline" borderColor={border} bg={surface} leftIcon={<FiEdit2 />} onClick={() => openEdit(component)}>Edit</Button> : null}
+                    {canManage && component.status === "archived" ? <Button size="xs" h="28px" borderRadius="full" variant="outline" colorScheme="blue" leftIcon={<FiRotateCcw />} isDisabled={submitting} onClick={() => void restoreComponent(component)}>Restore</Button> : null}
+                  </Flex>
+                </Box>
+              ))}
+            </Stack>
+          </>
         )}
 
-        <Flex px={4} py={3} borderTopWidth="1px" borderColor={border} justify="space-between" align="center">
-          <Text fontSize="sm" color={muted}>{total} matching component{total === 1 ? "" : "s"}</Text>
-          <HStack>
-            <Button size="sm" variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</Button>
-            <Text fontSize="sm">{page} / {Math.max(totalPages, 1)}</Text>
-            <Button size="sm" variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button>
+        <Flex px={{ base: 3.5, md: 4 }} py={3} borderTopWidth="1px" borderColor={border} justify="space-between" align="center" gap={2} flexWrap="wrap">
+          <Text fontSize="xs" fontWeight="600" color={muted}>{total} matching component{total === 1 ? "" : "s"}</Text>
+          <HStack spacing={1.5}>
+            <Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Prev</Button>
+            <Badge borderRadius="full" px={2.5} py={0.5} bg={t.subtleSurfaceBg} color={t.headingColor} borderWidth="1px" borderColor={border}>{page} / {Math.max(totalPages, 1)}</Badge>
+            <Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button>
           </HStack>
         </Flex>
       </Box>

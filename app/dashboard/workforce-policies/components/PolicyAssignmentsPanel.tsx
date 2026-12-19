@@ -20,6 +20,7 @@ import {
   WorkforcePolicyAssignment,
   workforcePolicyStore,
 } from "@/app/store/workforcePolicyStore/workforcePolicyStore";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 
@@ -58,6 +59,7 @@ const PolicyAssignmentsPanel = observer(({
   lockedResourceType?: string;
   refreshKey?: number;
 }) => {
+  const t = useWorkspaceV2Tokens();
   const [resourceType, setResourceType] = useState(lockedResourceType || "");
   const [scopeType, setScopeType] = useState("");
   const [state, setState] = useState("");
@@ -89,12 +91,16 @@ const PolicyAssignmentsPanel = observer(({
     <Stack spacing={4}>
       <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3}>
         {lockedResourceType ? (
-          <Box borderWidth="1px" borderRadius="md" px={3} py={1.5} fontSize="sm">
+          <Box borderWidth="1px" borderColor={t.borderColor} bg={t.subtleSurfaceBg} borderRadius="full" px={3.5} py={1.5} fontSize="sm" fontWeight="600">
             {getResourceTypeLabel(lockedResourceType)} policies
           </Box>
         ) : (
           <Select
             size="sm"
+            h="34px"
+            borderRadius="full"
+            bg={t.subtleSurfaceBg}
+            borderColor={t.borderColor}
             value={resourceType}
             onChange={(event) => { setResourceType(event.target.value); setPage(1); }}
             aria-label="Filter assignment category"
@@ -110,6 +116,10 @@ const PolicyAssignmentsPanel = observer(({
         )}
         <Select
           size="sm"
+          h="34px"
+          borderRadius="full"
+          bg={t.subtleSurfaceBg}
+          borderColor={t.borderColor}
           value={scopeType}
           onChange={(event) => { setScopeType(event.target.value); setPage(1); }}
           aria-label="Filter assignment scope"
@@ -123,6 +133,10 @@ const PolicyAssignmentsPanel = observer(({
         </Select>
         <Select
           size="sm"
+          h="34px"
+          borderRadius="full"
+          bg={t.subtleSurfaceBg}
+          borderColor={t.borderColor}
           value={state}
           onChange={(event) => { setState(event.target.value); setPage(1); }}
           aria-label="Filter assignment status"
@@ -135,18 +149,18 @@ const PolicyAssignmentsPanel = observer(({
       </SimpleGrid>
 
       {error ? (
-        <Alert status="error" borderRadius="md"><AlertIcon /><AlertDescription>{error}</AlertDescription></Alert>
+        <Alert status="error" borderRadius="12px"><AlertIcon /><AlertDescription>{error}</AlertDescription></Alert>
       ) : null}
 
       {workforcePolicyStore.assignmentsLoading ? (
-        <Stack><Skeleton h="88px" /><Skeleton h="88px" /></Stack>
+        <Stack spacing={2.5}><Skeleton h="72px" borderRadius="14px" /><Skeleton h="72px" borderRadius="14px" /></Stack>
       ) : workforcePolicyStore.assignments.length === 0 ? (
-        <Box borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="md" py={12} textAlign="center">
-          <Text color={muted}>No assignments match these filters.</Text>
+        <Box borderWidth="1px" borderStyle="dashed" borderColor={t.borderColor} bg={t.subtleSurfaceBg} borderRadius="16px" py={12} textAlign="center">
+          <Text color={t.mutedColor} fontWeight="600">No assignments match these filters.</Text>
         </Box>
       ) : (
-        <Stack spacing={0} borderWidth="1px" borderColor={borderColor} borderRadius="md" overflow="hidden">
-          {workforcePolicyStore.assignments.map((assignment, index) => {
+        <Stack spacing={2.5}>
+          {workforcePolicyStore.assignments.map((assignment) => {
             const createdBy = typeof assignment.createdBy === "object"
               ? assignment.createdBy?.name || assignment.createdBy?.username
               : "";
@@ -159,39 +173,46 @@ const PolicyAssignmentsPanel = observer(({
                 direction={{ base: "column", md: "row" }}
                 justify="space-between"
                 gap={3}
-                p={4}
-                borderBottomWidth={index === workforcePolicyStore.assignments.length - 1 ? "0" : "1px"}
+                p={3.5}
+                borderRadius="14px"
+                bg={t.subtleSurfaceBg}
+                borderWidth="1px"
+                borderColor={t.borderColor}
+                borderLeftWidth="4px"
+                borderLeftColor={assignment.state === "active" ? "green.400" : assignment.state === "scheduled" ? "orange.400" : "gray.400"}
               >
                 <Box minW={0}>
-                  <HStack flexWrap="wrap">
-                    <Text fontWeight="800">{getResourceName(assignment)}</Text>
-                    <Badge colorScheme={assignment.resourceType === "attendance_policy" ? "blue" : assignment.resourceType === "work_schedule" ? "cyan" : assignment.resourceType === "holiday_calendar" ? "purple" : assignment.resourceType === "remote_work_policy" ? "orange" : "green"}>
+                  <HStack flexWrap="wrap" spacing={2}>
+                    <Text fontWeight="700" fontSize="sm" color={t.headingColor}>{getResourceName(assignment)}</Text>
+                    <Badge borderRadius="full" px={2} colorScheme={assignment.resourceType === "attendance_policy" ? "blue" : assignment.resourceType === "work_schedule" ? "cyan" : assignment.resourceType === "holiday_calendar" ? "purple" : assignment.resourceType === "remote_work_policy" ? "orange" : "green"}>
                       {getResourceTypeLabel(assignment.resourceType)}
                     </Badge>
-                    <Badge colorScheme={assignment.state === "active" ? "green" : assignment.state === "scheduled" ? "orange" : "gray"}>
+                    <Badge borderRadius="full" px={2} colorScheme={assignment.state === "active" ? "green" : assignment.state === "scheduled" ? "orange" : "gray"}>
                       {assignment.state}
                     </Badge>
                   </HStack>
-                  <Text mt={1} fontSize="sm" color={muted}>
+                  <Text mt={1} fontSize="xs" color={t.mutedColor}>
                     {assignment.scopeType}: {assignment.scopeNameSnapshot}
                   </Text>
-                  <Text mt={1} fontSize="xs" color={muted}>
+                  <Text mt={0.5} fontSize="xs" color={t.mutedColor}>
                     {formatDate(assignment.effectiveFrom)} to {formatDate(assignment.effectiveTo)}
-                    {createdBy ? ` | Assigned by ${createdBy}` : ""}
+                    {createdBy ? ` · Assigned by ${createdBy}` : ""}
                   </Text>
-                  <Text mt={2} fontSize="sm">{assignment.changeReason}</Text>
-                  {!assignment.resource ? <Text mt={1} fontSize="sm" color={muted}>The linked configuration no longer exists. End this assignment and assign a published replacement.</Text> : null}
+                  <Text mt={1.5} fontSize="xs" color={t.headingColor}>{assignment.changeReason}</Text>
+                  {!assignment.resource ? <Text mt={1} fontSize="xs" color={t.mutedColor}>The linked configuration no longer exists. End this assignment and assign a published replacement.</Text> : null}
                   {assignment.endReason ? (
-                    <Text mt={1} fontSize="xs" color={muted}>
+                    <Text mt={1} fontSize="xs" color={t.mutedColor}>
                       Ended{endedBy ? ` by ${endedBy}` : ""}: {assignment.endReason}
                     </Text>
                   ) : null}
                 </Box>
                 {canManage && assignment.state !== "ended" ? (
                   <Button
-                    size="sm"
+                    size="xs"
                     variant="outline"
+                    borderRadius="full"
                     colorScheme="orange"
+                    flexShrink={0}
                     alignSelf={{ base: "stretch", md: "center" }}
                     onClick={() => onEndAssignment(assignment)}
                   >
@@ -204,14 +225,14 @@ const PolicyAssignmentsPanel = observer(({
         </Stack>
       )}
 
-      <Flex justify="space-between" align="center" gap={3}>
-        <Text fontSize="sm" color={muted}>
+      <Flex justify="space-between" align="center" gap={3} pt={2} borderTopWidth="1px" borderColor={t.borderColor}>
+        <Text fontSize="xs" fontWeight="600" color={t.mutedColor}>
           {pagination.total} assignment{pagination.total === 1 ? "" : "s"}
         </Text>
-        <HStack>
-          <Button size="sm" variant="outline" isDisabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</Button>
-          <Text fontSize="sm">{page} / {pagination.totalPages}</Text>
-          <Button size="sm" variant="outline" isDisabled={page >= pagination.totalPages} onClick={() => setPage((value) => value + 1)}>Next</Button>
+        <HStack spacing={2}>
+          <Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} isDisabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</Button>
+          <Text fontSize="xs" fontWeight="700" color={t.mutedColor}>{page} / {pagination.totalPages}</Text>
+          <Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} isDisabled={page >= pagination.totalPages} onClick={() => setPage((value) => value + 1)}>Next</Button>
         </HStack>
       </Flex>
     </Stack>

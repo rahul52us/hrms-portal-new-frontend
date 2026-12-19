@@ -29,7 +29,8 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FiDownload, FiRefreshCw } from "react-icons/fi";
+import { FiBriefcase, FiDownload, FiMinusCircle, FiRefreshCw, FiUsers } from "react-icons/fi";
+import { useWorkspaceV2Tokens, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
 
 type PayrollRun = {
   _id: string;
@@ -183,9 +184,10 @@ export default function StatutoryReportsWorkspace({ companyId }: { companyId: st
   const [loadingEsic, setLoadingEsic] = useState(false);
   const [downloadingEsic, setDownloadingEsic] = useState(false);
   const [savingEsicEmployeeId, setSavingEsicEmployeeId] = useState("");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const subtle = useColorModeValue("gray.50", "whiteAlpha.50");
-  const muted = useColorModeValue("gray.600", "gray.400");
+  const t = useWorkspaceV2Tokens();
+  const border = t.borderColor;
+  const subtle = t.tableHeadBg;
+  const muted = t.mutedColor;
   const selectedRun = useMemo(() => runs.find((run) => run._id === runId) || null, [runId, runs]);
   const moduleOptions = useMemo(() => {
     const enabled = new Set(selectedRun?.statutoryEnabledModules || []);
@@ -393,60 +395,60 @@ export default function StatutoryReportsWorkspace({ companyId }: { companyId: st
   const blockers = report?.modules.flatMap((item) => item.blockers.map((blocker) => `${item.label}: ${blocker}`)) || [];
 
   return (
-    <Stack spacing={5}>
-      <Alert status="info" borderRadius="md">
+    <Stack spacing={{ base: 3, md: 3.5 }}>
+      <Alert status="info" borderRadius="14px">
         <AlertIcon />
-        <AlertDescription>Reports use immutable finalized payroll data. The workbook is for statutory review and filing preparation; validate the current authority upload format before submission.</AlertDescription>
+        <AlertDescription fontSize="xs">Reports use immutable finalized payroll data. The workbook is for statutory review and filing preparation; validate the current authority upload format before submission.</AlertDescription>
       </Alert>
 
-      <Box borderWidth="1px" borderColor={border} borderRadius="md" p={4}>
-        <Flex gap={4} align={{ base: "stretch", lg: "end" }} direction={{ base: "column", lg: "row" }}>
+      <Box bg={t.surfaceBg} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 3.5, md: 4 }} boxShadow={t.cardShadow}>
+        <Flex gap={3} align={{ base: "stretch", lg: "end" }} direction={{ base: "column", lg: "row" }} flexWrap="wrap">
           <FormControl maxW={{ lg: "320px" }}>
-            <FormLabel>Finalized payroll run</FormLabel>
-            <Select value={runId} isDisabled={loadingRuns || !runs.length} onChange={(event) => setRunId(event.target.value)}>
+            <FormLabel fontSize="xs" fontWeight="700" color={muted} mb={1}>Finalized payroll run</FormLabel>
+            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={runId} isDisabled={loadingRuns || !runs.length} onChange={(event) => setRunId(event.target.value)}>
               {!runs.length ? <option value="">No finalized payroll runs</option> : null}
               {runs.map((run) => <option key={run._id} value={run._id}>{run.periodKey} | {run.cycleStartDate} to {run.cycleEndDate}</option>)}
             </Select>
           </FormControl>
           {Number(selectedRun?.finalizationVersion || 0) > 1 ? (
             <FormControl maxW={{ lg: "190px" }}>
-              <FormLabel>Finalization version</FormLabel>
-              <Select value={version} onChange={(event) => { setVersion(Number(event.target.value)); setPage(1); }}>
+              <FormLabel fontSize="xs" fontWeight="700" color={muted} mb={1}>Finalization version</FormLabel>
+              <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={version} onChange={(event) => { setVersion(Number(event.target.value)); setPage(1); }}>
                 {Array.from({ length: Number(selectedRun?.finalizationVersion || 0) }, (_, index) => index + 1).reverse().map((item) => <option key={item} value={item}>Version {item}</option>)}
               </Select>
             </FormControl>
           ) : null}
           <FormControl maxW={{ lg: "260px" }}>
-            <FormLabel>Report module</FormLabel>
-            <Select value={module} onChange={(event) => { setModule(event.target.value); setPage(1); }}>
+            <FormLabel fontSize="xs" fontWeight="700" color={muted} mb={1}>Report module</FormLabel>
+            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} value={module} onChange={(event) => { setModule(event.target.value); setPage(1); }}>
               {moduleOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
             </Select>
           </FormControl>
-          <Button leftIcon={<FiRefreshCw />} variant="outline" isLoading={loading || loadingEcr || loadingEsic} onClick={() => { void loadReport(); void loadEpfoEcr(); void loadEsicMonthly(); }}>Refresh</Button>
-          <Button leftIcon={<FiDownload />} colorScheme="blue" isDisabled={!report} isLoading={downloading} onClick={() => void download()}>Download workbook</Button>
+          <Button size="sm" h="34px" borderRadius="full" borderColor={border} leftIcon={<FiRefreshCw />} variant="outline" isLoading={loading || loadingEcr || loadingEsic} onClick={() => { void loadReport(); void loadEpfoEcr(); void loadEsicMonthly(); }}>Refresh</Button>
+          <Button size="sm" h="34px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiDownload />} isDisabled={!report} isLoading={downloading} onClick={() => void download()}>Download workbook</Button>
         </Flex>
       </Box>
 
-      {loading && !report ? <SimpleGrid columns={{ base: 1, md: 3 }} spacing={4}>{[1, 2, 3].map((item) => <Skeleton key={item} height="110px" borderRadius="md" />)}</SimpleGrid> : null}
+      {loading && !report ? <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3.5}>{[1, 2, 3].map((item) => <Skeleton key={item} height="110px" borderRadius="18px" />)}</SimpleGrid> : null}
 
       {report ? (
         <>
-          <SimpleGrid columns={{ base: 1, md: 3 }} spacing={4}>
-            <Box borderWidth="1px" borderColor={border} borderRadius="md" p={4}><Text fontSize="xs" color={muted} fontWeight="700">EMPLOYEES WITH CONTRIBUTIONS</Text><Text mt={1} fontSize="2xl" fontWeight="800">{report.employeeCount}</Text></Box>
-            <Box borderWidth="1px" borderColor={border} borderRadius="md" p={4}><Text fontSize="xs" color={muted} fontWeight="700">EMPLOYEE DEDUCTIONS</Text><Text mt={1} fontSize="2xl" fontWeight="800">{formatMoney(report.employeeDeductionMinor, currency, minorUnits)}</Text></Box>
-            <Box borderWidth="1px" borderColor={border} borderRadius="md" p={4}><Text fontSize="xs" color={muted} fontWeight="700">EMPLOYER CONTRIBUTIONS</Text><Text mt={1} fontSize="2xl" fontWeight="800">{formatMoney(report.employerContributionMinor, currency, minorUnits)}</Text></Box>
+          <SimpleGrid columns={{ base: 1, md: 3 }} spacing={{ base: 2.5, md: 3.5 }}>
+            <V2StatCard label="Employees Covered" value={report.employeeCount} detail="With contributions" icon={FiUsers} accent="blue" />
+            <V2StatCard label="Employee Deductions" value={formatMoney(report.employeeDeductionMinor, currency, minorUnits)} detail="Withheld total" icon={FiMinusCircle} accent="orange" />
+            <V2StatCard label="Employer Contributions" value={formatMoney(report.employerContributionMinor, currency, minorUnits)} detail="Company liability" icon={FiBriefcase} accent="purple" />
           </SimpleGrid>
 
-          {blockers.length ? <Alert status="warning" alignItems="start"><AlertIcon mt={1} /><AlertDescription><Text fontWeight="700">Resolve before preparing authority files</Text>{blockers.map((blocker) => <Text key={blocker} fontSize="sm">{blocker}</Text>)}</AlertDescription></Alert> : null}
+          {blockers.length ? <Alert status="warning" borderRadius="14px" alignItems="start"><AlertIcon mt={1} /><AlertDescription><Text fontWeight="700">Resolve before preparing authority files</Text>{blockers.map((blocker) => <Text key={blocker} fontSize="xs">{blocker}</Text>)}</AlertDescription></Alert> : null}
 
-          <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={4}>
+          <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={3.5}>
             {report.modules.map((item) => (
-              <Box key={item.key} borderWidth="1px" borderColor={border} borderRadius="md" p={4}>
-                <HStack justify="space-between" align="start"><Text fontWeight="800">{item.label}</Text><Badge colorScheme={item.registerReady ? "green" : "orange"}>{item.registerReady ? "Register ready" : "Needs setup"}</Badge></HStack>
+              <Box key={item.key} bg={t.surfaceBg} borderWidth="1px" borderColor={border} borderRadius="18px" p={4} boxShadow={t.cardShadow}>
+                <HStack justify="space-between" align="start"><Text fontWeight="800" color={t.headingColor}>{item.label}</Text><Badge borderRadius="full" px={2.5} colorScheme={item.registerReady ? "green" : "orange"}>{item.registerReady ? "Register ready" : "Needs setup"}</Badge></HStack>
                 <SimpleGrid columns={3} spacing={3} mt={4}>
-                  <Box><Text fontSize="xs" color={muted}>EMPLOYEES</Text><Text fontWeight="700">{item.employeeCount}</Text></Box>
-                  <Box><Text fontSize="xs" color={muted}>DEDUCTIONS</Text><Text fontWeight="700">{formatMoney(item.employeeDeductionMinor, currency, minorUnits)}</Text></Box>
-                  <Box><Text fontSize="xs" color={muted}>EMPLOYER</Text><Text fontWeight="700">{formatMoney(item.employerContributionMinor, currency, minorUnits)}</Text></Box>
+                  <Box><Text fontSize="xs" color={muted}>EMPLOYEES</Text><Text fontWeight="700" color={t.headingColor}>{item.employeeCount}</Text></Box>
+                  <Box><Text fontSize="xs" color={muted}>DEDUCTIONS</Text><Text fontWeight="700" color={t.headingColor}>{formatMoney(item.employeeDeductionMinor, currency, minorUnits)}</Text></Box>
+                  <Box><Text fontSize="xs" color={muted}>EMPLOYER</Text><Text fontWeight="700" color={t.headingColor}>{formatMoney(item.employerContributionMinor, currency, minorUnits)}</Text></Box>
                 </SimpleGrid>
               </Box>
             ))}

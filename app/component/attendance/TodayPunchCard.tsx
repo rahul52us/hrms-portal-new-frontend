@@ -29,6 +29,7 @@ import {
   useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import { useCallback, useEffect, useState } from "react";
 import { FiClock, FiLogIn, FiLogOut, FiRefreshCw } from "react-icons/fi";
 
@@ -105,10 +106,11 @@ export default function TodayPunchCard({
   refreshKey = 0,
 }: TodayPunchCardProps) {
   const toast = useToast();
-  const surface = useColorModeValue("white", "gray.800");
-  const pageBg = useColorModeValue("gray.50", "gray.900");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
+  const t = useWorkspaceV2Tokens();
+  const surface = t.surfaceBg;
+  const pageBg = t.subtleSurfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
   const [today, setToday] = useState<TodayAttendance | null>(null);
   const [loading, setLoading] = useState(true);
   const [punching, setPunching] = useState(false);
@@ -189,12 +191,12 @@ export default function TodayPunchCard({
   };
 
   if (loading && !today) {
-    return <Skeleton h="230px" borderRadius={dashboard ? "14px" : "md"} />;
+    return <Skeleton h="230px" borderRadius="18px" />;
   }
 
   if (!today) {
     return (
-      <Alert status="error" borderRadius={dashboard ? "14px" : "md"}>
+      <Alert status="error" borderRadius="18px">
         <AlertIcon />
         <AlertDescription>{error || "Today's attendance is unavailable."}</AlertDescription>
         <Button ml="auto" size="sm" variant="outline" onClick={load} isLoading={loading}>
@@ -226,8 +228,8 @@ export default function TodayPunchCard({
         bg={surface}
         borderWidth="1px"
         borderColor={border}
-        borderRadius={dashboard ? "14px" : "md"}
-        boxShadow={dashboard ? "0 10px 28px rgba(15, 23, 42, 0.06)" : undefined}
+        borderRadius="18px"
+        boxShadow={t.cardShadow}
         overflow="hidden"
       >
         <Flex direction={{ base: "column", lg: "row" }}>
@@ -421,7 +423,8 @@ export default function TodayPunchCard({
               <Button
                 colorScheme="red"
                 size="lg"
-                minW="190px"
+                borderRadius="full"
+                minW={{ base: "full", sm: "190px" }}
                 leftIcon={<FiLogOut />}
                 onClick={() => act("out")}
                 isLoading={punching}
@@ -430,9 +433,13 @@ export default function TodayPunchCard({
               </Button>
             ) : (
               <Button
-                colorScheme="blue"
+                bg={t.accentHex}
+                color="white"
+                _hover={{ opacity: 0.92 }}
+                _active={{ opacity: 0.85 }}
                 size="lg"
-                minW="190px"
+                borderRadius="full"
+                minW={{ base: "full", sm: "190px" }}
                 leftIcon={<FiLogIn />}
                 onClick={() => act("in")}
                 isLoading={punching}

@@ -7,6 +7,7 @@ import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
 import ConfirmationModal from "@/app/component/common/ConfirmationModal/ConfirmationModal";
 import Pagination from "@/app/component/common/pagination/Pagination";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import { dueLabel, emptyPage, History, onboardingGet, onboardingSave, ownerLabels, Page, Template, TemplateContent } from "./onboardingApi";
 import TemplateTaskEditor, { taskForm, TaskForm, taskPayload } from "./TemplateTaskEditor";
 import { categoryLabel } from "../assets/assetApi";
@@ -23,6 +24,7 @@ function Checklist({ content }: { content: TemplateContent }) {
 const actionLabels = { publish: "Publish version", "discard-draft": "Discard draft", archive: "Archive template", restore: "Restore template" };
 type Action = keyof typeof actionLabels;
 export default function TemplateDrawer({ templateId, canManage, onClose, onChanged }: { templateId?: string; canManage: boolean; onClose: () => void; onChanged: () => void }) {
+  const t = useWorkspaceV2Tokens();
   const toast = useToast();
   const [template, setTemplate] = useState<Template | null>(null), [loading, setLoading] = useState(Boolean(templateId)), [saving, setSaving] = useState(false), [error, setError] = useState("");
   const [editing, setEditing] = useState(!templateId), [name, setName] = useState(""), [description, setDescription] = useState(""), [tasks, setTasks] = useState<TaskForm[]>([]), [reason, setReason] = useState("");
@@ -97,7 +99,7 @@ export default function TemplateDrawer({ templateId, canManage, onClose, onChang
           <Button size="sm" variant="ghost" isDisabled={saving} onClick={() => { setAction(null); setReload((n) => n + 1); }}>Reload</Button>
         </HStack>}
         {action && <Box borderTopWidth="1px" borderBottomWidth="1px" py={4}><Stack spacing={3}><Text fontWeight="700">{actionLabels[action]}</Text><FormControl isRequired><FormLabel htmlFor="checklist-action-reason">Reason</FormLabel><Textarea id="checklist-action-reason" maxLength={500} value={reason} isDisabled={saving} onChange={(e) => setReason(e.target.value)} /></FormControl><HStack><Button size="sm" variant="ghost" isDisabled={saving} onClick={() => setAction(null)}>Cancel</Button><Button size="sm" colorScheme="blue" isDisabled={reason.trim().length < 3 || saving} onClick={() => setConfirm(true)}>{actionLabels[action]}</Button></HStack></Stack></Box>}
-        <Tabs index={tab} onChange={(value) => { setTab(value); setPage(1); }} isLazy><TabList overflowX="auto"><Tab flexShrink={0}>Checklist</Tab><Tab flexShrink={0}>Published versions</Tab><Tab flexShrink={0}>Activity</Tab></TabList><TabPanels>
+        <Tabs index={tab} onChange={(value) => { setTab(value); setPage(1); }} isLazy variant="unstyled"><Box bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" p={1} w="fit-content"><TabList overflowX="auto" gap={1}><Tab flexShrink={0} borderRadius="lg" px={4} py={1.5} fontSize="xs" fontWeight="600" color={t.mutedColor} _selected={{ bg: t.pillBg, color: t.pillColor, fontWeight: "700" }}>Checklist</Tab><Tab flexShrink={0} borderRadius="lg" px={4} py={1.5} fontSize="xs" fontWeight="600" color={t.mutedColor} _selected={{ bg: t.pillBg, color: t.pillColor, fontWeight: "700" }}>Published versions</Tab><Tab flexShrink={0} borderRadius="lg" px={4} py={1.5} fontSize="xs" fontWeight="600" color={t.mutedColor} _selected={{ bg: t.pillBg, color: t.pillColor, fontWeight: "700" }}>Activity</Tab></TabList></Box><TabPanels>
           <TabPanel px={0}><Checklist content={template} /></TabPanel>
           {[1, 2].map((value) => <TabPanel key={value} px={0}>{historyError && !historyPending && <Alert status="error"><AlertIcon />{historyError}</Alert>}{historyPending ? <Skeleton h="120px" /> : <Stack spacing={5}>{history.map((entry) => <Box key={entry._id} borderBottomWidth="1px" pb={4}><Text fontWeight="700">{value === 1 ? `Version ${entry.version}` : ({ created: "Created", updated: "Draft updated", published: "Published", discarded: "Draft discarded", archived: "Archived", restored: "Restored" }[entry.action || ""] || entry.action)}</Text><Text fontSize="sm" color="gray.500">{new Date(entry.createdAt).toLocaleString("en-GB")} | {entry.actor?.name || entry.publishedBy?.name || "Former user"}</Text><Text mt={2} whiteSpace="pre-wrap" overflowWrap="anywhere">{entry.reason}</Text>{value === 1 && entry.content && <Box mt={4}><Heading size="sm" mb={3}>{entry.content.name}</Heading><Checklist content={entry.content} /></Box>}</Box>)}{!history.length && !historyError && <Text color="gray.500">{value === 1 ? "No published versions yet." : "No activity yet."}</Text>}{pagination.totalPages > 1 && <Pagination currentPage={page} totalPages={pagination.totalPages} onPageChange={setPage} />}</Stack>}</TabPanel>)}
         </TabPanels></Tabs>

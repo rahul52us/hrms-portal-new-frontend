@@ -4,34 +4,23 @@ import PermissionGate from "@/app/component/common/PermissionGate";
 import { PERMISSION_KEYS, hasPermission } from "@/app/config/utils/permissions";
 import stores from "@/app/store/stores";
 import {
+  Badge,
   Box,
-  Center,
-  Flex,
-  Heading,
-  Icon,
-  SimpleGrid,
   Stack,
-  Text,
-  useColorModeValue,
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
-import { FiBriefcase, FiMapPin } from "react-icons/fi";
+import { FiMapPin } from "react-icons/fi";
 import LocationTable from "./LocationTable";
-import { PageBanner } from "@/app/component/common/PageBanner/PageBanner";
+import { useWorkspaceV2Tokens, V2PageHeader } from "@/app/component/common/WorkspaceV2Primitives";
 
 const LocationsPage = observer(() => {
+  const t = useWorkspaceV2Tokens();
   const { auth, companyStore, locationStore } = stores;
 
   const role = String(auth.role || auth.user?.role || "").toLowerCase();
   const isSuperadmin = role === "superadmin";
   const canViewLocations = hasPermission(auth.user, PERMISSION_KEYS.VIEW_LOCATIONS);
-
-  const pageBg = useColorModeValue("gray.50", "gray.900");
-  const cardBg = useColorModeValue("white", "gray.800");
-  const borderColor = useColorModeValue("gray.200", "gray.700");
-  const headingColor = useColorModeValue("gray.900", "white");
-  const muted = useColorModeValue("gray.500", "gray.400");
 
   useEffect(() => {
     if (isSuperadmin) {
@@ -60,17 +49,29 @@ const LocationsPage = observer(() => {
       description="This account does not currently have access to office locations."
       fallbackHref="/dashboard/profile"
     >
-      <Box minH="100dvh">
-        <Stack>
-          <PageBanner
-            titlePrefix="OFFICE"
-            titleHighlight="LOCATIONS"
-            subtitle={`OFFICE MASTER DATA FOR ${activeCompany?.company_name || "YOUR COMPANY"}`}
+      <Box w="full" minW={0}>
+        <Stack spacing={{ base: 3, md: 3.5 }} maxW="1520px" mx="auto">
+          <V2PageHeader
             icon={FiMapPin}
-            statLabel={`${totalLocations} LOCATIONS`}
-            statIcon={FiMapPin}
-            showBackButton={true}
-            colorScheme="blue"
+            eyebrow="WORKPLACE SITES"
+            titlePrefix="Office"
+            titleHighlight="Locations"
+            subtitle={`Manage office addresses, site codes, and attendance coordinates for ${activeCompany?.company_name || "your company"}.`}
+            actions={
+              <Badge
+                px={3}
+                py={1}
+                borderRadius="full"
+                bg={t.subtleSurfaceBg}
+                borderWidth="1px"
+                borderColor={t.borderColor}
+                color={t.accentHex}
+                fontSize="xs"
+                fontWeight="700"
+              >
+                {totalLocations} Locations
+              </Badge>
+            }
           />
 
           <LocationTable

@@ -1,6 +1,7 @@
 "use client";
 
 import CustomInput from "@/app/component/config/component/customInput/CustomInput";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import { OfficeLocationItem, locationStore } from "@/app/store/locationStore/locationStore";
 import {
   Alert,
@@ -57,13 +58,13 @@ const LocationModal = ({
   companyName,
   onSaved,
 }: LocationModalProps) => {
+  const t = useWorkspaceV2Tokens();
   const [formData, setFormData] = useState(initialForm);
   const [error, setError] = useState("");
   const isEditMode = Boolean(initialData?._id);
   const deactivating = isOpen && isEditMode && initialData?.is_active !== false && !formData.is_active;
   const impact = useLocationImpact(initialData?._id, deactivating);
 
-  const modalBg = useColorModeValue("white", "gray.900");
   const borderColor = useColorModeValue("gray.200", "whiteAlpha.200");
   const titleColor = useColorModeValue("gray.900", "white");
   const muted = useColorModeValue("gray.500", "gray.400");
@@ -139,9 +140,8 @@ const LocationModal = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered scrollBehavior="inside" size={{ base: "xs", md: "xl" }}>
       <ModalOverlay backdropFilter="blur(8px)" bg="blackAlpha.400" />
-      <ModalContent mx={4} maxH="calc(100dvh - 32px)" bg={modalBg} borderRadius="2xl" overflow="hidden">
-        <Box h="1" bgGradient="linear(to-r, blue.400, purple.500, pink.400)" />
-        <ModalHeader borderBottomWidth="1px" borderColor={borderColor}>
+      <ModalContent mx={4} maxH="calc(100dvh - 32px)" bg={t.surfaceBg} borderWidth="1px" borderColor={t.borderColor} borderRadius="18px" overflow="hidden">
+        <ModalHeader borderBottomWidth="1px" borderColor={t.borderColor}>
           <HStack spacing={3} pr={8}>
             <Box
               display="flex"
@@ -149,8 +149,8 @@ const LocationModal = ({
               justifyContent="center"
               w={10}
               h={10}
-              borderRadius="xl"
-              bgGradient="linear(to-br, blue.500, purple.600)"
+              borderRadius="12px"
+              bg={t.accentHex}
               color="white"
               flexShrink={0}
             >
@@ -304,17 +304,19 @@ const LocationModal = ({
           </Stack>
         </ModalBody>
 
-        <ModalFooter borderTopWidth="1px" borderColor={borderColor} gap={3}>
-          <Button variant="ghost" onClick={onClose}>
+        <ModalFooter borderTopWidth="1px" borderColor={t.borderColor} gap={3}>
+          <Button variant="ghost" borderRadius="full" onClick={onClose}>
             Cancel
           </Button>
           <Button
-            colorScheme="blue"
+            borderRadius="full"
+            px={6}
             onClick={handleSave}
             isDisabled={isDisabled}
             isLoading={locationStore.isSubmitting}
-            bgGradient="linear(to-r, blue.500, purple.600)"
+            bg={t.accentHex}
             color="white"
+            _hover={{ opacity: 0.92 }}
           >
             {isEditMode ? "Update Location" : "Create Location"}
           </Button>

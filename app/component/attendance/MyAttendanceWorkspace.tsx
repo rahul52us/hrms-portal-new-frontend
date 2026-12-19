@@ -1,6 +1,6 @@
 "use client";
 
-import { PageBanner } from "@/app/component/common/PageBanner/PageBanner";
+import { useWorkspaceV2Tokens, V2PageHeader, V2StatCard, type V2StatCardProps } from "@/app/component/common/WorkspaceV2Primitives";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import {
   Alert,
@@ -9,7 +9,6 @@ import {
   Badge,
   Box,
   Button,
-  ButtonGroup,
   Center,
   Flex,
   HStack,
@@ -22,7 +21,6 @@ import {
   Stack,
   Text,
   Tooltip,
-  useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -142,32 +140,24 @@ function moveMonth(month: string, offset: number) {
   return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function Metric({ label, value, helper, icon }: { label: string; value: string | number; helper: string; icon: any }) {
-  const surface = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.500", "gray.400");
-  const iconBg = useColorModeValue("blue.50", "blue.900");
+function Metric(props: V2StatCardProps) {
   return (
-    <HStack role="group" aria-label={`${label} attendance summary`} bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={4} minW={0}>
-      <Center bg={iconBg} color="blue.500" w={11} h={11} borderRadius="md" flexShrink={0}><Icon as={icon} boxSize={5} /></Center>
-      <Box minW={0}>
-        <Text fontSize="xs" color={muted} fontWeight="700" textTransform="uppercase">{label}</Text>
-        <Text fontWeight="800" fontSize="xl" lineHeight="1.2">{value}</Text>
-        <Text fontSize="xs" color={muted}>{helper}</Text>
-      </Box>
-    </HStack>
+    <Box role="group" aria-label={`${props.label} attendance summary`} minW={0}>
+      <V2StatCard {...props} />
+    </Box>
   );
 }
 
 export default function MyAttendanceWorkspace() {
+  const t = useWorkspaceV2Tokens();
   const toast = useToast();
   const downloadInFlight = useRef(false);
   const loadSequence = useRef(0);
-  const surface = useColorModeValue("white", "gray.800");
-  const pageBg = useColorModeValue("gray.50", "gray.900");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const hoverBg = useColorModeValue("gray.50", "gray.700");
+  const surface = t.surfaceBg;
+  const pageBg = t.subtleSurfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
+  const hoverBg = t.hoverSurfaceBg;
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [summary, setSummary] = useState<AttendanceHistorySummary>(EMPTY_SUMMARY);
   const [employment, setEmployment] = useState<AttendanceEmploymentWindow | null>(null);
@@ -274,60 +264,63 @@ export default function MyAttendanceWorkspace() {
   }, [month, records]);
 
   return (
-    <Box minH="100dvh">
-      <Stack maxW="1400px" mx="auto" spacing={5}>
-        <PageBanner
-          titlePrefix="MY"
-          titleHighlight="ATTENDANCE"
-          subtitle="PUNCHES AND MONTHLY HISTORY."
+    <Box w="full" minW={0}>
+      <Stack w="full" minW={0} maxW="1520px" mx="auto" spacing={{ base: 3, md: 3.5 }}>
+        <V2PageHeader
           icon={FiClock}
-          statLabel={`${summary.presentDays} PRESENT DAYS`}
-          statIcon={FiCalendar}
-          showBackButton={false}
-          colorScheme="blue"
-        >
-          <Button variant="outline" size="sm" borderRadius="md" leftIcon={<FiRefreshCw />} onClick={refreshAll} isLoading={loading}>Refresh</Button>
-        </PageBanner>
+          eyebrow="SELF-SERVICE TIMEKEEPING"
+          titlePrefix="My"
+          titleHighlight="Attendance"
+          subtitle="Record daily punches, track worked hours, and inspect your monthly attendance log."
+          actions={
+            <HStack spacing={2}>
+              <Badge px={3} py={1} borderRadius="full" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={border} color={t.pillColor} fontSize="xs" fontWeight="700">
+                {summary.presentDays} Present Days
+              </Badge>
+              <Button variant="outline" size="sm" h="34px" borderRadius="full" borderColor={border} bg={surface} leftIcon={<FiRefreshCw />} onClick={refreshAll} isLoading={loading}>Refresh</Button>
+            </HStack>
+          }
+        />
 
-        <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={3}>
-          <Metric icon={FiCalendar} label="Recorded" value={summary.recordedDays} helper="Days with a record" />
-          <Metric icon={FiCheckSquare} label="Present" value={summary.presentDays} helper="Full attendance days" />
-          <Metric icon={FiClock} label="Worked" value={formatMinutes(summary.workedMinutes)} helper="Selected period" />
-          <Metric icon={FiAlertCircle} label="Exceptions" value={summary.exceptionDays} helper="Days late, incomplete, or absent" />
+        <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 2.5, md: 3.5 }}>
+          <Metric icon={FiCalendar} label="Recorded" value={summary.recordedDays} detail="Days with a record" accent="blue" />
+          <Metric icon={FiCheckSquare} label="Present" value={summary.presentDays} detail="Full attendance days" accent="green" />
+          <Metric icon={FiClock} label="Worked" value={formatMinutes(summary.workedMinutes)} detail="Selected period" accent="purple" />
+          <Metric icon={FiAlertCircle} label="Exceptions" value={summary.exceptionDays} detail="Days late, incomplete, or absent" accent="orange" />
         </SimpleGrid>
 
-        {error ? <Alert status="error" borderRadius="md"><AlertIcon /><AlertDescription>{error}</AlertDescription></Alert> : null}
+        {error ? <Alert status="error" borderRadius="14px"><AlertIcon /><AlertDescription>{error}</AlertDescription></Alert> : null}
 
         <TodayPunchCard refreshKey={refreshKey} onAttendanceChanged={refreshAll} />
 
-        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" overflow="hidden">
-          <Stack p={4} spacing={4} borderBottomWidth="1px" borderColor={border}>
+        <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden" w="full" minW={0} maxW="100%">
+          <Stack p={{ base: 3.5, md: 4 }} spacing={3.5} borderBottomWidth="1px" borderColor={border}>
             <Flex justify="space-between" align={{ base: "stretch", lg: "center" }} direction={{ base: "column", lg: "row" }} gap={3}>
-              <HStack justify={{ base: "space-between", lg: "flex-start" }}>
-                <Tooltip label="Previous month"><IconButton aria-label="Previous month" size="sm" variant="outline" icon={<FiChevronLeft />} onClick={() => changeMonth(-1)} /></Tooltip>
-                <Text fontWeight="800" minW={{ md: "150px" }} textAlign="center">{monthLabel}</Text>
-                <Tooltip label="Next month"><IconButton aria-label="Next month" size="sm" variant="outline" icon={<FiChevronRight />} onClick={() => changeMonth(1)} /></Tooltip>
+              <HStack justify={{ base: "space-between", lg: "flex-start" }} spacing={2}>
+                <Tooltip label="Previous month"><IconButton aria-label="Previous month" size="sm" borderRadius="full" borderColor={border} variant="outline" icon={<FiChevronLeft />} onClick={() => changeMonth(-1)} /></Tooltip>
+                <Text fontWeight="800" fontSize="md" color={t.headingColor} minW={{ md: "150px" }} textAlign="center">{monthLabel}</Text>
+                <Tooltip label="Next month"><IconButton aria-label="Next month" size="sm" borderRadius="full" borderColor={border} variant="outline" icon={<FiChevronRight />} onClick={() => changeMonth(1)} /></Tooltip>
               </HStack>
-              <HStack flexWrap="wrap">
-                <ButtonGroup isAttached size="sm" variant="outline">
-                  <Button leftIcon={<FiList />} colorScheme={view === "list" ? "blue" : undefined} variant={view === "list" ? "solid" : "outline"} onClick={() => chooseView("list")}>List</Button>
-                  <Button leftIcon={<FiGrid />} colorScheme={view === "calendar" ? "blue" : undefined} variant={view === "calendar" ? "solid" : "outline"} onClick={() => chooseView("calendar")}>Calendar</Button>
-                </ButtonGroup>
-                <Button size="sm" variant="outline" leftIcon={<FiDownload />} onClick={download} isLoading={downloading} loadingText="Preparing CSV">Download CSV</Button>
+              <HStack flexWrap="wrap" spacing={2}>
+                <HStack p={1} bg={t.subtleSurfaceBg} borderRadius="full" borderWidth="1px" borderColor={border} spacing={0.5}>
+                  <Button size="xs" borderRadius="full" leftIcon={<FiList />} variant="ghost" fontWeight={view === "list" ? "700" : "600"} bg={view === "list" ? t.pillBg : "transparent"} color={view === "list" ? t.pillColor : muted} _hover={{ bg: view === "list" ? t.pillBg : hoverBg }} _active={{ bg: t.pillBg }} onClick={() => chooseView("list")}>List</Button>
+                  <Button size="xs" borderRadius="full" leftIcon={<FiGrid />} variant="ghost" fontWeight={view === "calendar" ? "700" : "600"} bg={view === "calendar" ? t.pillBg : "transparent"} color={view === "calendar" ? t.pillColor : muted} _hover={{ bg: view === "calendar" ? t.pillBg : hoverBg }} _active={{ bg: t.pillBg }} onClick={() => chooseView("calendar")}>Calendar</Button>
+                </HStack>
+                <Button size="sm" h="34px" borderRadius="full" borderColor={border} variant="outline" leftIcon={<FiDownload />} onClick={download} isLoading={downloading} loadingText="Preparing CSV">Download CSV</Button>
               </HStack>
             </Flex>
             <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3}>
-              <Box><Text fontSize="xs" color={muted} mb={1}>Month</Text><Input type="month" size="sm" value={month} onChange={(event) => chooseMonth(event.target.value)} /></Box>
-              <Box><Text fontSize="xs" color={muted} mb={1}>Specific date</Text><Input type="date" size="sm" value={attendanceDate} onChange={(event) => chooseDate(event.target.value)} /></Box>
-              <Box><Text fontSize="xs" color={muted} mb={1}>Status</Text><Select size="sm" value={status} onChange={(event) => chooseStatus(event.target.value)}>{STATUS_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></Box>
+              <Box><Text fontSize="xs" fontWeight="700" color={muted} mb={1}>Month</Text><Input type="month" size="sm" h="34px" borderRadius="full" bg={pageBg} borderColor={border} value={month} onChange={(event) => chooseMonth(event.target.value)} /></Box>
+              <Box><Text fontSize="xs" fontWeight="700" color={muted} mb={1}>Specific date</Text><Input type="date" size="sm" h="34px" borderRadius="full" bg={pageBg} borderColor={border} value={attendanceDate} onChange={(event) => chooseDate(event.target.value)} /></Box>
+              <Box><Text fontSize="xs" fontWeight="700" color={muted} mb={1}>Status</Text><Select size="sm" h="34px" borderRadius="full" bg={pageBg} borderColor={border} value={status} onChange={(event) => chooseStatus(event.target.value)}>{STATUS_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></Box>
             </SimpleGrid>
           </Stack>
 
           {loading ? (
-            <Stack p={4}><Skeleton h="72px" /><Skeleton h="72px" /><Skeleton h="72px" /></Stack>
+            <Stack p={4} spacing={2.5}><Skeleton h="64px" borderRadius="14px" /><Skeleton h="64px" borderRadius="14px" /><Skeleton h="64px" borderRadius="14px" /></Stack>
           ) : view === "calendar" ? (
-            <Box p={{ base: 2, md: 4 }} overflowX="auto">
-              <SimpleGrid columns={7} spacing={1} minW="620px">
+            <Box p={{ base: 2.5, md: 4 }} w="full" minW={0} maxW="100%" overflowX="auto">
+              <SimpleGrid columns={7} spacing={1.5} minW="620px">
                 {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <Text key={day} py={2} textAlign="center" fontSize="xs" fontWeight="800" color={muted}>{day}</Text>)}
                 {calendarDays.map((item, index) => {
                   if (!item) return <Box key={`blank-${index}`} minH="92px" />;
@@ -340,26 +333,26 @@ export default function MyAttendanceWorkspace() {
                       key={item.date}
                       aria-label={`Attendance ${item.date}${beforeJoining ? ": before joining" : afterEmployment ? ": after employment" : ""}`}
                       minH="92px"
-                      p={2}
+                      p={2.5}
                       textAlign="left"
                       borderWidth="1px"
                       borderColor={border}
-                      borderRadius="md"
+                      borderRadius="12px"
                       bg={item.record ? surface : pageBg}
                       cursor={canOpen ? "pointer" : "default"}
-                      _hover={canOpen ? { borderColor: "blue.300", bg: hoverBg } : undefined}
+                      _hover={canOpen ? { borderColor: t.accentHex, bg: hoverBg } : undefined}
                       onClick={() => {
                         if (!canOpen) return;
                         setSelectedDate(item.date);
                         setSelectedRecord(item.record);
                       }}
                     >
-                      <Text fontSize="sm" fontWeight="800">{item.day}</Text>
+                      <Text fontSize="sm" fontWeight="800" color={t.headingColor}>{item.day}</Text>
                       {beforeJoining || afterEmployment ? <Text mt={2} fontSize="xs" color={muted}>{beforeJoining ? "Before joining" : "After employment"}</Text> : item.record ? (
-                        <Stack mt={2} spacing={1}>
-                          <Badge alignSelf="flex-start" colorScheme={statusColor(item.record.status)} fontSize="10px">{titleCase(item.record.status)}</Badge>
-                          {hasInsufficientAttendanceHours(item.record) ? <Badge colorScheme="orange" fontSize="9px">Insufficient hours</Badge> : null}
-                          {item.record.regularization ? <Badge alignSelf="flex-start" colorScheme={item.record.regularization.status === "approved" ? "green" : item.record.regularization.status === "rejected" ? "red" : "orange"} fontSize="9px">Correction {titleCase(item.record.regularization.status)}</Badge> : null}
+                        <Stack mt={1.5} spacing={1}>
+                          <Badge alignSelf="flex-start" borderRadius="full" px={2} colorScheme={statusColor(item.record.status)} fontSize="10px">{titleCase(item.record.status)}</Badge>
+                          {hasInsufficientAttendanceHours(item.record) ? <Badge borderRadius="full" px={2} colorScheme="orange" fontSize="9px">Insufficient hours</Badge> : null}
+                          {item.record.regularization ? <Badge alignSelf="flex-start" borderRadius="full" px={2} colorScheme={item.record.regularization.status === "approved" ? "green" : item.record.regularization.status === "rejected" ? "red" : "orange"} fontSize="9px">Correction {titleCase(item.record.regularization.status)}</Badge> : null}
                           <Text fontSize="xs" color={muted}>{formatMinutes(item.record.workedMinutes)}</Text>
                         </Stack>
                       ) : canOpen ? <Text mt={2} fontSize="xs" color={muted}>Review day</Text> : null}
@@ -369,26 +362,26 @@ export default function MyAttendanceWorkspace() {
               </SimpleGrid>
             </Box>
           ) : records.length === 0 ? (
-            <Box py={14} textAlign="center"><Icon as={FiClock} boxSize={6} color={muted} /><Text mt={2} fontWeight="700">No attendance records match these filters.</Text><Text fontSize="sm" color={muted}>Try another month, date, or status.</Text></Box>
+            <Box py={14} textAlign="center"><Icon as={FiClock} boxSize={7} color={muted} /><Text mt={2} fontWeight="700" color={t.headingColor}>No attendance records match these filters.</Text><Text fontSize="sm" color={muted}>Try another month, date, or status.</Text></Box>
           ) : (
-            <Stack spacing={0}>
-              {records.map((item, index) => (
-                <Flex key={item._id} direction={{ base: "column", md: "row" }} justify="space-between" align={{ md: "center" }} gap={3} px={4} py={3.5} borderBottomWidth={index === records.length - 1 ? 0 : "1px"} borderColor={border} _hover={{ bg: hoverBg }}>
+            <Stack spacing={2.5} p={{ base: 3, md: 4 }}>
+              {records.map((item) => (
+                <Flex key={item._id} direction={{ base: "column", md: "row" }} justify="space-between" align={{ md: "center" }} gap={3} p={3.5} borderRadius="14px" borderWidth="1px" borderColor={border} borderLeftWidth="4px" borderLeftColor={`${statusColor(item.status)}.400`} bg={pageBg} _hover={{ bg: hoverBg }}>
                   <HStack minW={{ md: "220px" }}>
-                    <Center boxSize="38px" borderRadius="md" bg={pageBg}><FiCalendar /></Center>
-                    <Box><Text fontWeight="700">{formatDate(item.attendanceDate)}</Text><Text fontSize="xs" color={muted}>{titleCase(item.workMode)} work</Text></Box>
+                    <Center boxSize="38px" borderRadius="10px" bg={t.pillBg} color={t.pillColor}><FiCalendar /></Center>
+                    <Box><Text fontWeight="700" fontSize="sm" color={t.headingColor}>{formatDate(item.attendanceDate)}</Text><Text fontSize="xs" color={muted}>{titleCase(item.workMode)} work</Text></Box>
                   </HStack>
-                  <SimpleGrid columns={{ base: 2, sm: 4 }} spacing={{ base: 3, md: 7 }} flex="1">
+                  <SimpleGrid columns={{ base: 2, sm: 4 }} spacing={{ base: 3, md: 6 }} flex="1">
                     <Box><Text fontSize="xs" color={muted}>First in</Text><Text fontSize="sm" fontWeight="600">{formatTime(item.punchSessions?.[0]?.punchIn, item.timezone)}</Text></Box>
                     <Box><Text fontSize="xs" color={muted}>Final out</Text><Text fontSize="sm" fontWeight="600">{formatTime(item.punchSessions?.[item.punchSessions.length - 1]?.punchOut, item.timezone)}</Text></Box>
                     <Box><Text fontSize="xs" color={muted}>Worked</Text><Text fontSize="sm" fontWeight="600">{formatMinutes(item.workedMinutes)}</Text></Box>
                     <Box><Text fontSize="xs" color={muted}>Location</Text><HStack spacing={1}><FiMapPin /><Text fontSize="sm" fontWeight="600" noOfLines={1}>{item.officeLocationNameSnapshot || "Not assigned"}</Text></HStack></Box>
                   </SimpleGrid>
-                  <HStack justify={{ base: "space-between", md: "flex-end" }} minW={{ md: "155px" }}>
-                    <Badge colorScheme={statusColor(item.status)}>{titleCase(item.status)}</Badge>
-                    {hasInsufficientAttendanceHours(item) ? <Badge colorScheme="orange">Insufficient hours</Badge> : null}
-                    {item.regularization ? <Badge colorScheme={item.regularization.status === "approved" ? "green" : item.regularization.status === "rejected" ? "red" : "orange"}>Correction {titleCase(item.regularization.status)}</Badge> : null}
-                    <Tooltip label="View attendance details"><IconButton aria-label={`View attendance for ${item.attendanceDate}`} size="sm" variant="ghost" icon={<FiEye />} onClick={() => { setSelectedDate(item.attendanceDate); setSelectedRecord(item); }} /></Tooltip>
+                  <HStack justify={{ base: "space-between", md: "flex-end" }} minW={{ md: "160px" }} flexWrap="wrap">
+                    <Badge borderRadius="full" px={2.5} colorScheme={statusColor(item.status)}>{titleCase(item.status)}</Badge>
+                    {hasInsufficientAttendanceHours(item) ? <Badge borderRadius="full" px={2} colorScheme="orange">Insufficient hours</Badge> : null}
+                    {item.regularization ? <Badge borderRadius="full" px={2} colorScheme={item.regularization.status === "approved" ? "green" : item.regularization.status === "rejected" ? "red" : "orange"}>Correction {titleCase(item.regularization.status)}</Badge> : null}
+                    <Tooltip label="View attendance details"><IconButton aria-label={`View attendance for ${item.attendanceDate}`} size="sm" borderRadius="full" variant="ghost" icon={<FiEye />} onClick={() => { setSelectedDate(item.attendanceDate); setSelectedRecord(item); }} /></Tooltip>
                   </HStack>
                 </Flex>
               ))}
@@ -396,9 +389,9 @@ export default function MyAttendanceWorkspace() {
           )}
 
           {view === "list" && pagination.total > 0 ? (
-            <Flex p={4} borderTopWidth="1px" borderColor={border} justify="space-between" align="center" gap={3}>
-              <Text fontSize="sm" color={muted}>Page {pagination.page} of {pagination.totalPages} | {pagination.total} records</Text>
-              <HStack><Button size="sm" variant="outline" isDisabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</Button><Button size="sm" variant="outline" isDisabled={page >= pagination.totalPages} onClick={() => setPage((value) => Math.min(pagination.totalPages, value + 1))}>Next</Button></HStack>
+            <Flex px={{ base: 3.5, md: 4 }} py={3} borderTopWidth="1px" borderColor={border} justify="space-between" align="center" gap={3}>
+              <Text fontSize="xs" fontWeight="600" color={muted}>Page {pagination.page} of {pagination.totalPages} · {pagination.total} records</Text>
+              <HStack spacing={2}><Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</Button><Button size="xs" borderRadius="full" borderColor={border} variant="outline" isDisabled={page >= pagination.totalPages} onClick={() => setPage((value) => Math.min(pagination.totalPages, value + 1))}>Next</Button></HStack>
             </Flex>
           ) : null}
         </Box>

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import PolicyHistoryDrawer from "./PolicyHistoryDrawer";
 import PolicyCoveragePanel from "./PolicyCoveragePanel";
 import TimesheetImpactPreview from "./TimesheetImpactPreview";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 const base = "/workforce-policies/timesheet-policies";
 const defaults: TimesheetRules = { required: true, deadlineDaysAfterShift: 1, deadlineTime: "23:59", maxBackdateDays: 31,
@@ -140,6 +141,7 @@ function PolicyEditor({ companyId, selection, onClose, onSaved }: {
 }
 
 export default function TimesheetPoliciesPanel({ companyId, canManage, onAssignments, onChanged }: { companyId: string; canManage: boolean; onAssignments: () => void; onChanged: () => Promise<void> }) {
+  const t = useWorkspaceV2Tokens();
   const [items, setItems] = useState<WorkforcePolicyItem[]>([]);
   const [page, setPage] = useState(1), [search, setSearch] = useState("");
   const [pages, setPages] = useState(1), [total, setTotal] = useState(0);
@@ -148,7 +150,7 @@ export default function TimesheetPoliciesPanel({ companyId, canManage, onAssignm
   const [selection, setSelection] = useState<{ policy: WorkforcePolicyItem | null; mode: "create" | "edit" | "version" } | null>(null);
   const [history, setHistory] = useState<WorkforcePolicyItem | null>(null);
   const requestSequence = useRef(0);
-  const border = useColorModeValue("gray.200", "gray.700"), muted = useColorModeValue("gray.600", "gray.400");
+  const border = t.borderColor, muted = t.mutedColor;
   const load = useCallback(async () => {
     if (!companyId) return;
     const sequence = ++requestSequence.current;
@@ -159,19 +161,19 @@ export default function TimesheetPoliciesPanel({ companyId, canManage, onAssignm
   useEffect(() => { void load(); }, [load]);
   const saved = async () => { await load(); await onChanged(); };
   return <Stack spacing={4}>
-    <Flex gap={2} wrap="wrap" justify="space-between">
-      <Input aria-label="Search timesheet policies" maxW="280px" value={search} placeholder="Search timesheet policies" onChange={(e) => { setPage(1); setSearch(e.target.value); }} />
-      <Flex gap={2} wrap="wrap"><Button variant="outline" onClick={() => setCoverage((v) => !v)}>{coverage ? "Policy list" : "View coverage"}</Button><Button variant="outline" onClick={onAssignments}>Assignments</Button>{canManage ? <Button colorScheme="blue" onClick={() => setSelection({ policy: null, mode: "create" })}>New timesheet policy</Button> : null}</Flex>
+    <Flex gap={2.5} wrap="wrap" justify="space-between" align="center">
+      <Input size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Search timesheet policies" maxW={{ base: "full", sm: "280px" }} value={search} placeholder="Search timesheet policies" onChange={(e) => { setPage(1); setSearch(e.target.value); }} />
+      <Flex gap={2} wrap="wrap"><Button size="sm" h="34px" borderRadius="full" borderColor={border} variant="outline" onClick={() => setCoverage((v) => !v)}>{coverage ? "Policy list" : "View coverage"}</Button><Button size="sm" h="34px" borderRadius="full" borderColor={border} variant="outline" onClick={onAssignments}>Assignments</Button>{canManage ? <Button size="sm" h="34px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} onClick={() => setSelection({ policy: null, mode: "create" })}>New timesheet policy</Button> : null}</Flex>
     </Flex>
-    {error ? <Alert status="error"><AlertIcon />{error}<Button ml="auto" size="sm" onClick={load}>Retry</Button></Alert> : null}
-    {coverage ? <PolicyCoveragePanel companyId={companyId} borderColor={border} muted={muted} onManageAssignments={onAssignments} timesheetOnly /> : loading ? <Skeleton h="100px" /> : !items.length ? <Text py={8} color={muted}>No timesheet policies found.</Text> : <>
-      <TableContainer><Table size="sm"><Thead><Tr><Th>Policy</Th><Th>Published</Th><Th>Draft</Th><Th>Status</Th><Th>Actions</Th></Tr></Thead><Tbody>
-        {items.map((policy) => <Tr key={policy._id}><Td><Text fontWeight="600">{policy.name}</Text><Text fontSize="xs" color={muted}>{policy.code}</Text></Td><Td>{policy.latestPublishedVersion ? `v${policy.latestPublishedVersion.versionNumber} from ${formatPolicyDate(policy.latestPublishedVersion.effectiveFrom)}` : "Not published"}</Td><Td>{policy.draftVersion ? `v${policy.draftVersion.versionNumber}` : "None"}</Td><Td><Badge>{policy.status}</Badge></Td><Td><Flex gap={2}>
-          <Button size="xs" variant="outline" onClick={() => { setHistory(policy); void workforcePolicyStore.fetchResourceDetail("timesheet_policy", policy._id, companyId).catch(() => undefined); }}>History</Button>
-          {canManage && policy.status === "active" ? <Button size="xs" onClick={() => setSelection({ policy, mode: policy.draftVersion ? "edit" : "version" })}>{policy.draftVersion ? "Edit draft" : "New version"}</Button> : null}
+    {error ? <Alert status="error" borderRadius="12px"><AlertIcon />{error}<Button ml="auto" size="sm" borderRadius="full" onClick={load}>Retry</Button></Alert> : null}
+    {coverage ? <PolicyCoveragePanel companyId={companyId} borderColor={border} muted={muted} onManageAssignments={onAssignments} timesheetOnly /> : loading ? <Skeleton h="100px" borderRadius="14px" /> : !items.length ? <Box borderWidth="1px" borderStyle="dashed" borderColor={border} bg={t.subtleSurfaceBg} borderRadius="16px" py={10} textAlign="center"><Text color={muted} fontWeight="600">No timesheet policies found.</Text></Box> : <>
+      <TableContainer borderWidth="1px" borderColor={border} borderRadius="14px" overflowX="auto"><Table size="sm"><Thead bg={t.tableHeadBg}><Tr><Th>Policy</Th><Th>Published</Th><Th>Draft</Th><Th>Status</Th><Th textAlign="right">Actions</Th></Tr></Thead><Tbody>
+        {items.map((policy) => <Tr key={policy._id} _hover={{ bg: t.hoverSurfaceBg }}><Td><Text fontWeight="700" color={t.headingColor}>{policy.name}</Text><Text fontSize="xs" color={muted}>{policy.code}</Text></Td><Td fontSize="xs">{policy.latestPublishedVersion ? `v${policy.latestPublishedVersion.versionNumber} from ${formatPolicyDate(policy.latestPublishedVersion.effectiveFrom)}` : "Not published"}</Td><Td fontSize="xs">{policy.draftVersion ? `v${policy.draftVersion.versionNumber}` : "None"}</Td><Td><Badge borderRadius="full" px={2.5} colorScheme={policy.status === "active" ? "green" : "gray"}>{policy.status}</Badge></Td><Td><Flex gap={1.5} justify="flex-end">
+          <Button size="xs" variant="outline" borderRadius="full" borderColor={border} onClick={() => { setHistory(policy); void workforcePolicyStore.fetchResourceDetail("timesheet_policy", policy._id, companyId).catch(() => undefined); }}>History</Button>
+          {canManage && policy.status === "active" ? <Button size="xs" variant="outline" borderRadius="full" borderColor={border} onClick={() => setSelection({ policy, mode: policy.draftVersion ? "edit" : "version" })}>{policy.draftVersion ? "Edit draft" : "New version"}</Button> : null}
         </Flex></Td></Tr>)}
       </Tbody></Table></TableContainer>
-      <Flex justify="space-between" align="center"><Text fontSize="sm">{total} policies</Text><Flex gap={2} align="center"><Button size="sm" isDisabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button><Text fontSize="sm">{page}/{pages}</Text><Button size="sm" isDisabled={page >= pages} onClick={() => setPage((p) => p + 1)}>Next</Button></Flex></Flex>
+      <Flex justify="space-between" align="center" pt={2} borderTopWidth="1px" borderColor={border}><Text fontSize="xs" fontWeight="600" color={muted}>{total} policies</Text><Flex gap={2} align="center"><Button size="xs" variant="outline" borderRadius="full" borderColor={border} isDisabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button><Text fontSize="xs" fontWeight="700" color={muted}>{page} / {pages}</Text><Button size="xs" variant="outline" borderRadius="full" borderColor={border} isDisabled={page >= pages} onClick={() => setPage((p) => p + 1)}>Next</Button></Flex></Flex>
     </>}
     {selection ? <PolicyEditor companyId={companyId} selection={selection} onClose={() => setSelection(null)} onSaved={saved} /> : null}
     <PolicyHistoryDrawer isOpen={Boolean(history)} onClose={() => setHistory(null)} resourceType="timesheet_policy" resource={history} />

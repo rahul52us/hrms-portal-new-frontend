@@ -40,6 +40,7 @@ import {
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FiPlus, FiSave, FiSend, FiXCircle } from "react-icons/fi";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 type ProviderField = {
   key: string;
@@ -128,10 +129,11 @@ export default function StatutoryProfilesWorkspace({ companyId, canManage }: Pro
   const [changeReason, setChangeReason] = useState("");
   const [effectiveFrom, setEffectiveFrom] = useState(effectiveDateDefault());
   const [actionReason, setActionReason] = useState("");
-  const surface = useColorModeValue("white", "gray.800");
-  const border = useColorModeValue("gray.200", "gray.700");
-  const muted = useColorModeValue("gray.600", "gray.400");
-  const subtle = useColorModeValue("gray.50", "whiteAlpha.50");
+  const t = useWorkspaceV2Tokens();
+  const surface = t.surfaceBg;
+  const border = t.borderColor;
+  const muted = t.mutedColor;
+  const subtle = t.tableHeadBg;
 
   const selectedProvider = useMemo(
     () => providers.find((provider) => provider.key === (detail?.profile.providerKey || providerKey)) || null,
@@ -313,13 +315,13 @@ export default function StatutoryProfilesWorkspace({ companyId, canManage }: Pro
     .filter((field) => field.required)
     .every((field) => String(configuration[field.key] || "").trim()));
 
-  if (loading) return <Stack><Skeleton h="120px" /><Skeleton h="360px" /></Stack>;
+  if (loading) return <Stack spacing={3}><Skeleton h="120px" borderRadius="18px" /><Skeleton h="360px" borderRadius="18px" /></Stack>;
 
   if (!detail) {
-    return <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" py={16} px={6} textAlign="center">
-      <Text fontSize="lg" fontWeight="800">No statutory profile configured</Text>
-      <Text mt={2} fontSize="sm" color={muted}>Create the company-level country profile before statutory contribution calculations are enabled.</Text>
-      {canManage ? <Button mt={5} leftIcon={<FiPlus />} colorScheme="blue" onClick={resetCreate}>Create statutory profile</Button> : null}
+    return <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" boxShadow={t.cardShadow} py={16} px={6} textAlign="center">
+      <Text fontSize="lg" fontWeight="800" color={t.headingColor}>No statutory profile configured</Text>
+      <Text mt={2} fontSize="xs" color={muted}>Create the company-level country profile before statutory contribution calculations are enabled.</Text>
+      {canManage ? <Button mt={5} size="sm" h="36px" borderRadius="full" px={5} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={resetCreate}>Create statutory profile</Button> : null}
       <Modal isOpen={createDialog.isOpen} onClose={createDialog.onClose} size="2xl" scrollBehavior="inside"><ModalOverlay /><ModalContent><ModalHeader>Create statutory profile</ModalHeader><ModalCloseButton /><ModalBody><Stack spacing={5} textAlign="left">
         <FormControl isRequired><FormLabel>Country rules provider</FormLabel><Select value={providerKey} onChange={(event) => { setProviderKey(event.target.value); setConfiguration({}); setEnabledModules([]); }}><option value="">Select provider</option>{providers.map((provider) => <option key={provider.key} value={provider.key}>{provider.label}</option>)}</Select><FormHelperText>{selectedProvider?.description}</FormHelperText></FormControl>
         {selectedProvider ? <><SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>{selectedProvider.fields.map((field) => <FormControl key={field.key} isRequired={field.required}><FormLabel>{field.label}</FormLabel>{field.options?.length ? <Select value={configuration[field.key] ?? field.defaultValue ?? ""} onChange={(event) => updateField(field, event.target.value)}>{field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select> : <Input value={configuration[field.key] || ""} maxLength={field.maxLength} placeholder={field.placeholder} onChange={(event) => updateField(field, event.target.value)} />}<FormHelperText>{field.helpText}</FormHelperText></FormControl>)}</SimpleGrid>
@@ -332,28 +334,28 @@ export default function StatutoryProfilesWorkspace({ companyId, canManage }: Pro
   const draft = detail.draftVersion;
   const published = detail.versions.filter((version) => version.status === "published");
 
-  return <Stack spacing={5}>
-    <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={5}>
-      <Stack direction={{ base: "column", md: "row" }} justify="space-between" spacing={4}>
-        <Box><HStack><Text fontSize="lg" fontWeight="800">{detail.profile.name}</Text><Badge colorScheme="blue">{detail.profile.countryCode}</Badge></HStack><Text mt={1} fontSize="sm" color={muted}>{selectedProvider?.label} | Versioned company statutory configuration</Text></Box>
-        {canManage && !draft ? <Button leftIcon={<FiPlus />} colorScheme="blue" isLoading={saving} onClick={() => void createVersion()}>New version</Button> : null}
+  return <Stack spacing={{ base: 3, md: 3.5 }}>
+    <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 4, md: 5 }} boxShadow={t.cardShadow}>
+      <Stack direction={{ base: "column", md: "row" }} justify="space-between" spacing={4} align={{ md: "center" }}>
+        <Box><HStack><Text fontSize="md" fontWeight="800" color={t.headingColor}>{detail.profile.name}</Text><Badge borderRadius="full" px={2.5} colorScheme="blue">{detail.profile.countryCode}</Badge></HStack><Text mt={0.5} fontSize="xs" color={muted}>{selectedProvider?.label} | Versioned company statutory configuration</Text></Box>
+        {canManage && !draft ? <Button size="sm" h="34px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} isLoading={saving} onClick={() => void createVersion()}>New version</Button> : null}
       </Stack>
     </Box>
 
-    {draft ? <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={{ base: 4, md: 6 }}>
+    {draft ? <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 4, md: 6 }} boxShadow={t.cardShadow}>
       <Stack spacing={6}>
-        <HStack justify="space-between"><Box><Text fontWeight="800">Draft version {draft.versionNumber}</Text><Text fontSize="sm" color={muted}>Provider implementation {draft.providerImplementationVersion}</Text></Box><Badge colorScheme="orange">Draft</Badge></HStack>
+        <HStack justify="space-between"><Box><Text fontWeight="800" color={t.headingColor}>Draft version {draft.versionNumber}</Text><Text fontSize="xs" color={muted}>Provider implementation {draft.providerImplementationVersion}</Text></Box><Badge borderRadius="full" px={2.5} colorScheme="orange">Draft</Badge></HStack>
         <SimpleGrid columns={{ base: 1, md: 2 }} spacing={5}>{selectedProvider?.fields.map((field) => <FormControl key={field.key} isRequired={field.required}><FormLabel>{field.label}</FormLabel>{field.options?.length ? <Select value={configuration[field.key] ?? field.defaultValue ?? ""} isDisabled={!canManage} onChange={(event) => updateField(field, event.target.value)}>{field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Select> : <Input value={configuration[field.key] || ""} maxLength={field.maxLength} placeholder={field.placeholder} isDisabled={!canManage} onChange={(event) => updateField(field, event.target.value)} />}<FormHelperText>{field.helpText}</FormHelperText></FormControl>)}</SimpleGrid>
-        <Box><Text fontWeight="700">Enabled statutory modules</Text><SimpleGrid mt={3} columns={{ base: 1, md: 2 }} spacing={3}>{selectedProvider?.modules.map((module) => <Checkbox key={module.key} isChecked={enabledModules.includes(module.key)} isDisabled={!canManage} onChange={(event) => toggleModule(module.key, event.target.checked)}><Text fontWeight="600">{module.label}</Text><Text fontSize="xs" color={muted}>{module.description}</Text></Checkbox>)}</SimpleGrid></Box>
+        <Box><Text fontWeight="700" color={t.headingColor}>Enabled statutory modules</Text><SimpleGrid mt={3} columns={{ base: 1, md: 2 }} spacing={3}>{selectedProvider?.modules.map((module) => <Checkbox key={module.key} isChecked={enabledModules.includes(module.key)} isDisabled={!canManage} onChange={(event) => toggleModule(module.key, event.target.checked)}><Text fontWeight="600">{module.label}</Text><Text fontSize="xs" color={muted}>{module.description}</Text></Checkbox>)}</SimpleGrid></Box>
         <FormControl><FormLabel>Change reason</FormLabel><Textarea value={changeReason} maxLength={500} isDisabled={!canManage} placeholder="Why this statutory configuration is changing" onChange={(event) => setChangeReason(event.target.value)} /></FormControl>
-        {canManage ? <HStack wrap="wrap"><Button leftIcon={<FiSave />} colorScheme="blue" variant="outline" isLoading={saving} isDisabled={!requiredFieldsComplete} onClick={() => void saveDraft()}>Save draft</Button><Button leftIcon={<FiSend />} colorScheme="green" isDisabled={!requiredFieldsComplete || enabledModules.length === 0} onClick={openPublish}>Publish</Button><Button leftIcon={<FiXCircle />} colorScheme="red" variant="ghost" onClick={openCancel}>Cancel draft</Button></HStack> : null}
+        {canManage ? <HStack wrap="wrap" spacing={2.5}><Button size="sm" borderRadius="full" px={4} leftIcon={<FiSave />} variant="outline" borderColor={border} isLoading={saving} isDisabled={!requiredFieldsComplete} onClick={() => void saveDraft()}>Save draft</Button><Button size="sm" borderRadius="full" px={4} leftIcon={<FiSend />} colorScheme="green" isDisabled={!requiredFieldsComplete || enabledModules.length === 0} onClick={openPublish}>Publish</Button><Button size="sm" borderRadius="full" leftIcon={<FiXCircle />} colorScheme="red" variant="ghost" onClick={openCancel}>Cancel draft</Button></HStack> : null}
       </Stack>
-    </Box> : <Alert status="info" borderRadius="md"><AlertIcon /><AlertDescription>No editable draft exists. Published versions remain immutable except for their derived effective end date.</AlertDescription></Alert>}
+    </Box> : <Alert status="info" borderRadius="14px"><AlertIcon /><AlertDescription fontSize="xs">No editable draft exists. Published versions remain immutable except for their derived effective end date.</AlertDescription></Alert>}
 
-    <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" overflow="hidden">
-      <Box p={4}><Text fontWeight="800">Version history</Text><Text fontSize="sm" color={muted}>Payroll runs snapshot the version effective on their cycle end date.</Text></Box>
-      <TableContainer><Table size="sm"><Thead bg={subtle}><Tr><Th>Version</Th><Th>Status</Th><Th>Effective range</Th><Th>Provider</Th><Th>Modules</Th><Th>Reason</Th></Tr></Thead><Tbody>{detail.versions.map((version) => <Tr key={version._id}><Td fontWeight="700">v{version.versionNumber}</Td><Td><Badge colorScheme={version.status === "published" ? "green" : version.status === "draft" ? "orange" : "gray"}>{version.status}</Badge></Td><Td>{version.status === "published" ? `${displayDate(version.effectiveFrom)} to ${displayDate(version.effectiveTo)}` : "-"}</Td><Td>{version.providerImplementationVersion}</Td><Td>{version.enabledModules.length || 0}</Td><Td maxW="320px" whiteSpace="normal">{version.cancelReason || version.changeReason || "-"}</Td></Tr>)}</Tbody></Table></TableContainer>
-      {published.length === 0 ? <Text p={4} color={muted}>Publish the first version before new payroll runs can snapshot statutory configuration.</Text> : null}
+    <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden">
+      <Box p={{ base: 3.5, md: 4 }} borderBottomWidth="1px" borderColor={border}><Text fontWeight="800" color={t.headingColor}>Version history</Text><Text fontSize="xs" color={muted}>Payroll runs snapshot the version effective on their cycle end date.</Text></Box>
+      <TableContainer overflowX="auto"><Table size="sm"><Thead bg={subtle}><Tr><Th>Version</Th><Th>Status</Th><Th>Effective range</Th><Th>Provider</Th><Th>Modules</Th><Th>Reason</Th></Tr></Thead><Tbody>{detail.versions.map((version) => <Tr key={version._id} _hover={{ bg: t.hoverSurfaceBg }}><Td fontWeight="700" color={t.headingColor}>v{version.versionNumber}</Td><Td><Badge borderRadius="full" px={2.5} colorScheme={version.status === "published" ? "green" : version.status === "draft" ? "orange" : "gray"}>{version.status}</Badge></Td><Td fontSize="sm">{version.status === "published" ? `${displayDate(version.effectiveFrom)} to ${displayDate(version.effectiveTo)}` : "-"}</Td><Td fontSize="sm">{version.providerImplementationVersion}</Td><Td>{version.enabledModules.length || 0}</Td><Td maxW="320px" whiteSpace="normal" fontSize="xs">{version.cancelReason || version.changeReason || "-"}</Td></Tr>)}</Tbody></Table></TableContainer>
+      {published.length === 0 ? <Text p={4} fontSize="sm" color={muted}>Publish the first version before new payroll runs can snapshot statutory configuration.</Text> : null}
     </Box>
 
     <Modal isOpen={publishDialog.isOpen} onClose={publishDialog.onClose} isCentered><ModalOverlay /><ModalContent><ModalHeader>Publish statutory profile</ModalHeader><ModalCloseButton /><ModalBody><Stack spacing={4}><Alert status="info"><AlertIcon /><AlertDescription>New payroll runs whose cycle ends on or after this date will snapshot this version.</AlertDescription></Alert><FormControl isRequired><FormLabel>Effective from</FormLabel><Input type="date" value={effectiveFrom} onChange={(event) => setEffectiveFrom(event.target.value)} /></FormControl><FormControl isRequired><FormLabel>Publication reason</FormLabel><Textarea value={actionReason} maxLength={500} onChange={(event) => setActionReason(event.target.value)} /></FormControl></Stack></ModalBody><ModalFooter gap={3}><Button variant="ghost" onClick={publishDialog.onClose}>Cancel</Button><Button colorScheme="green" isLoading={saving} isDisabled={!effectiveFrom || actionReason.trim().length < 3} onClick={() => void publishDraft()}>Publish version</Button></ModalFooter></ModalContent></Modal>

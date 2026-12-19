@@ -3,6 +3,7 @@ import { Alert, AlertIcon, Badge, Box, Button, Checkbox, FormControl, FormHelper
 import { useEffect, useRef, useState } from "react";
 import { FiChevronLeft, FiChevronRight, FiPlay, FiRefreshCw } from "react-icons/fi";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
+import { V2SectionCard, useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import { emptyPage, onboardingGet, onboardingSave, Page } from "./onboardingApi";
 
 type Settings = { revision: number; enabled: boolean; remindBeforeHours: number; reminderEveryDays: number; escalateAfterDays: number; escalationEveryDays: number; updatedAt: string | null };
@@ -20,6 +21,7 @@ function Pager({ page, pages, onChange }: { page: number; pages: number; onChang
   return <HStack justify="end"><IconButton aria-label="Previous page" title="Previous page" size="sm" icon={<FiChevronLeft />} isDisabled={page <= 1} onClick={() => onChange(page - 1)} /><Text fontSize="sm">{page}/{pages}</Text><IconButton aria-label="Next page" title="Next page" size="sm" icon={<FiChevronRight />} isDisabled={page >= pages} onClick={() => onChange(page + 1)} /></HStack>;
 }
 export default function OnboardingAutomationPanel({ accountKey }: { accountKey: string }) {
+  const t = useWorkspaceV2Tokens();
   const toast = useToast();
   const [settings, setSettings] = useState<Settings | null>(null), [draft, setDraft] = useState<Record<string, any>>({});
   const [reason, setReason] = useState(""), [error, setError] = useState(""), [saving, setSaving] = useState(false), [running, setRunning] = useState(false), [retrying, setRetrying] = useState("");
@@ -79,25 +81,34 @@ export default function OnboardingAutomationPanel({ accountKey }: { accountKey: 
     try { await onboardingSave(`/automation/jobs/${jobId}/retry`, {}); setJobReload((n) => n + 1); }
     catch (err) { setJobsError(getApiErrorMessage(err)); } finally { setRetrying(""); }
   };
-  return <Stack spacing={7} minW={0}>
-    <Box><HStack justify="space-between" mb={4}><Heading size="sm">Reminders and escalation</Heading><Button size="sm" variant="outline" isDisabled={saving} onClick={() => setReload((n) => n + 1)}>Reload settings</Button></HStack>
-      {error && <Alert status="error" mb={4}><AlertIcon />{error}</Alert>}
-      {!settings ? !error && <Skeleton h="150px" /> : <Stack spacing={4}>
-        <Checkbox isChecked={draft.enabled} isDisabled={saving} onChange={(event) => setDraft((previous) => ({ ...previous, enabled: event.target.checked }))}>Enable reminders and escalation</Checkbox>
-        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>{numberFields.map((field) => <FormControl key={field.key} isRequired><FormLabel htmlFor={`onboarding-automation-${field.key}`}>{field.label}</FormLabel><Input id={`onboarding-automation-${field.key}`} type="number" min={field.min} max={field.max} value={draft[field.key] ?? ""} isDisabled={saving} onChange={(event) => setDraft((previous) => ({ ...previous, [field.key]: event.target.value }))} />{"hint" in field && <FormHelperText>{field.hint}</FormHelperText>}</FormControl>)}</SimpleGrid>
-        <FormControl isRequired><FormLabel htmlFor="onboarding-automation-reason">Change reason</FormLabel><Textarea id="onboarding-automation-reason" maxLength={1000} value={reason} isDisabled={saving} onChange={(event) => setReason(event.target.value)} /></FormControl>
-        <Button alignSelf="end" colorScheme="blue" isLoading={saving} onClick={save}>Save settings</Button>
+  return <Stack spacing={3.5} minW={0}>
+    <V2SectionCard
+      title="Reminders and escalation"
+      subtitle="Configure automated pre-deadline reminders and overdue HR escalations."
+      action={<Button size="xs" h="32px" borderRadius="full" borderColor={t.borderColor} variant="outline" isDisabled={saving} onClick={() => setReload((n) => n + 1)}>Reload settings</Button>}
+    >
+      {error && <Alert status="error" borderRadius="14px" mb={4}><AlertIcon />{error}</Alert>}
+      {!settings ? !error && <Skeleton h="150px" borderRadius="14px" /> : <Stack spacing={4}>
+        <Checkbox colorScheme="blue" isChecked={draft.enabled} isDisabled={saving} onChange={(event) => setDraft((previous) => ({ ...previous, enabled: event.target.checked }))}>Enable reminders and escalation</Checkbox>
+        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>{numberFields.map((field) => <FormControl key={field.key} isRequired><FormLabel fontSize="xs" fontWeight="700" htmlFor={`onboarding-automation-${field.key}`}>{field.label}</FormLabel><Input id={`onboarding-automation-${field.key}`} type="number" min={field.min} max={field.max} borderRadius="xl" value={draft[field.key] ?? ""} isDisabled={saving} onChange={(event) => setDraft((previous) => ({ ...previous, [field.key]: event.target.value }))} />{"hint" in field && <FormHelperText>{field.hint}</FormHelperText>}</FormControl>)}</SimpleGrid>
+        <FormControl isRequired><FormLabel fontSize="xs" fontWeight="700" htmlFor="onboarding-automation-reason">Change reason</FormLabel><Textarea id="onboarding-automation-reason" borderRadius="xl" maxLength={1000} value={reason} isDisabled={saving} onChange={(event) => setReason(event.target.value)} /></FormControl>
+        <Button alignSelf="end" size="sm" h="36px" px={5} borderRadius="full" colorScheme="blue" bgGradient={`linear(to-r, ${t.accentHex}, #7C3AED)`} isLoading={saving} onClick={save}>Save settings</Button>
       </Stack>}
-    </Box>
-    <Box borderTopWidth="1px" pt={5}><HStack justify="space-between" flexWrap="wrap" gap={2} mb={4}><Heading size="sm">Reminder checks</Heading><HStack flexWrap="wrap"><IconButton aria-label="Refresh reminder checks" title="Refresh reminder checks" size="sm" isLoading={jobsLoading} icon={<FiRefreshCw />} onClick={() => setJobReload((n) => n + 1)} /><Button size="sm" leftIcon={<FiPlay />} isLoading={running} title={dirty ? "Save or reload settings before running" : "Run with saved settings"} isDisabled={!settings?.enabled || saving || dirty} onClick={run}>Run reminder check</Button></HStack></HStack>
-      {jobsError && <Alert status="error" mb={3}><AlertIcon />{jobsError}</Alert>}
-      <TableContainer borderWidth="1px" borderRadius="md" mb={3}><Table size="sm"><Thead><Tr><Th>Started</Th><Th>Source</Th><Th>Status</Th><Th isNumeric>Checklists</Th><Th isNumeric>Notifications</Th><Th isNumeric>HR alerts</Th><Th>Details</Th><Th /></Tr></Thead><Tbody>
+    </V2SectionCard>
+    <V2SectionCard
+      title="Reminder checks"
+      subtitle="Recent reminder executions and queue telemetry."
+      action={<HStack flexWrap="wrap"><IconButton aria-label="Refresh reminder checks" title="Refresh reminder checks" size="xs" h="32px" w="32px" borderRadius="full" variant="outline" borderColor={t.borderColor} isLoading={jobsLoading} icon={<FiRefreshCw />} onClick={() => setJobReload((n) => n + 1)} /><Button size="xs" h="32px" px={3.5} borderRadius="full" leftIcon={<FiPlay />} colorScheme="blue" isLoading={running} title={dirty ? "Save or reload settings before running" : "Run with saved settings"} isDisabled={!settings?.enabled || saving || dirty} onClick={run}>Run reminder check</Button></HStack>}
+    >
+      {jobsError && <Alert status="error" borderRadius="14px" mb={3}><AlertIcon />{jobsError}</Alert>}
+      <TableContainer borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" mb={3}><Table size="sm"><Thead bg={t.tableHeadBg}><Tr><Th>Started</Th><Th>Source</Th><Th>Status</Th><Th isNumeric>Checklists</Th><Th isNumeric>Notifications</Th><Th isNumeric>HR alerts</Th><Th>Details</Th><Th /></Tr></Thead><Tbody>
         {!jobs.data.length && <Tr><Td colSpan={8}>{jobsLoading ? "Loading reminder checks..." : "No reminder checks yet."}</Td></Tr>}
-        {jobs.data.map((job) => <Tr key={job._id}><Td>{date(job.createdAt)}</Td><Td>{job.source}</Td><Td><Badge colorScheme={job.status === "failed" ? "red" : job.status === "complete" ? "green" : "blue"}>{job.status}</Badge></Td><Td isNumeric>{job.metrics.checklists}</Td><Td isNumeric>{job.metrics.notifications}</Td><Td isNumeric>{job.metrics.escalations}</Td><Td whiteSpace="normal" minW="180px" maxW="320px"><Text fontSize="xs">{job.error || `${job.metrics.ownerIssues} owner/reviewer issues | ${job.metrics.skipped} inactive/moved employees skipped`}</Text></Td><Td>{job.active && job.status === "failed" && <Button size="xs" variant="outline" isLoading={retrying === job._id} isDisabled={!settings?.enabled} onClick={() => retry(job._id)}>Retry</Button>}</Td></Tr>)}
+        {jobs.data.map((job) => <Tr key={job._id} _hover={{ bg: t.hoverSurfaceBg }}><Td>{date(job.createdAt)}</Td><Td>{job.source}</Td><Td><Badge borderRadius="full" px={2.5} colorScheme={job.status === "failed" ? "red" : job.status === "complete" ? "green" : "blue"}>{job.status}</Badge></Td><Td isNumeric>{job.metrics.checklists}</Td><Td isNumeric>{job.metrics.notifications}</Td><Td isNumeric>{job.metrics.escalations}</Td><Td whiteSpace="normal" minW="180px" maxW="320px"><Text fontSize="xs">{job.error || `${job.metrics.ownerIssues} owner/reviewer issues | ${job.metrics.skipped} inactive/moved employees skipped`}</Text></Td><Td>{job.active && job.status === "failed" && <Button size="xs" borderRadius="full" variant="outline" isLoading={retrying === job._id} isDisabled={!settings?.enabled} onClick={() => retry(job._id)}>Retry</Button>}</Td></Tr>)}
       </Tbody></Table></TableContainer><Pager page={jobPage} pages={jobs.pagination.totalPages} onChange={setJobPage} />
-    </Box>
-    <Box borderTopWidth="1px" pt={5}><Heading size="sm" mb={4}>Settings history</Heading>{auditError && <Alert status="error" mb={3}><AlertIcon />{auditError}</Alert>}
-      <TableContainer borderWidth="1px" borderRadius="md" mb={3}><Table size="sm"><Thead><Tr><Th>Changed</Th><Th>Changed by</Th><Th>Revision</Th><Th>Reason</Th></Tr></Thead><Tbody>{!audit.data.length && <Tr><Td colSpan={4}>{auditLoading ? "Loading settings history..." : "No settings changes yet."}</Td></Tr>}{audit.data.map((entry) => <Tr key={entry._id}><Td>{date(entry.createdAt)}</Td><Td>{entry.actorName}</Td><Td>{entry.after.revision}</Td><Td whiteSpace="normal" maxW="500px">{entry.reason}</Td></Tr>)}</Tbody></Table></TableContainer><Pager page={auditPage} pages={audit.pagination.totalPages} onChange={setAuditPage} />
-    </Box>
+    </V2SectionCard>
+    <V2SectionCard title="Settings history" subtitle="Audit trail of reminder configuration changes.">
+      {auditError && <Alert status="error" borderRadius="14px" mb={3}><AlertIcon />{auditError}</Alert>}
+      <TableContainer borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" mb={3}><Table size="sm"><Thead bg={t.tableHeadBg}><Tr><Th>Changed</Th><Th>Changed by</Th><Th>Revision</Th><Th>Reason</Th></Tr></Thead><Tbody>{!audit.data.length && <Tr><Td colSpan={4}>{auditLoading ? "Loading settings history..." : "No settings changes yet."}</Td></Tr>}{audit.data.map((entry) => <Tr key={entry._id} _hover={{ bg: t.hoverSurfaceBg }}><Td>{date(entry.createdAt)}</Td><Td>{entry.actorName}</Td><Td>{entry.after.revision}</Td><Td whiteSpace="normal" maxW="500px">{entry.reason}</Td></Tr>)}</Tbody></Table></TableContainer><Pager page={auditPage} pages={audit.pagination.totalPages} onChange={setAuditPage} />
+    </V2SectionCard>
   </Stack>;
 }

@@ -30,6 +30,7 @@ import {
 import { observer } from "mobx-react-lite";
 import { FormEvent, useEffect, useState } from "react";
 import { FiAlertCircle, FiCheckCircle, FiSettings, FiSearch, FiCalendar } from "react-icons/fi";
+import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 
 const POLICY_LABELS: Record<PolicyResourceType, string> = {
   attendance_policy: "Attendance policy",
@@ -267,61 +268,64 @@ const PolicyCoveragePanel = observer(({
     setPage(1);
     setAppliedSearch(search.trim());
   };
+  const t = useWorkspaceV2Tokens();
   const pagination = workforcePolicyStore.coveragePagination;
   const summary = workforcePolicyStore.coverageSummary;
-  const tableHeadBg = useColorModeValue("gray.50", "whiteAlpha.100");
-  const surface = useColorModeValue("white", "gray.800");
+  const tableHeadBg = t.tableHeadBg;
+  const surface = t.subtleSurfaceBg;
 
   return (
-    <Stack spacing={5}>
-      <Flex justify="space-between" align={{ base: "start", lg: "end" }} direction={{ base: "column", lg: "row" }} gap={4}>
+    <Stack spacing={4}>
+      <Flex justify="space-between" align={{ base: "start", lg: "end" }} direction={{ base: "column", lg: "row" }} gap={3}>
         <Box>
-          <Text fontWeight="800" fontSize="lg">Coverage result</Text>
-          <Text mt={1} fontSize="sm" color={muted}>
+          <Text fontWeight="800" fontSize="md" color={t.headingColor}>Coverage result</Text>
+          <Text mt={0.5} fontSize="xs" color={t.mutedColor}>
             {timesheetOnly ? "Timesheet policies effective on the selected date." : "Checks attendance, schedule, holiday, leave, and WFH policies effective on the selected date."}
           </Text>
         </Box>
-        <Flex as="form" onSubmit={submitSearch} align="center" gap={3} w={{ base: "full", lg: "auto" }}>
-          <Input 
-            type="date" 
-            size="sm" 
-            w="160px"
-            value={asOfDate} 
-            onChange={(e) => { setAsOfDate(e.target.value); setPage(1); }} 
-            borderRadius="md" 
-            bg={surface} 
+        <Flex as="form" onSubmit={submitSearch} align="center" gap={2} w={{ base: "full", lg: "auto" }} flexWrap="wrap">
+          <Input
+            type="date"
+            size="sm"
+            h="34px"
+            w={{ base: "full", sm: "155px" }}
+            value={asOfDate}
+            onChange={(e) => { setAsOfDate(e.target.value); setPage(1); }}
+            borderRadius="full"
+            borderColor={t.borderColor}
+            bg={surface}
           />
-          <InputGroup size="sm" w={{ base: "full", lg: "250px" }}>
-            <InputLeftElement pointerEvents="none"><FiSearch color="gray.400" /></InputLeftElement>
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employee..." borderRadius="md" bg={surface} />
+          <InputGroup size="sm" w={{ base: "full", sm: "240px" }}>
+            <InputLeftElement pointerEvents="none" h="34px" color={t.mutedColor}><FiSearch /></InputLeftElement>
+            <Input h="34px" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employee..." borderRadius="full" borderColor={t.borderColor} bg={surface} />
           </InputGroup>
-          <Button size="sm" type="submit" colorScheme="blue" borderRadius="md" px={6}>Search</Button>
+          <Button size="sm" h="34px" type="submit" borderRadius="full" bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} px={5}>Search</Button>
         </Flex>
       </Flex>
-      
+
       <Flex justify="space-between" align="center" direction={{ base: "column", sm: "row" }} gap={3}>
-         <HStack spacing={2}>
-            <Badge borderRadius="full" px={3} py={1.5} colorScheme="gray" textTransform="none">{summary.employeesOnPage} checked</Badge>
-            <Badge borderRadius="full" px={3} py={1.5} colorScheme="green" textTransform="none">{summary.completeOnPage} ready</Badge>
-            <Badge borderRadius="full" px={3} py={1.5} colorScheme="orange" textTransform="none">{summary.incompleteOnPage} need setup</Badge>
+         <HStack spacing={2} flexWrap="wrap">
+            <Badge borderRadius="full" px={3} py={1} colorScheme="gray" textTransform="none">{summary.employeesOnPage} checked</Badge>
+            <Badge borderRadius="full" px={3} py={1} colorScheme="green" textTransform="none">{summary.completeOnPage} ready</Badge>
+            <Badge borderRadius="full" px={3} py={1} colorScheme="orange" textTransform="none">{summary.incompleteOnPage} need setup</Badge>
          </HStack>
-         <Button size="sm" variant="outline" leftIcon={<FiSettings />} onClick={onManageAssignments} borderRadius="md" bg={surface}>
+         <Button size="xs" h="32px" variant="outline" borderColor={t.borderColor} leftIcon={<FiSettings />} onClick={onManageAssignments} borderRadius="full" px={4}>
            Manage assignments
          </Button>
       </Flex>
 
       {workforcePolicyStore.coverageError ? (
-        <Alert status="error" borderRadius="md"><AlertIcon /><AlertDescription>{workforcePolicyStore.coverageError}</AlertDescription></Alert>
+        <Alert status="error" borderRadius="12px"><AlertIcon /><AlertDescription>{workforcePolicyStore.coverageError}</AlertDescription></Alert>
       ) : null}
 
       {workforcePolicyStore.coverageLoading ? (
-        <Stack><Skeleton h="96px" /><Skeleton h="96px" /></Stack>
+        <Stack spacing={2.5}><Skeleton h="84px" borderRadius="14px" /><Skeleton h="84px" borderRadius="14px" /></Stack>
       ) : workforcePolicyStore.coverageError ? null : workforcePolicyStore.coverageItems.length === 0 ? (
-        <Box borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="md" py={12} textAlign="center">
-          <Text color={muted}>No employees match this search.</Text>
+        <Box borderWidth="1px" borderStyle="dashed" borderColor={t.borderColor} bg={t.subtleSurfaceBg} borderRadius="16px" py={12} textAlign="center">
+          <Text color={t.mutedColor} fontWeight="600">No employees match this search.</Text>
         </Box>
       ) : (
-        <Box borderWidth="1px" borderColor={borderColor} borderRadius="lg" overflow="hidden" shadow="sm">
+        <Box borderWidth="1px" borderColor={t.borderColor} borderRadius="16px" overflowX="auto">
           <Grid
             display={{ base: "none", lg: "grid" }}
             minW={timesheetOnly ? "0" : "1050px"}
@@ -329,23 +333,23 @@ const PolicyCoveragePanel = observer(({
             bg={tableHeadBg}
           >
             {(timesheetOnly ? ["Employee", "Timesheet policy", "Status"] : ["Employee", "Attendance policy", "Work schedule", "Holiday calendar", "Leave policy", "WFH policy", "Status"]).map((label, index) => (
-              <Box key={label} px={4} py={3} borderLeftWidth={index === 0 ? "0" : "1px"} borderColor={borderColor}>
-                <Text fontSize="xs" fontWeight="800" color={muted} textTransform="uppercase">{label}</Text>
+              <Box key={label} px={4} py={3} borderLeftWidth={index === 0 ? "0" : "1px"} borderColor={t.borderColor}>
+                <Text fontSize="xs" fontWeight="800" color={t.mutedColor} textTransform="uppercase">{label}</Text>
               </Box>
             ))}
           </Grid>
           {workforcePolicyStore.coverageItems.map((item) => (
-            <EmployeeCoverageRow key={item.employee._id} item={item} borderColor={borderColor} muted={muted} timesheetOnly={timesheetOnly} />
+            <EmployeeCoverageRow key={item.employee._id} item={item} borderColor={t.borderColor} muted={t.mutedColor} timesheetOnly={timesheetOnly} />
           ))}
         </Box>
       )}
 
-      <Flex justify="space-between" align="center" gap={3}>
-        <Text fontSize="sm" color={muted}>{pagination.total} employees</Text>
-        <HStack>
-          <Button size="sm" variant="outline" isDisabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</Button>
-          <Text fontSize="sm">{page} / {pagination.totalPages}</Text>
-          <Button size="sm" variant="outline" isDisabled={page >= pagination.totalPages} onClick={() => setPage((value) => value + 1)}>Next</Button>
+      <Flex justify="space-between" align="center" gap={3} pt={2} borderTopWidth="1px" borderColor={t.borderColor}>
+        <Text fontSize="xs" fontWeight="600" color={t.mutedColor}>{pagination.total} employees</Text>
+        <HStack spacing={2}>
+          <Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} isDisabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</Button>
+          <Text fontSize="xs" fontWeight="700" color={t.mutedColor}>{page} / {pagination.totalPages}</Text>
+          <Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} isDisabled={page >= pagination.totalPages} onClick={() => setPage((value) => value + 1)}>Next</Button>
         </HStack>
       </Flex>
     </Stack>

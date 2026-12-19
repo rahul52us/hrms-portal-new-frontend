@@ -29,7 +29,12 @@ const ROUTE_LABELS: Record<string, string> = {
   "/dashboard/my-attendance": "My Attendance",
   "/dashboard/my-leave": "My Leave",
   "/dashboard/my-payslips": "My Payslips",
+  "/dashboard/attendance": "Attendance",
+  "/dashboard/leave-management": "Leave Management",
   "/dashboard/payroll": "Payroll",
+  "/dashboard/calendar": "Planner",
+  "/dashboard/projects": "Projects",
+  "/dashboard/master-settings": "Master Settings",
 };
 
 const formatRouteFallback = (pathname?: string | null) => {
