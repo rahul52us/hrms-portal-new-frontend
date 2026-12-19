@@ -530,28 +530,28 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
             </HStack>
           </Flex>
           <Collapse in={filtersVisible} animateOpacity>
-          <SimpleGrid columns={{ base: 1, sm: 2, lg: 4, xl: 8 }} spacing={3} p={4}>
+          <SimpleGrid columns={{ base: 1, sm: 2, lg: 3, xl: 4 }} spacing={3} p={4}>
             <InputGroup>
               <InputLeftElement pointerEvents="none"><FiSearch color="gray" /></InputLeftElement>
-              <Input value={filters.search} onChange={(event) => setFilter("search", event.target.value)} placeholder="Employee name or code" />
+              <Input aria-label="Search employees" value={filters.search} onChange={(event) => setFilter("search", event.target.value)} placeholder="Employee name or code" />
             </InputGroup>
-            <Select value={filters.departmentId} onChange={(event) => setFilter("departmentId", event.target.value)} isDisabled={optionsLoading}>
+            <Select aria-label="Department" value={filters.departmentId} onChange={(event) => setFilter("departmentId", event.target.value)} isDisabled={optionsLoading}>
               <option value="">All departments</option>
               {options.departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
             </Select>
-            <Select value={filters.teamId} onChange={(event) => setFilter("teamId", event.target.value)} isDisabled={!selectedDepartment || optionsLoading}>
+            <Select aria-label="Team" value={filters.teamId} onChange={(event) => setFilter("teamId", event.target.value)} isDisabled={!selectedDepartment || optionsLoading}>
               <option value="">All teams</option>
               {(selectedDepartment?.teams || []).map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
             </Select>
-            <Select value={filters.officeLocationId} onChange={(event) => setFilter("officeLocationId", event.target.value)} isDisabled={optionsLoading}>
+            <Select aria-label="Office location" value={filters.officeLocationId} onChange={(event) => setFilter("officeLocationId", event.target.value)} isDisabled={optionsLoading}>
               <option value="">All locations</option>
               {options.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
             </Select>
-            <Select value={filters.managerId} onChange={(event) => setFilter("managerId", event.target.value)} isDisabled={optionsLoading}>
+            <Select aria-label="Reporting manager" value={filters.managerId} onChange={(event) => setFilter("managerId", event.target.value)} isDisabled={optionsLoading}>
               <option value="">All managers</option>
               {options.managers.map((manager) => <option key={manager.id} value={manager.id}>{manager.name}{manager.code ? ` (${manager.code})` : ""}</option>)}
             </Select>
-            <Select value={filters.status} onChange={(event) => setFilter("status", event.target.value)}>
+            <Select aria-label="Attendance status" value={filters.status} onChange={(event) => setFilter("status", event.target.value)}>
               <option value="all">All statuses</option>
               <option value="not_marked">Not marked</option>
               <option value="pending">Punched in</option>
@@ -563,14 +563,14 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
               <option value="holiday">Holiday</option>
               <option value="weekly_off">Weekly off</option>
             </Select>
-            <Select value={filters.workMode} onChange={(event) => setFilter("workMode", event.target.value)}>
+            <Select aria-label="Work mode" value={filters.workMode} onChange={(event) => setFilter("workMode", event.target.value)}>
               <option value="all">All work modes</option>
               <option value="office">Office</option>
               <option value="remote">Remote</option>
               <option value="hybrid">Hybrid</option>
               <option value="field">Field</option>
             </Select>
-            <Select value={filters.exception} onChange={(event) => setFilter("exception", event.target.value)}>
+            <Select aria-label="Exception type" value={filters.exception} onChange={(event) => setFilter("exception", event.target.value)}>
               <option value="all">All exception types</option>
               <option value="missing_punch">Missing punch</option>
               <option value="late_arrival">Late arrival</option>

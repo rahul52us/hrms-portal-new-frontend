@@ -43,6 +43,7 @@ import {
 } from "react-icons/fi";
 import {
   AttendanceHistorySummary,
+  AttendanceEmploymentWindow,
   AttendanceRecord,
   downloadMyAttendanceStatement,
   fetchMyAttendance,
@@ -61,6 +62,7 @@ const EMPTY_SUMMARY: AttendanceHistorySummary = {
   weeklyOffDays: 0,
   workedMinutes: 0,
   lateDays: 0,
+  exceptionDays: 0,
 };
 
 const STATUS_OPTIONS = [
@@ -146,7 +148,7 @@ function Metric({ label, value, helper, icon }: { label: string; value: string |
   const muted = useColorModeValue("gray.500", "gray.400");
   const iconBg = useColorModeValue("blue.50", "blue.900");
   return (
-    <HStack bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={4} minW={0}>
+    <HStack role="group" aria-label={`${label} attendance summary`} bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" p={4} minW={0}>
       <Center bg={iconBg} color="blue.500" w={11} h={11} borderRadius="md" flexShrink={0}><Icon as={icon} boxSize={5} /></Center>
       <Box minW={0}>
         <Text fontSize="xs" color={muted} fontWeight="700" textTransform="uppercase">{label}</Text>
@@ -160,6 +162,7 @@ function Metric({ label, value, helper, icon }: { label: string; value: string |
 export default function MyAttendanceWorkspace() {
   const toast = useToast();
   const downloadInFlight = useRef(false);
+  const loadSequence = useRef(0);
   const surface = useColorModeValue("white", "gray.800");
   const pageBg = useColorModeValue("gray.50", "gray.900");
   const border = useColorModeValue("gray.200", "gray.700");
@@ -167,6 +170,7 @@ export default function MyAttendanceWorkspace() {
   const hoverBg = useColorModeValue("gray.50", "gray.700");
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [summary, setSummary] = useState<AttendanceHistorySummary>(EMPTY_SUMMARY);
+  const [employment, setEmployment] = useState<AttendanceEmploymentWindow | null>(null);
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
@@ -186,6 +190,7 @@ export default function MyAttendanceWorkspace() {
   );
 
   const load = useCallback(async () => {
+    const sequence = ++loadSequence.current;
     setLoading(true);
     setError("");
     try {
@@ -195,17 +200,23 @@ export default function MyAttendanceWorkspace() {
         page: view === "calendar" ? 1 : page,
         limit: view === "calendar" ? 31 : 10,
       });
+      if (sequence !== loadSequence.current) return;
       setRecords(history.items || []);
       setSummary({ ...EMPTY_SUMMARY, ...(history.summary || {}) });
+      setEmployment(history.employment || null);
       setPagination(history.pagination);
     } catch (requestError: any) {
+      if (sequence !== loadSequence.current) return;
+      setRecords([]);
+      setSummary(EMPTY_SUMMARY);
+      setEmployment(null);
       setError(getApiErrorMessage(requestError?.response?.data || requestError, "Could not load attendance history"));
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
   }, [page, range, status, view]);
 
-  useEffect(() => { void load(); }, [load, refreshKey]);
+  useEffect(() => { void load(); return () => { loadSequence.current += 1; }; }, [load, refreshKey]);
 
   const refreshAll = () => setRefreshKey((value) => value + 1);
   const chooseMonth = (value: string) => {
@@ -282,7 +293,7 @@ export default function MyAttendanceWorkspace() {
           <Metric icon={FiCalendar} label="Recorded" value={summary.recordedDays} helper="Days with a record" />
           <Metric icon={FiCheckSquare} label="Present" value={summary.presentDays} helper="Full attendance days" />
           <Metric icon={FiClock} label="Worked" value={formatMinutes(summary.workedMinutes)} helper="Selected period" />
-          <Metric icon={FiAlertCircle} label="Exceptions" value={summary.lateDays + summary.incompleteDays + summary.absentDays} helper="Late, incomplete, or absent" />
+          <Metric icon={FiAlertCircle} label="Exceptions" value={summary.exceptionDays} helper="Days late, incomplete, or absent" />
         </SimpleGrid>
 
         {error ? <Alert status="error" borderRadius="md"><AlertIcon /><AlertDescription>{error}</AlertDescription></Alert> : null}
@@ -320,11 +331,14 @@ export default function MyAttendanceWorkspace() {
                 {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <Text key={day} py={2} textAlign="center" fontSize="xs" fontWeight="800" color={muted}>{day}</Text>)}
                 {calendarDays.map((item, index) => {
                   if (!item) return <Box key={`blank-${index}`} minH="92px" />;
-                  const canOpen = item.date <= localToday();
+                  const beforeJoining = Boolean(employment?.startDate && item.date < employment.startDate);
+                  const afterEmployment = Boolean(employment?.endDate && item.date > employment.endDate);
+                  const canOpen = Boolean(employment && !error && !beforeJoining && !afterEmployment && item.date <= localToday());
                   return (
                     <Box
                       as={canOpen ? "button" : "div"}
                       key={item.date}
+                      aria-label={`Attendance ${item.date}${beforeJoining ? ": before joining" : afterEmployment ? ": after employment" : ""}`}
                       minH="92px"
                       p={2}
                       textAlign="left"
@@ -341,7 +355,7 @@ export default function MyAttendanceWorkspace() {
                       }}
                     >
                       <Text fontSize="sm" fontWeight="800">{item.day}</Text>
-                      {item.record ? (
+                      {beforeJoining || afterEmployment ? <Text mt={2} fontSize="xs" color={muted}>{beforeJoining ? "Before joining" : "After employment"}</Text> : item.record ? (
                         <Stack mt={2} spacing={1}>
                           <Badge alignSelf="flex-start" colorScheme={statusColor(item.record.status)} fontSize="10px">{titleCase(item.record.status)}</Badge>
                           {hasInsufficientAttendanceHours(item.record) ? <Badge colorScheme="orange" fontSize="9px">Insufficient hours</Badge> : null}

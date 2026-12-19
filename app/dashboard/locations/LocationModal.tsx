@@ -3,6 +3,8 @@
 import CustomInput from "@/app/component/config/component/customInput/CustomInput";
 import { OfficeLocationItem, locationStore } from "@/app/store/locationStore/locationStore";
 import {
+  Alert,
+  AlertIcon,
   Box,
   Button,
   Checkbox,
@@ -22,6 +24,8 @@ import {
 } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { FiMapPin } from "react-icons/fi";
+import { getApiErrorMessage } from "@/app/config/utils/apiError";
+import LocationImpact, { useLocationImpact } from "./LocationImpact";
 
 type LocationModalProps = {
   isOpen: boolean;
@@ -54,7 +58,10 @@ const LocationModal = ({
   onSaved,
 }: LocationModalProps) => {
   const [formData, setFormData] = useState(initialForm);
+  const [error, setError] = useState("");
   const isEditMode = Boolean(initialData?._id);
+  const deactivating = isOpen && isEditMode && initialData?.is_active !== false && !formData.is_active;
+  const impact = useLocationImpact(initialData?._id, deactivating);
 
   const modalBg = useColorModeValue("white", "gray.900");
   const borderColor = useColorModeValue("gray.200", "whiteAlpha.200");
@@ -65,6 +72,7 @@ const LocationModal = ({
   const warningText = useColorModeValue("orange.700", "orange.200");
 
   useEffect(() => {
+    setError("");
     if (initialData) {
       setFormData({
         name: initialData.name || "",
@@ -103,30 +111,35 @@ const LocationModal = ({
     hasLatitude !== hasLongitude ||
     (hasLatitude && (!Number.isFinite(payload.latitude) || payload.latitude! < -90 || payload.latitude! > 90)) ||
     (hasLongitude && (!Number.isFinite(payload.longitude) || payload.longitude! < -180 || payload.longitude! > 180));
-  const isDisabled = !payload.name || !payload.code || !payload.city || coordinatesInvalid || (!isEditMode && !companyId);
+  const isDisabled = !payload.name || !payload.code || !payload.city || coordinatesInvalid || (!isEditMode && !companyId) || (deactivating && (impact.loading || Boolean(impact.error) || !impact.data?.canDeactivate));
 
   const handleSave = async () => {
     if (isDisabled) return;
 
     const mode = isEditMode ? "update" : "create";
+    setError("");
+    try {
+      if (mode === "update" && initialData?._id) {
+        await locationStore.updateLocation(initialData._id, payload);
+      } else {
+        await locationStore.createLocation({
+          ...payload,
+          companyId,
+        });
+      }
 
-    if (mode === "update" && initialData?._id) {
-      await locationStore.updateLocation(initialData._id, payload);
-    } else {
-      await locationStore.createLocation({
-        ...payload,
-        companyId,
-      });
+      await onSaved?.(mode);
+      onClose();
+    } catch (error: any) {
+      setError(getApiErrorMessage(error?.response?.data || error, "Could not save location"));
+      if (deactivating) impact.reload();
     }
-
-    await onSaved?.(mode);
-    onClose();
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} isCentered size={{ base: "xs", md: "xl" }}>
+    <Modal isOpen={isOpen} onClose={onClose} isCentered scrollBehavior="inside" size={{ base: "xs", md: "xl" }}>
       <ModalOverlay backdropFilter="blur(8px)" bg="blackAlpha.400" />
-      <ModalContent mx={4} bg={modalBg} borderRadius="2xl" overflow="hidden">
+      <ModalContent mx={4} maxH="calc(100dvh - 32px)" bg={modalBg} borderRadius="2xl" overflow="hidden">
         <Box h="1" bgGradient="linear(to-r, blue.400, purple.500, pink.400)" />
         <ModalHeader borderBottomWidth="1px" borderColor={borderColor}>
           <HStack spacing={3} pr={8}>
@@ -155,7 +168,8 @@ const LocationModal = ({
         </ModalHeader>
         <ModalCloseButton />
 
-        <ModalBody py={5}>
+        <ModalBody py={5} overflowY="auto">
+          {error ? <Alert status="error" mb={4}><AlertIcon />{error}</Alert> : null}
           <Stack spacing={4}>
             {!isEditMode && !companyId ? (
               <Box p={3} bg={warningBg} borderRadius="xl">
@@ -278,6 +292,7 @@ const LocationModal = ({
             </Box>
 
             <Checkbox
+              id="location-is-active"
               isChecked={formData.is_active}
               onChange={(event) =>
                 setFormData((previous) => ({ ...previous, is_active: event.target.checked }))
@@ -285,6 +300,7 @@ const LocationModal = ({
             >
               Active location
             </Checkbox>
+            {deactivating ? <LocationImpact result={impact} action="deactivate" /> : null}
           </Stack>
         </ModalBody>
 

@@ -1,6 +1,8 @@
 "use client";
 
 import PermissionGate from "@/app/component/common/PermissionGate";
+import HrScopeNotice from "@/app/component/common/HrScopeNotice";
+import { hasMissingHrDepartmentScope } from "@/app/config/utils/roleAccess";
 import { formatPolicyDate } from "@/app/config/utils/policyDates";
 import { PageBanner } from "@/app/component/common/PageBanner/PageBanner";
 import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
@@ -90,6 +92,7 @@ const LeaveManagementWorkspace = observer(function LeaveManagementWorkspace() {
   const canSettleEncashments = hasPermission(auth.user, PERMISSION_KEYS.MANAGE_LEAVE_BALANCES);
   const canManageBalances = hasPermission(auth.user, PERMISSION_KEYS.MANAGE_LEAVE_BALANCES);
   const canView = canViewConfiguration || canViewOperations;
+  const configurationScopeMissing = hasMissingHrDepartmentScope(auth.user, role) && !hasPermission(auth.user, PERMISSION_KEYS.MANAGE_WORKFORCE_POLICIES);
   const canManage = ["superadmin", "admin", "hradmin"].includes(role) &&
     hasPermission(auth.user, PERMISSION_KEYS.MANAGE_WORKFORCE_POLICIES);
   const [tabIndex, setTabIndex] = useState(0);
@@ -129,9 +132,9 @@ const LeaveManagementWorkspace = observer(function LeaveManagementWorkspace() {
     ...(policyDisclosure.isOpen ? ["leaveTypes", "approvalWorkflows"] as PolicyCatalogKey[] : []),
   ])).sort().join(",");
   const loadCatalogs = useCallback(async (force = false) => {
-    if (!companyId || !canViewConfiguration) return;
+    if (!companyId || !canViewConfiguration || configurationScopeMissing) return;
     await workforcePolicyStore.fetchCatalogs(companyId, catalogKeys ? catalogKeys.split(",") as PolicyCatalogKey[] : [], force);
-  }, [canViewConfiguration, companyId, readContext, catalogKeys]);
+  }, [canViewConfiguration, configurationScopeMissing, companyId, readContext, catalogKeys]);
   const refresh = useCallback(async () => {
     workforcePolicyStore.invalidateCatalogs();
     await loadCatalogs(true);
@@ -147,13 +150,13 @@ const LeaveManagementWorkspace = observer(function LeaveManagementWorkspace() {
     if (!companyId || !canManage || !assignmentDisclosure.isOpen || endingAssignment) return;
     Promise.all([
       departmentStore.fetchDepartments(companyId, 1, 100),
-      locationStore.fetchLocations(companyId, 1, 100),
+      locationStore.fetchLocations(companyId, 1, 100, "", true),
     ])
       .catch(() => undefined);
   }, [canManage, companyId, assignmentDisclosure.isOpen, endingAssignment]);
 
   const scopeOptions: AssignmentScopeOption[] = [
-    ...locationStore.locations.map((location) => ({
+    ...locationStore.locations.filter(location => location.is_active !== false).map((location) => ({
       id: location._id,
       label: `${location.name} (${location.code})`,
       type: "location" as const,
@@ -181,7 +184,7 @@ const LeaveManagementWorkspace = observer(function LeaveManagementWorkspace() {
   const filteredPolicies = workforcePolicyStore.leavePolicies.filter((item) =>
     `${item.name} ${item.code}`.toLowerCase().includes(normalizedSearch)
   );
-  const activeAssignments = workforcePolicyStore.assignments.filter(
+  const activeAssignments = configurationScopeMissing ? 0 : workforcePolicyStore.assignments.filter(
     (item) => item.resourceType === "leave_policy" && ["active", "scheduled"].includes(item.state)
   ).length;
 
@@ -312,8 +315,8 @@ const LeaveManagementWorkspace = observer(function LeaveManagementWorkspace() {
                 <Button size="sm" variant="ghost" colorScheme="red" leftIcon={<FiTrash2 />} onClick={() => { setDraftCancelTarget(item); draftCancelDisclosure.onOpen(); }}>Discard draft</Button>
               </>
             ) : null}
-            {canManage && item.status === "active" && !item.draftVersion && item.latestPublishedVersion ? (
-              <Button size="sm" colorScheme="blue" variant="outline" leftIcon={<FiPlus />} onClick={() => openPolicy("new_version", item, item.latestPublishedVersion)}>New version</Button>
+            {canManage && item.status === "active" && !item.draftVersion ? (
+              <Button size="sm" colorScheme="blue" variant="outline" leftIcon={<FiPlus />} onClick={() => openPolicy("new_version", item, item.latestPublishedVersion || null)}>{item.latestPublishedVersion ? "New version" : "Create draft"}</Button>
             ) : null}
             {canManage && item.status === "active" ? <Button size="sm" variant="ghost" colorScheme="red" leftIcon={<FiArchive />} onClick={() => openArchive({ kind: "policy", item })}>Archive</Button> : null}
           </HStack>
@@ -354,7 +357,7 @@ const LeaveManagementWorkspace = observer(function LeaveManagementWorkspace() {
                   </Center>
                   <Box minW={0} ml={3}>
                     <Text fontSize="sm" color={muted} noOfLines={1} fontWeight="medium">{stat.label}</Text>
-                    <Text fontWeight="bold" fontSize="2xl" lineHeight="1">{stat.value}</Text>
+                    <Text fontWeight="bold" fontSize="2xl" lineHeight="1">{configurationScopeMissing ? "--" : stat.value}</Text>
                   </Box>
                 </HStack>
               ))}
@@ -362,7 +365,7 @@ const LeaveManagementWorkspace = observer(function LeaveManagementWorkspace() {
           </Stack>
 
           {!companyId ? <Alert status="warning" borderRadius="md"><AlertIcon /><AlertDescription>Select a company before managing leave policies.</AlertDescription></Alert> : null}
-          {(catalogKeys.split(",") as PolicyCatalogKey[]).some((key) => workforcePolicyStore.catalogState[key]?.error) ? <Alert status="error" borderRadius="md"><AlertIcon /><AlertDescription>{(catalogKeys.split(",") as PolicyCatalogKey[]).map((key) => workforcePolicyStore.catalogState[key]?.error).filter(Boolean).join(" ")}</AlertDescription><Button ml="auto" size="sm" variant="outline" onClick={() => { void loadCatalogs(true).catch(() => undefined); }}>Retry</Button></Alert> : null}
+          {!configurationScopeMissing && (catalogKeys.split(",") as PolicyCatalogKey[]).some((key) => workforcePolicyStore.catalogState[key]?.error) ? <Alert status="error" borderRadius="md"><AlertIcon /><AlertDescription>{(catalogKeys.split(",") as PolicyCatalogKey[]).map((key) => workforcePolicyStore.catalogState[key]?.error).filter(Boolean).join(" ")}</AlertDescription><Button ml="auto" size="sm" variant="outline" onClick={() => { void loadCatalogs(true).catch(() => undefined); }}>Retry</Button></Alert> : null}
 
           <Box bg={surface} borderWidth="1px" borderColor={borderColor} borderRadius="xl" overflow="hidden" shadow="sm">
             <Tabs index={tabIndex} onChange={setTabIndex} variant="soft-rounded" colorScheme="blue" size="sm" isLazy lazyBehavior="unmount">
@@ -398,10 +401,10 @@ const LeaveManagementWorkspace = observer(function LeaveManagementWorkspace() {
                 </Flex>
               </Box>
               <TabPanels>
-                {canViewConfiguration ? <TabPanel><LeaveTypeList /></TabPanel> : null}
-                {canViewConfiguration ? <TabPanel><LeavePolicyList /></TabPanel> : null}
-                {canViewConfiguration ? <TabPanel><PolicyAssignmentsPanel companyId={companyId} canManage={canManage} borderColor={borderColor} muted={muted} lockedResourceType="leave_policy" onEndAssignment={(assignment) => openAssignment(assignment)} refreshKey={assignmentRevision} /></TabPanel> : null}
-                {canViewConfiguration ? <TabPanel><LeaveCoveragePanel companyId={companyId} borderColor={borderColor} muted={muted} onManageAssignments={() => setTabIndex(2)} /></TabPanel> : null}
+                {canViewConfiguration ? <TabPanel>{configurationScopeMissing ? <HrScopeNotice /> : <LeaveTypeList />}</TabPanel> : null}
+                {canViewConfiguration ? <TabPanel>{configurationScopeMissing ? <HrScopeNotice /> : <LeavePolicyList />}</TabPanel> : null}
+                {canViewConfiguration ? <TabPanel>{configurationScopeMissing ? <HrScopeNotice /> : <PolicyAssignmentsPanel companyId={companyId} canManage={canManage} borderColor={borderColor} muted={muted} lockedResourceType="leave_policy" onEndAssignment={(assignment) => openAssignment(assignment)} refreshKey={assignmentRevision} />}</TabPanel> : null}
+                {canViewConfiguration ? <TabPanel>{configurationScopeMissing ? <HrScopeNotice /> : <LeaveCoveragePanel companyId={companyId} borderColor={borderColor} muted={muted} onManageAssignments={() => setTabIndex(2)} />}</TabPanel> : null}
                 {canViewOperations ? <TabPanel><LeaveRequestsPanel companyId={companyId} borderColor={borderColor} muted={muted} /></TabPanel> : null}
                 {canViewOperations ? <TabPanel><LeaveEncashmentsPanel companyId={companyId} canSettle={canSettleEncashments} borderColor={borderColor} muted={muted} /></TabPanel> : null}
                 {canViewOperations ? <TabPanel><CompOffClaimsPanel companyId={companyId} borderColor={borderColor} muted={muted} /></TabPanel> : null}

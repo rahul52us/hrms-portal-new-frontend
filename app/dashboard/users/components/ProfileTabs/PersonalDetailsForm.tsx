@@ -111,9 +111,7 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
     if (!stores.departmentStore.departments || stores.departmentStore.departments.length === 0) {
       stores.departmentStore.fetchDepartments(cId, 1, 100);
     }
-    if (!stores.locationStore.locations || stores.locationStore.locations.length === 0) {
-      stores.locationStore.fetchLocations(cId, 1, 100);
-    }
+    stores.locationStore.fetchLocations(cId, 1, 100, "", true);
   }, [user]);
 
   useEffect(() => {
@@ -424,7 +422,8 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                     fontSize="sm"
                   >
                     <option value="">Select location</option>
-                    {stores.locationStore.locations?.map((loc: any) => (
+                    {formData.officeLocation && !stores.locationStore.locations?.some((loc: any) => loc._id === formData.officeLocation && loc.is_active !== false) ? <option value={formData.officeLocation} disabled>Current location unavailable; choose an active office</option> : null}
+                    {stores.locationStore.locations?.filter((loc: any) => loc.is_active !== false).map((loc: any) => (
                       <option key={loc._id} value={loc._id}>{loc.name}</option>
                     ))}
                   </AppSelect>

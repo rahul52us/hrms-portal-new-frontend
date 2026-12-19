@@ -2,6 +2,8 @@
 
 import axios from "axios";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
+import { hasMissingHrDepartmentScope } from "@/app/config/utils/roleAccess";
+import HrScopeNotice from "@/app/component/common/HrScopeNotice";
 import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
 import stores from "@/app/store/stores";
 import {
@@ -12,6 +14,9 @@ import {
   rebuildLeaveBalance,
 } from "@/app/component/leave/leaveApi";
 import {
+  Alert,
+  AlertDescription,
+  AlertIcon,
   Badge,
   Box,
   Button,
@@ -36,7 +41,7 @@ import {
   useDisclosure,
   useToast,
 } from "@chakra-ui/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FiEdit2, FiRefreshCw, FiSearch } from "react-icons/fi";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -45,9 +50,14 @@ export default function LeaveBalancesPanel({ companyId, borderColor, muted }: { 
   const toast = useToast();
   const adjustment = useDisclosure();
   const canManage = hasPermission(stores.auth.user, PERMISSION_KEYS.MANAGE_LEAVE_BALANCES);
+  const missingScope = hasMissingHrDepartmentScope(stores.auth.user, stores.auth.role);
   const [search, setSearch] = useState("");
   const [employees, setEmployees] = useState<any[]>([]);
   const [employeeId, setEmployeeId] = useState("");
+  const [employeesLoading, setEmployeesLoading] = useState(false);
+  const [employeeSearchError, setEmployeeSearchError] = useState("");
+  const [lookupRevision, setLookupRevision] = useState(0);
+  const loadSequence = useRef(0);
   const [eligible, setEligible] = useState<EligibleLeaveItem[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -56,33 +66,41 @@ export default function LeaveBalancesPanel({ companyId, borderColor, muted }: { 
   const [form, setForm] = useState({ transactionType: "manual_adjustment", units: "", effectiveDate: today(), reason: "" });
 
   useEffect(() => {
-    if (!companyId) return;
+    if (!companyId || missingScope) { setEmployees([]); setEmployeeSearchError(""); setEmployeesLoading(false); return; }
+    const controller = new AbortController();
+    setEmployeesLoading(true);
+    setEmployeeSearchError("");
     const timer = window.setTimeout(() => {
-      axios.get("/admin/users", { params: { companyId, page: 1, limit: 25, search: search.trim() || undefined } })
-        .then((response) => setEmployees(response.data?.data?.users || []))
-        .catch(() => setEmployees([]));
+      axios.get("/admin/users", { params: { companyId, page: 1, limit: 25, search: search.trim() || undefined }, signal: controller.signal })
+        .then((response) => { if (!controller.signal.aborted) setEmployees(response.data?.data?.users || []); })
+        .catch((error) => { if (!controller.signal.aborted) { setEmployees([]); setEmployeeSearchError(getApiErrorMessage(error?.response?.data || error, "Could not load employees")); } })
+        .finally(() => { if (!controller.signal.aborted) setEmployeesLoading(false); });
     }, 250);
-    return () => window.clearTimeout(timer);
-  }, [companyId, search]);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [companyId, missingScope, search, lookupRevision]);
 
   const loadEmployee = useCallback(async () => {
-    if (!companyId || !employeeId) { setEligible([]); setTransactions([]); return; }
+    const sequence = ++loadSequence.current;
+    if (!companyId || !employeeId || missingScope) { setEligible([]); setTransactions([]); setLoading(false); return; }
     setLoading(true);
     try {
       const [eligibleData, transactionData] = await Promise.all([
         fetchEligibleLeave({ companyId, employeeId, at: today() }),
         fetchLeaveTransactions({ companyId, employeeId, page: 1, limit: 30 }),
       ]);
+      if (sequence !== loadSequence.current) return;
       setEligible(eligibleData.items || []);
       setTransactions(transactionData.items || []);
     } catch (error: any) {
+      if (sequence !== loadSequence.current) return;
+      setEligible([]); setTransactions([]);
       toast({ title: getApiErrorMessage(error?.response?.data || error, "Could not load employee balances"), status: "error" });
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
-  }, [companyId, employeeId, toast]);
+  }, [companyId, employeeId, missingScope, toast]);
 
-  useEffect(() => { loadEmployee(); }, [loadEmployee]);
+  useEffect(() => { void loadEmployee(); return () => { loadSequence.current += 1; }; }, [loadEmployee]);
 
   const openAdjustment = (item: EligibleLeaveItem) => {
     setSelectedType(item);
@@ -124,13 +142,16 @@ export default function LeaveBalancesPanel({ companyId, borderColor, muted }: { 
     }
   };
 
+  if (missingScope) return <HrScopeNotice />;
+
   return (
     <Stack spacing={5}>
       <Box><Text fontWeight="800">Employee balances</Text><Text fontSize="sm" color={muted}>Search and select one employee. Adjustments create immutable ledger entries.</Text></Box>
       <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3} maxW="900px">
         <FormControl><FormLabel fontSize="sm">Search employees</FormLabel><HStack><FiSearch /><Input size="sm" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, employee code or email" /></HStack></FormControl>
-        <FormControl><FormLabel fontSize="sm">Employee</FormLabel><Select size="sm" value={employeeId} onChange={(event) => setEmployeeId(event.target.value)}><option value="">Select employee</option>{employees.map((employee) => <option key={employee._id} value={employee._id}>{employee.name} ({employee.code || employee.username})</option>)}</Select></FormControl>
+        <FormControl><FormLabel fontSize="sm">Employee</FormLabel><Select size="sm" value={employeeId} isDisabled={employeesLoading || !employees.length} onChange={(event) => setEmployeeId(event.target.value)}><option value="">{employeesLoading ? "Loading employees..." : employees.length ? "Select employee" : "No employees available"}</option>{employees.map((employee) => <option key={employee._id} value={employee._id}>{employee.name} ({employee.code || employee.username})</option>)}</Select></FormControl>
       </SimpleGrid>
+      {employeeSearchError ? <Alert status="error"><AlertIcon /><AlertDescription>{employeeSearchError}</AlertDescription><Button size="sm" ml="auto" onClick={() => setLookupRevision(value => value + 1)}>Retry employee search</Button></Alert> : !employeesLoading && !employees.length ? <Alert status="info"><AlertIcon /><AlertDescription>{search.trim() ? "No employees match this search in your access scope." : "No employees are visible in your access scope. Ask an HR Admin to review your coverage."}</AlertDescription></Alert> : null}
       {!employeeId ? <Box py={12} textAlign="center" borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="md"><Text color={muted}>Select an employee to view balances.</Text></Box> : loading ? <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3}><Skeleton h="130px" /><Skeleton h="130px" /><Skeleton h="130px" /></SimpleGrid> : eligible.length === 0 ? <Box py={12} textAlign="center" borderWidth="1px" borderStyle="dashed" borderColor={borderColor} borderRadius="md"><Text color={muted}>No effective leave policy for this employee.</Text></Box> : <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={3}>{eligible.map((item) => <Box key={item.leaveType._id} borderWidth="1px" borderColor={borderColor} borderRadius="md" p={4}><Flex justify="space-between"><HStack><Box boxSize="10px" borderRadius="sm" bg={item.leaveType.color} /><Text fontWeight="800">{item.leaveType.name}</Text></HStack><HStack><Badge>{item.leaveType.code}</Badge>{item.rule?.entitlementMode === "earned" ? <Badge colorScheme="teal">Earned</Badge> : null}</HStack></Flex><Text mt={4} fontSize="2xl" fontWeight="800">{item.balance.availableUnits || 0}</Text><Text fontSize="xs" color={muted}>Available {item.leaveType.unit}</Text><HStack mt={3} fontSize="xs" color={muted} justify="space-between"><Text>{item.balance.balanceUnits || 0} posted</Text><Text>{item.balance.pendingUnits || 0} pending</Text></HStack>{item.rule?.entitlementMode === "earned" ? <Text mt={3} fontSize="xs" color={muted}>Credits are managed through approved comp-off claims.</Text> : null}{canManage ? <HStack mt={4}>{item.rule?.entitlementMode !== "earned" ? <Button size="xs" colorScheme="blue" leftIcon={<FiEdit2 />} onClick={() => openAdjustment(item)}>Adjust</Button> : null}<Button size="xs" variant="ghost" leftIcon={<FiRefreshCw />} onClick={() => rebuild(item)}>Rebuild</Button></HStack> : null}</Box>)}</SimpleGrid>}
       {employeeId ? <Box><Text fontWeight="800" mb={3}>Posted transaction history</Text><Stack spacing={0} borderWidth={transactions.length ? "1px" : 0} borderColor={borderColor} borderRadius="md" overflow="hidden">{transactions.length === 0 ? <Text py={8} textAlign="center" color={muted}>No transactions.</Text> : transactions.map((entry, index) => <Flex key={entry._id} p={3} justify="space-between" borderBottomWidth={index === transactions.length - 1 ? 0 : "1px"}><Box><Text fontWeight="600">{entry.leaveType?.name || "Leave"}</Text><Text fontSize="xs" color={muted}>{entry.reason} · {entry.effectiveDate}</Text></Box><Text fontWeight="800" color={entry.units > 0 ? "green.500" : "red.500"}>{entry.units > 0 ? "+" : ""}{entry.units}</Text></Flex>)}</Stack></Box> : null}
 

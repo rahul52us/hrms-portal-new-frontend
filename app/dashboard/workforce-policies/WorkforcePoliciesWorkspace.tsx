@@ -184,13 +184,13 @@ const WorkforcePoliciesWorkspace = observer(() => {
     if (!companyId || !canManage || !assignmentDisclosure.isOpen || endingAssignment) return;
     Promise.all([
       departmentStore.fetchDepartments(companyId, 1, 100),
-      locationStore.fetchLocations(companyId, 1, 100),
+      locationStore.fetchLocations(companyId, 1, 100, "", true),
     ])
       .catch(() => undefined);
   }, [canManage, companyId, assignmentDisclosure.isOpen, endingAssignment]);
 
   const scopeOptions: AssignmentScopeOption[] = (() => {
-    const locationOptions: AssignmentScopeOption[] = locationStore.locations.map((location) => ({
+    const locationOptions: AssignmentScopeOption[] = locationStore.locations.filter(location => location.is_active !== false).map((location) => ({
       id: location._id,
       label: `${location.name} (${location.code})`,
       type: "location",

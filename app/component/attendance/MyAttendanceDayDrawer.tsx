@@ -118,7 +118,9 @@ export default function MyAttendanceDayDrawer({
   record: AttendanceRecord | null;
   onClose: () => void;
 }) {
-  const [data, setData] = useState<any>(null);
+  const [loadedData, setData] = useState<any>(null);
+  const [loadedDate, setLoadedDate] = useState<string | null>(null);
+  const data = loadedDate === attendanceDate ? loadedData : null;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const panel = useColorModeValue("gray.50", "gray.900");
@@ -127,14 +129,17 @@ export default function MyAttendanceDayDrawer({
   useEffect(() => {
     if (!attendanceDate) {
       setData(null);
+      setLoadedDate(null);
       setError("");
       return;
     }
     const controller = new AbortController();
+    setData(null);
+    setLoadedDate(null);
     setLoading(true);
     setError("");
     fetchMyAttendanceDay(attendanceDate, controller.signal)
-      .then(setData)
+      .then(detail => { if (!controller.signal.aborted) { setData(detail); setLoadedDate(attendanceDate); } })
       .catch((requestError: any) => {
         if (!controller.signal.aborted) {
           setError(getApiErrorMessage(requestError?.response?.data || requestError, "Could not load attendance details"));
@@ -150,7 +155,7 @@ export default function MyAttendanceDayDrawer({
   const timezone = detailRecord?.timezone || data?.context?.timezone || "Asia/Kolkata";
   const status = detailRecord?.status || record?.status || "not_marked";
   const correctionPending = data?.regularizationRequest?.status === "submitted";
-  const canRequestCorrection = Boolean(attendanceDate && attendanceDate <= localToday());
+  const canRequestCorrection = Boolean(attendanceDate && attendanceDate <= localToday() && data && !loading && !error);
 
   return (
     <DashboardDrawer

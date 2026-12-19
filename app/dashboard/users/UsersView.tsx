@@ -459,6 +459,11 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
     locationStore.fetchLocations(locationCompanyId, 1, 100).catch(() => undefined);
   }, [auth.company, isSuperadmin, locationStore, scopedCompanyId]);
 
+  const requestedLocation = embedded ? "" : String(searchParams.get("officeLocationId") || "").trim();
+  useEffect(() => {
+    if (/^[a-f\d]{24}$/i.test(requestedLocation)) { setLocationFilter(requestedLocation); setPage(1); }
+  }, [requestedLocation, scopedCompanyId]);
+
   useEffect(() => {
     if (!userDepartmentCompanyId) {
       return;

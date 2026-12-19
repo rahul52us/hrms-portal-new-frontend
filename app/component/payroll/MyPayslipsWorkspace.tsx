@@ -2,6 +2,7 @@
 
 import { PageBanner } from "@/app/component/common/PageBanner/PageBanner";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
+import { isPayslipPeriod, payslipPeriodLabel as periodLabel } from "@/app/config/utils/payslipPeriod";
 import axios from "axios";
 import {
   Alert,
@@ -12,6 +13,7 @@ import {
   Button,
   Flex,
   FormControl,
+  FormErrorMessage,
   FormLabel,
   HStack,
   Icon,
@@ -46,12 +48,6 @@ type Payslip = {
   isLatest: boolean;
 };
 
-function periodLabel(value: string) {
-  const [year, month] = value.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" })
-    .format(new Date(Date.UTC(year, month - 1, 1)));
-}
-
 function formatMoney(amountMinor: unknown, currency = "INR", minorUnits = 2) {
   return new Intl.NumberFormat(undefined, {
     style: "currency",
@@ -75,6 +71,8 @@ export default function MyPayslipsWorkspace() {
   const downloadInFlight = useRef(false);
   const [page, setPage] = useState(1);
   const [periodKey, setPeriodKey] = useState("");
+  const loadSequence = useRef(0);
+  const invalidPeriod = periodKey !== "" && !isPayslipPeriod(periodKey);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const surface = useColorModeValue("white", "gray.800");
@@ -84,25 +82,32 @@ export default function MyPayslipsWorkspace() {
   const cardHeader = useColorModeValue("blue.50", "whiteAlpha.100");
 
   const load = useCallback(async () => {
+    const sequence = ++loadSequence.current;
+    if (periodKey && !isPayslipPeriod(periodKey)) {
+      setItems([]); setTotal(0); setTotalPages(1); setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const { data } = await axios.get("/payroll/payslips/me", {
         params: { page, limit: 12, ...(periodKey ? { periodKey } : {}) },
       });
+      if (sequence !== loadSequence.current) return;
       setItems(data.data || []);
       setTotal(Number(data.pagination?.total || 0));
       setTotalPages(Number(data.pagination?.totalPages || 1));
     } catch (error) {
+      if (sequence !== loadSequence.current) return;
       setItems([]);
       setTotal(0);
       setTotalPages(1);
       toast({ title: "Unable to load payslips", description: getApiErrorMessage(error), status: "error" });
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
   }, [page, periodKey, toast]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); return () => { loadSequence.current += 1; }; }, [load]);
 
   const download = async (item: Payslip) => {
     if (downloadInFlight.current) return;
@@ -143,7 +148,7 @@ export default function MyPayslipsWorkspace() {
       </Flex>
 
       <Flex align={{ base: "stretch", sm: "end" }} direction={{ base: "column", sm: "row" }} gap={3}>
-        <FormControl maxW={{ base: "100%", sm: "260px" }}>
+        <FormControl maxW={{ base: "100%", sm: "260px" }} isInvalid={invalidPeriod}>
           <FormLabel mb={1} fontSize="sm" fontWeight="700">Payroll month</FormLabel>
           <Input
             type="month"
@@ -155,6 +160,7 @@ export default function MyPayslipsWorkspace() {
               setPage(1);
             }}
           />
+          <FormErrorMessage>Choose a valid payroll month (YYYY-MM).</FormErrorMessage>
         </FormControl>
         <Button
           variant="outline"
@@ -171,8 +177,8 @@ export default function MyPayslipsWorkspace() {
       {loading ? <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={4}>{[1, 2, 3].map((item) => <Skeleton key={item} h="238px" borderRadius="md" />)}</SimpleGrid> : items.length === 0 ? (
         <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="md" py={16} textAlign="center">
           <Icon as={FiFileText} boxSize={9} color="gray.400" />
-          <Text mt={3} fontWeight="800">{periodKey ? `No payslip for ${periodLabel(periodKey)}` : "No payslips issued yet"}</Text>
-          <Text mt={1} fontSize="sm" color={muted}>{periodKey ? "No issued payslip matches the selected payroll month." : "Your payslip will appear after payroll is finalized and released by HR."}</Text>
+          <Text mt={3} fontWeight="800">{invalidPeriod ? "Choose a valid payroll month" : periodKey ? `No payslip for ${periodLabel(periodKey)}` : "No payslips issued yet"}</Text>
+          <Text mt={1} fontSize="sm" color={muted}>{invalidPeriod ? "Correct the month or select All months." : periodKey ? "No issued payslip matches the selected payroll month." : "Your payslip will appear after payroll is finalized and released by HR."}</Text>
         </Box>
       ) : <>
         {items.some((item) => !item.isLatest) ? <Alert status="info" borderRadius="md"><AlertIcon /><AlertDescription>A corrected payroll may create another payslip version for the same month. The latest version is marked clearly; older versions remain available for history.</AlertDescription></Alert> : null}
@@ -182,18 +188,23 @@ export default function MyPayslipsWorkspace() {
             <Badge colorScheme={item.isLatest ? "green" : "gray"}>{item.isLatest ? "Latest" : `Version ${item.finalizationVersion}`}</Badge>
           </Flex>
           <Stack spacing={3} p={5}>
-            <Box><Text fontSize="xs" color={muted}>NET PAY</Text><Text fontSize="2xl" fontWeight="800">{formatMoney(item.amountsSnapshot.netPayMinor, item.currency, item.currencyMinorUnits)}</Text></Box>
-            <SimpleGrid columns={2} spacing={3}>
-              <Box><Text fontSize="xs" color={muted}>GROSS</Text><Text fontWeight="700">{formatMoney(item.amountsSnapshot.grossEarningsMinor, item.currency, item.currencyMinorUnits)}</Text></Box>
-              <Box><Text fontSize="xs" color={muted}>DEDUCTIONS</Text><Text fontWeight="700">{formatMoney(item.amountsSnapshot.totalDeductionsMinor, item.currency, item.currencyMinorUnits)}</Text></Box>
-            </SimpleGrid>
+            <Box><Text fontSize="xs" color={muted}>NET PAY</Text><Text fontSize="2xl" fontWeight="800" overflowWrap="anywhere">{formatMoney(item.amountsSnapshot.netPayMinor, item.currency, item.currencyMinorUnits)}</Text></Box>
+            <Stack spacing={2} fontSize="sm">
+              {[
+                ["Gross", item.amountsSnapshot.grossEarningsMinor],
+                ["Deductions", item.amountsSnapshot.totalDeductionsMinor],
+                ["Reimbursements", item.amountsSnapshot.totalReimbursementsMinor],
+              ].map(([label, amount]) => <Flex key={label} justify="space-between" gap={3} wrap="wrap">
+                <Text color={muted}>{label}</Text><Text fontWeight="700" overflowWrap="anywhere">{formatMoney(amount, item.currency, item.currencyMinorUnits)}</Text>
+              </Flex>)}
+            </Stack>
             <Text fontSize="xs" color={muted}>Issued {new Date(item.issuedAt).toLocaleDateString()} | Payroll finalization v{item.finalizationVersion}</Text>
             <Button leftIcon={<FiDownload />} colorScheme="blue" isLoading={downloadingId === item._id} isDisabled={Boolean(downloadingId) && downloadingId !== item._id} loadingText="Preparing PDF" onClick={() => void download(item)}>Download PDF</Button>
           </Stack>
         </Box>)}</SimpleGrid>
       </>}
 
-      <Flex justify="space-between" align="center"><Text fontSize="sm" color={muted}>{total} payslip{total === 1 ? "" : "s"}{periodKey ? ` for ${periodLabel(periodKey)}` : ""}</Text><HStack><Button size="sm" variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</Button><Text fontSize="sm">{page} / {totalPages}</Text><Button size="sm" variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack></Flex>
+      <Flex justify="space-between" align="center" gap={3} wrap="wrap"><Text fontSize="sm" color={muted}>{invalidPeriod ? "Select a valid month to view payslips" : `${total} payslip${total === 1 ? "" : "s"}${periodKey ? ` for ${periodLabel(periodKey)}` : ""}`}</Text><HStack><Button size="sm" variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</Button><Text fontSize="sm">{page} / {totalPages}</Text><Button size="sm" variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack></Flex>
     </Stack>
   </Box>;
 }

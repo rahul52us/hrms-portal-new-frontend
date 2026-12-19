@@ -269,7 +269,7 @@ const EmployeePage = observer(() => {
                     Employee Benefit
                   </Text>
                   <Stack spacing={3}>
-                    <InfoItem icon={FiCreditCard} label="Payroll" value="Salary slip & structure" />
+                    <InfoItem icon={FiCreditCard} label="Payroll" value="Payslips and download history" />
                     <InfoItem icon={FiFileText} label="Documents" value="Policy files & letters" />
                     <InfoItem icon={FiCalendar} label="Leave" value="Apply and track approvals" />
                   </Stack>

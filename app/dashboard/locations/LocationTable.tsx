@@ -2,8 +2,12 @@
 
 import { locationStore, OfficeLocationItem } from "@/app/store/locationStore/locationStore";
 import stores from "@/app/store/stores";
+import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
+import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import { AddIcon } from "@chakra-ui/icons";
 import {
+  Alert,
+  AlertIcon,
   Badge,
   Box,
   Button,
@@ -39,6 +43,7 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { FiEdit2, FiMapPin, FiPlus, FiSearch, FiTrash2, FiAlertCircle } from "react-icons/fi";
 import LocationModal from "./LocationModal";
+import LocationImpact, { useLocationImpact } from "./LocationImpact";
 
 type LocationTableProps = {
   companyId?: string;
@@ -46,8 +51,8 @@ type LocationTableProps = {
 };
 
 const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
-  const role = String(stores.auth.role || stores.auth.user?.role || "").toLowerCase();
-  const canManageLocations = role === "superadmin" || role === "admin";
+  const role = String(stores.auth.role || stores.auth.user?.role || "").trim().toLowerCase().replace(/^hr[-\s]?admin$/, "hradmin").replace(/^head[-\s]?hr$/, "hradmin");
+  const canManageLocations = ["superadmin", "admin", "hradmin"].includes(role) && hasPermission(stores.auth.user, PERMISSION_KEYS.MANAGE_LOCATIONS);
 
   const { isOpen, onOpen, onClose } = useDisclosure();
   const {
@@ -60,6 +65,8 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
   const [deleteLocation, setDeleteLocation] = useState<OfficeLocationItem | null>(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const deleteImpact = useLocationImpact(deleteLocation?._id, isDeleteOpen);
 
   const limit = 10;
   const cardBg = useColorModeValue("white", "gray.800");
@@ -93,6 +100,7 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
   };
 
   const openDelete = (location: OfficeLocationItem) => {
+    setDeleteError("");
     setDeleteLocation(location);
     onDeleteOpen();
   };
@@ -113,16 +121,22 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
 
     const moveToPreviousPage = page > 1 && locationStore.locations.length === 1;
 
-    await locationStore.deleteLocation(deleteLocation._id);
-    setDeleteLocation(null);
-    onDeleteClose();
+    setDeleteError("");
+    try {
+      await locationStore.deleteLocation(deleteLocation._id);
+      setDeleteLocation(null);
+      onDeleteClose();
 
-    if (moveToPreviousPage) {
-      setPage((currentPage) => currentPage - 1);
-      return;
+      if (moveToPreviousPage) {
+        setPage((currentPage) => currentPage - 1);
+        return;
+      }
+
+      await locationStore.fetchLocations(companyId, page, limit, search);
+    } catch (error: any) {
+      setDeleteError(getApiErrorMessage(error?.response?.data || error, "Could not delete location"));
+      deleteImpact.reload();
     }
-
-    await locationStore.fetchLocations(companyId, page, limit, search);
   };
 
   return (
@@ -181,7 +195,7 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
                 !companyId
                   ? "Please select a company first"
                   : !canManageLocations
-                    ? "Only Admins and Super Admins can manage locations"
+                    ? "Location management requires an Admin or HR Admin role and Manage Locations permission"
                     : "Add new location"
               }
               hasArrow
@@ -201,6 +215,7 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
           </Flex>
         </Flex>
 
+        {locationStore.scopeNotice ? <Alert status="info" mb={4}><AlertIcon />{locationStore.scopeNotice}</Alert> : null}
         {locationStore.isLoading ? (
           <Flex justify="center" py={12}>
             <Spinner size="xl" color="blue.500" />
@@ -216,7 +231,7 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
             <Icon as={FiMapPin} boxSize={10} color={muted} mb={3} />
             <Text fontWeight="800">No locations found</Text>
             <Text mt={1} color={muted} fontSize="sm">
-              {companyName ? `No locations have been created for ${companyName} yet.` : "Select a company to get started."}
+              {locationStore.scopeNotice ? "No office locations are available in your current access scope." : search ? "No locations match this search." : companyName ? `No locations have been created for ${companyName} yet.` : "Select a company to get started."}
             </Text>
             {companyId && canManageLocations ? (
               <Button leftIcon={<AddIcon />} colorScheme="blue" size="sm" mt={4} onClick={openCreate}>
@@ -331,9 +346,9 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
         onSaved={handleSaved}
       />
 
-      <Modal isOpen={isDeleteOpen} onClose={onDeleteClose} isCentered size={{ base: "xs", md: "md" }}>
+      <Modal isOpen={isDeleteOpen} onClose={onDeleteClose} isCentered scrollBehavior="inside" size={{ base: "xs", md: "md" }}>
         <ModalOverlay backdropFilter="blur(8px)" bg="blackAlpha.300" />
-        <ModalContent mx={4} borderRadius="2xl" bg={cardBg}>
+        <ModalContent mx={4} maxH="calc(100dvh - 32px)" borderRadius="2xl" bg={cardBg}>
           <ModalHeader>
             <HStack>
               <Icon as={FiTrash2} color="red.500" />
@@ -341,8 +356,10 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
             </HStack>
           </ModalHeader>
           <ModalCloseButton top={4} right={4} />
-          <ModalBody pb={6}>
+          <ModalBody pb={6} overflowY="auto">
             <VStack align="stretch" spacing={4}>
+              {deleteError ? <Alert status="error"><AlertIcon />{deleteError}</Alert> : null}
+              <LocationImpact result={deleteImpact} action="delete" />
               <Box>
                 <Text fontSize="sm" color={muted}>
                   Location Name
@@ -356,7 +373,7 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
                 <HStack align="start">
                   <Icon as={FiAlertCircle} color={errorText} mt={0.5} />
                   <Text fontSize="sm" color={errorText}>
-                    Locations assigned to employees cannot be deleted. If you proceed, this action cannot be undone.
+                    This removes the location from future selections. Historical attendance and assignment records are retained. Resolve every dependency first.
                   </Text>
                 </HStack>
               </Box>
@@ -366,7 +383,7 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
             <Button variant="ghost" onClick={onDeleteClose} isDisabled={locationStore.isSubmitting}>
               Cancel
             </Button>
-            <Button colorScheme="red" onClick={confirmDelete} isLoading={locationStore.isSubmitting} leftIcon={<Icon as={FiTrash2} />}>
+            <Button colorScheme="red" onClick={confirmDelete} isLoading={locationStore.isSubmitting} isDisabled={deleteImpact.loading || Boolean(deleteImpact.error) || !deleteImpact.data?.canDelete} leftIcon={<Icon as={FiTrash2} />}>
               Delete
             </Button>
           </ModalFooter>

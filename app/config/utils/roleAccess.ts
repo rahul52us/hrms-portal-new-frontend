@@ -8,6 +8,11 @@ export function normalizeRole(value: unknown) {
     .replace(/^hr[-\s]?executive$/i, "hr");
 }
 
+export function hasMissingHrDepartmentScope(user: any, roleInput?: unknown) {
+  if (normalizeRole(roleInput || user?.effectiveRole || user?.role) !== "hr") return false;
+  return !Array.isArray(user?.hrScope?.departments) || !user.hrScope.departments.some((name: unknown) => typeof name === "string" && name.trim());
+}
+
 export function formatRoleLabel(value: unknown) {
   const role = normalizeRole(value);
   const labels: Record<string, string> = {

@@ -16,11 +16,21 @@ export interface OfficeLocationItem {
   is_active?: boolean;
 }
 
+export type OfficeLocationImpact = {
+  location: { _id: string; name: string; code: string };
+  counts: { employees: number; enabledEmployees: number; hrScopes: number; policyAssignments: number; assets: number };
+  blockers: Array<{ key: string; count: number; label: string; resolution: string; href: string }>;
+  canDelete: boolean; canDeactivate: boolean;
+};
+
 class LocationStore {
   locations: OfficeLocationItem[] = [];
   isLoading = false;
   isSubmitting = false;
   error: string | null = null;
+  mutationError: string | null = null;
+  scopeNotice = "";
+  private requestSequence = 0;
   pagination: { page: number; limit: number; total: number; totalPages?: number } | null = null;
   activeCompanyId = "";
 
@@ -32,9 +42,11 @@ class LocationStore {
     this.locations = [];
     this.pagination = null;
     this.activeCompanyId = "";
+    this.scopeNotice = "";
+    this.requestSequence += 1;
   };
 
-  fetchLocations = async (companyId?: string, page = 1, limit = 20, search = "") => {
+  fetchLocations = async (companyId?: string, page = 1, limit = 20, search = "", activeOnly = false) => {
     const selectedCompanyId = String(companyId || "").trim();
 
     if (!selectedCompanyId) {
@@ -57,6 +69,7 @@ class LocationStore {
       this.activeCompanyId = selectedCompanyId;
     });
 
+    const sequence = ++this.requestSequence;
     try {
       const { data } = await axios.get("/locations/list", {
         params: {
@@ -64,11 +77,14 @@ class LocationStore {
           page,
           limit,
           search,
+          activeOnly: activeOnly ? "true" : undefined,
         },
       });
 
       runInAction(() => {
+        if (sequence !== this.requestSequence) return;
         this.locations = data.data || [];
+        this.scopeNotice = data.scopeNotice || "";
         this.pagination = data.pagination || {
           page,
           limit,
@@ -78,12 +94,14 @@ class LocationStore {
       });
     } catch (err: any) {
       runInAction(() => {
+        if (sequence !== this.requestSequence) return;
         this.error = err?.response?.data?.message || err?.response?.data?.error || "Failed to fetch locations";
         this.locations = [];
         this.pagination = null;
       });
     } finally {
       runInAction(() => {
+        if (sequence !== this.requestSequence) return;
         this.isLoading = false;
       });
     }
@@ -103,14 +121,14 @@ class LocationStore {
     is_active?: boolean;
   }) => {
     this.isSubmitting = true;
-    this.error = null;
+    this.mutationError = null;
 
     try {
       const { data } = await axios.post("/locations/create", payload);
       return data;
     } catch (err: any) {
       runInAction(() => {
-        this.error = err?.response?.data?.message || err?.response?.data?.error || "Create failed";
+        this.mutationError = err?.response?.data?.message || err?.response?.data?.error || "Create failed";
       });
       throw err;
     } finally {
@@ -122,7 +140,7 @@ class LocationStore {
 
   updateLocation = async (id: string, payload: Partial<OfficeLocationItem>) => {
     this.isSubmitting = true;
-    this.error = null;
+    this.mutationError = null;
 
     try {
       const { data } = await axios.put(`/locations/update/${id}`, payload);
@@ -136,7 +154,7 @@ class LocationStore {
       return data;
     } catch (err: any) {
       runInAction(() => {
-        this.error = err?.response?.data?.message || err?.response?.data?.error || "Update failed";
+        this.mutationError = err?.response?.data?.message || err?.response?.data?.error || "Update failed";
       });
       throw err;
     } finally {
@@ -148,7 +166,7 @@ class LocationStore {
 
   deleteLocation = async (id: string) => {
     this.isSubmitting = true;
-    this.error = null;
+    this.mutationError = null;
 
     try {
       await axios.delete(`/locations/delete/${id}`);
@@ -158,7 +176,7 @@ class LocationStore {
       });
     } catch (err: any) {
       runInAction(() => {
-        this.error = err?.response?.data?.message || err?.response?.data?.error || "Delete failed";
+        this.mutationError = err?.response?.data?.message || err?.response?.data?.error || "Delete failed";
       });
       throw err;
     } finally {
@@ -166,6 +184,10 @@ class LocationStore {
         this.isSubmitting = false;
       });
     }
+  };
+
+  getLocationImpact = async (id: string, signal?: AbortSignal): Promise<OfficeLocationImpact> => {
+    return (await axios.get(`/locations/${id}/impact`, { signal, timeout: 30000 })).data.data;
   };
 }
 

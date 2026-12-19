@@ -1,6 +1,8 @@
 "use client";
 
 import PermissionGate from "@/app/component/common/PermissionGate";
+import HrScopeNotice from "@/app/component/common/HrScopeNotice";
+import { hasMissingHrDepartmentScope } from "@/app/config/utils/roleAccess";
 import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
 import stores from "@/app/store/stores";
 import { Box, Tab, TabList, TabPanel, TabPanels, Tabs } from "@chakra-ui/react";
@@ -17,11 +19,12 @@ const AttendanceModuleWorkspace = observer(function AttendanceModuleWorkspace() 
   const canExportReports = hasPermission(stores.auth.user, PERMISSION_KEYS.EXPORT_ATTENDANCE_REPORTS);
   const canManagePayroll = hasPermission(stores.auth.user, PERMISSION_KEYS.MANAGE_ATTENDANCE_PAYROLL);
   const canManageTrustedDevices = hasPermission(stores.auth.user, PERMISSION_KEYS.MANAGE_WORKFORCE_POLICIES);
+  const missingScope = hasMissingHrDepartmentScope(stores.auth.user, stores.auth.role);
   const tabs = [
-    { key: "daily", label: "Daily register", content: <AttendanceWorkspace /> },
-    ...(canViewReports ? [{ key: "reports", label: "Reports", content: <AttendanceReportsPanel canExport={canExportReports} /> }] : []),
+    { key: "daily", label: "Daily register", content: missingScope ? <HrScopeNotice /> : <AttendanceWorkspace /> },
+    ...(canViewReports ? [{ key: "reports", label: "Reports", content: missingScope ? <HrScopeNotice /> : <AttendanceReportsPanel canExport={canExportReports} /> }] : []),
     ...(canManagePayroll ? [{ key: "payroll", label: "Payroll", content: <AttendancePayrollPanel /> }] : []),
-    ...(canManageTrustedDevices ? [{ key: "trusted-devices", label: "Trusted browsers", content: <AttendanceTrustedDevicesPanel /> }] : []),
+    ...(canManageTrustedDevices ? [{ key: "trusted-devices", label: "Trusted browsers", content: missingScope ? <HrScopeNotice /> : <AttendanceTrustedDevicesPanel /> }] : []),
   ];
   const [selectedTab, setSelectedTab] = useState("daily");
   useEffect(() => {

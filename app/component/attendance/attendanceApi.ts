@@ -78,7 +78,10 @@ export type AttendanceHistorySummary = {
   weeklyOffDays: number;
   workedMinutes: number;
   lateDays: number;
+  exceptionDays: number;
 };
+
+export type AttendanceEmploymentWindow = { startDate: string | null; endDate: string | null };
 
 export type TodayAttendance = {
   attendanceDate: string;
@@ -178,6 +181,7 @@ export async function fetchMyAttendance(params: Record<string, any>) {
   return {
     items: (response.data?.data || []) as AttendanceRecord[],
     summary: (response.data?.summary || {}) as AttendanceHistorySummary,
+    employment: (response.data?.employment || null) as AttendanceEmploymentWindow | null,
     pagination: response.data?.pagination || {
       page: 1,
       limit: 20,
