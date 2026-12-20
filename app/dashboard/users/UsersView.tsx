@@ -1547,7 +1547,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
         />
 
       {/* Modern Compact Bento KPI Strip */}
-      <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={{ base: 3, md: 3.5 }}>
+      <SimpleGrid columns={{ base: 2, xl: 4 }} spacing={{ base: 2.5, md: 3.5 }}>
         <V2StatCard
           label="Total Employees"
           value={userStore.employeeStats.total}

@@ -140,15 +140,6 @@ export const V2PageHeader: React.FC<V2PageHeaderProps> = ({
       w="full"
       minW={0}
     >
-      <Box
-        position="absolute"
-        top={0}
-        left={0}
-        right={0}
-        h="3px"
-        bgGradient={highlightGradient}
-      />
-
       <Flex
         direction={{ base: "column", lg: "row" }}
         justify="space-between"

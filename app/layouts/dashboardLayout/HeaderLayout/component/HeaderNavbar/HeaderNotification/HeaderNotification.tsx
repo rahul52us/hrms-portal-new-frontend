@@ -124,6 +124,7 @@ const NotificationComponent = observer(() => {
   const menuBg = useColorModeValue("white", "gray.900");
   const menuHeaderBg = useColorModeValue("gray.50", "gray.800");
   const menuBorderColor = useColorModeValue("gray.200", "gray.700");
+  const badgeBorderColor = useColorModeValue("white", "#0A0F1C");
   const titleColor = useColorModeValue("gray.800", "white");
   const mutedColor = useColorModeValue("gray.600", "gray.400");
   const unreadItemBg = useColorModeValue("blue.50", "whiteAlpha.100");
@@ -131,8 +132,8 @@ const NotificationComponent = observer(() => {
   const itemHoverBg = useColorModeValue("gray.50", "whiteAlpha.100");
 
   return (
-    <Flex position="relative" justifyContent="center" alignItems="center" mr={1} zIndex={9999}>
-      <Menu isOpen={dropdownOpen} onClose={() => setDropdownOpen(false)}>
+    <Flex position="relative" justifyContent="center" alignItems="center" zIndex={9999}>
+      <Menu isOpen={dropdownOpen} onClose={() => setDropdownOpen(false)} placement="bottom-end">
         <MenuButton
           as={IconButton}
           icon={<BellIcon />}
@@ -141,26 +142,36 @@ const NotificationComponent = observer(() => {
           color={bellColor}
           border="1px solid"
           borderColor={bellBorder}
-          fontSize={{ base: "lg", sm: "xl" }}
-          w={{ base: "34px", sm: "38px" }}
-          h={{ base: "34px", sm: "38px" }}
-          minW={{ base: "34px", sm: "38px" }}
+          fontSize="lg"
+          w="38px"
+          h="38px"
+          minW="38px"
           _hover={{ bg: bellHoverBg, color: bellHoverColor, transform: "scale(1.04)" }}
-          _active={{ transform: "scale(0.97)" }}
+          _active={{ transform: "scale(0.95)" }}
           transition="all 0.2s ease"
           aria-label="Notifications"
           onClick={() => setDropdownOpen((open) => !open)}
         />
         {unreadCount > 0 ? (
           <Badge
-            colorScheme="red"
+            bg="red.500"
+            color="white"
             borderRadius="full"
+            border="2px solid"
+            borderColor={badgeBorderColor}
             position="absolute"
-            top="2"
-            right="0"
-            transform="translate(50%, -50%)"
-            px={1.5}
-            fontSize="xs"
+            top="-3px"
+            right="-3px"
+            minW="18px"
+            h="18px"
+            display="flex"
+            alignItems="center"
+            justifyContent="center"
+            px={1}
+            fontSize="9.5px"
+            fontWeight="800"
+            lineHeight="1"
+            pointerEvents="none"
           >
             {unreadCount > 99 ? "99+" : unreadCount}
           </Badge>
@@ -169,9 +180,8 @@ const NotificationComponent = observer(() => {
           <MenuList
             py={0}
             borderRadius="2xl"
-            mx={1}
-            width={{ base: "21rem", md: "24rem" }}
-            maxW="calc(100vw - 1rem)"
+            width={{ base: "calc(100vw - 24px)", sm: "360px", md: "24rem" }}
+            maxW="calc(100vw - 24px)"
             zIndex={99999}
             bg={menuBg}
             border="1px solid"

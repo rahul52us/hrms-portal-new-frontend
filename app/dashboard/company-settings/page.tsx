@@ -22,6 +22,7 @@ import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useState } from "react";
 import { FiBriefcase, FiSettings } from "react-icons/fi";
 import PermissionGate from "../../component/common/PermissionGate";
+import { V2PageHeader } from "../../component/common/WorkspaceV2Primitives";
 import { getApiErrorMessage } from "../../config/utils/apiError";
 import { PERMISSION_KEYS, hasPermission } from "../../config/utils/permissions";
 import { readFileAsBase64 } from "../../config/utils/utils";
@@ -212,26 +213,15 @@ const CompanySettingsPage = observer(() => {
       description="Only company administrators can view and edit company settings."
       fallbackHref="/dashboard/profile"
     >
-      <Box minH="100vh" p={{ base: 4, md: 6 }}>
-        <VStack align="stretch" spacing={6}>
-          {/* Header */}
-          <HStack spacing={4}>
-            <Box
-              p={3}
-              borderRadius="2xl"
-              bgGradient="linear(to-br, blue.500, purple.600)"
-            >
-              <Icon as={FiSettings} boxSize={6} color="white" />
-            </Box>
-            <VStack align="start" spacing={0}>
-              <Heading size="lg" fontWeight="bold">
-                Company Settings
-              </Heading>
-              <Text fontSize="sm" color={muted}>
-                Manage your company profile, branding, and organization details
-              </Text>
-            </VStack>
-          </HStack>
+      <Box w="full" minW={0}>
+        <VStack align="stretch" spacing={{ base: 4, md: 5 }}>
+          <V2PageHeader
+            icon={FiSettings}
+            eyebrow="ORGANIZATION"
+            titlePrefix="Company"
+            titleHighlight="Settings"
+            subtitle="Manage your company profile, branding, and organization details."
+          />
 
           {loading ? (
             <Box

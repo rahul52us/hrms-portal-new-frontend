@@ -585,7 +585,7 @@ export default function PayrollRunsWorkspace({ companyId, canManage, canApprove,
       </DashboardDrawer>
 
       <Modal isOpen={createDialog.isOpen} onClose={createDialog.onClose} isCentered size="lg">
-        <ModalOverlay /><ModalContent><ModalHeader>New payroll run</ModalHeader><ModalCloseButton />
+        <ModalOverlay /><ModalContent mx={{ base: 3, sm: "auto" }} borderRadius="18px"><ModalHeader fontSize="md" fontWeight="800">New payroll run</ModalHeader><ModalCloseButton />
           <ModalBody><Stack spacing={5}>
             <FormControl isRequired><FormLabel>Payroll period</FormLabel><Input type="month" value={periodKey} onChange={(event) => setPeriodKey(event.target.value)} /><FormHelperText>Select the payroll label whose attendance input has been locked.</FormHelperText></FormControl>
             {sourceLoading ? <Skeleton h="105px" borderRadius="md" /> : source?.input ? (

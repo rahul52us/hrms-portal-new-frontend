@@ -90,8 +90,8 @@ const HeaderProfile = observer(() => {
           <Avatar
             src={user?.pic?.url || undefined}
             size="sm"
-            w={{ base: "34px", sm: "38px" }}
-            h={{ base: "34px", sm: "38px" }}
+            w="38px"
+            h="38px"
             borderRadius="full"
             name={user?.name || user?.username}
             bg="brand.500"
@@ -101,7 +101,8 @@ const HeaderProfile = observer(() => {
         </MenuButton>
         <Portal>
           <MenuList
-            w="296px"
+            w={{ base: "calc(100vw - 24px)", sm: "296px" }}
+            maxW="calc(100vw - 24px)"
             borderRadius="2xl"
             p={4}
             border="1px solid"
@@ -269,26 +270,38 @@ const HeaderProfile = observer(() => {
               >
                 Theme Mode
               </Text>
-              <Box
-                as="button"
-                type="button"
-                aria-label="Toggle theme mode"
-                onClick={toggleColorMode}
-                w="40px"
-                h="34px"
-                borderRadius="xl"
-                bg={headerSurface}
-                borderWidth="1px"
-                borderColor={tileBorder}
-                display="flex"
-                alignItems="center"
-                justifyContent="center"
-                color={isDark ? "gray.200" : "gray.700"}
-                _hover={{ bg: tileHoverBg }}
-                transition="all 0.15s ease"
-              >
-                <Icon as={isDark ? FiMoon : FiSun} boxSize={4} />
-              </Box>
+              <SimpleGrid columns={2} spacing={1.5} p={1} borderRadius="xl" bg={headerSurface} borderWidth="1px" borderColor={tileBorder}>
+                <Button
+                  size="sm"
+                  h="34px"
+                  borderRadius="lg"
+                  leftIcon={<FiSun />}
+                  variant="ghost"
+                  bg={!isDark ? menuBg : "transparent"}
+                  color={!isDark ? headingColor : mutedColor}
+                  boxShadow={!isDark ? "sm" : "none"}
+                  fontWeight={!isDark ? "700" : "500"}
+                  _hover={{ bg: !isDark ? menuBg : tileHoverBg }}
+                  onClick={() => { if (isDark) toggleColorMode(); }}
+                >
+                  Light
+                </Button>
+                <Button
+                  size="sm"
+                  h="34px"
+                  borderRadius="lg"
+                  leftIcon={<FiMoon />}
+                  variant="ghost"
+                  bg={isDark ? tileHoverBg : "transparent"}
+                  color={isDark ? headingColor : mutedColor}
+                  boxShadow={isDark ? "sm" : "none"}
+                  fontWeight={isDark ? "700" : "500"}
+                  _hover={{ bg: isDark ? tileHoverBg : tileBg }}
+                  onClick={() => { if (!isDark) toggleColorMode(); }}
+                >
+                  Dark
+                </Button>
+              </SimpleGrid>
             </Box>
 
             {/* THEME COLOR 2x4 Swatch Grid */}

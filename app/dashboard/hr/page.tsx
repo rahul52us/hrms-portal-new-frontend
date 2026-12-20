@@ -588,7 +588,7 @@ const HrDashboardPage = observer(() => {
                         <Icon as={FiUserCheck} boxSize="20px" />
                       </Flex>
                       <Box minW={0}>
-                        <Text fontSize="11px" fontWeight="800" color={t.mutedColor} textTransform="uppercase" letterSpacing="0.08em">
+                        <Text fontSize="11px" fontWeight="800" color={t.mutedColor} textTransform="uppercase" letterSpacing="0.06em" wordBreak="normal" overflowWrap="normal">
                           Leadership &amp; Readiness
                         </Text>
                         <HStack spacing={2} align="baseline" mt={0.5}>
@@ -610,31 +610,31 @@ const HrDashboardPage = observer(() => {
                     <Flex h="8px" w="full" borderRadius="full" overflow="hidden" bg={segTrackBg}>
                       <Box w={`${profileCompletePct}%`} bg={t.accentHex} transition="width 0.4s ease" />
                     </Flex>
-                    <SimpleGrid columns={3} spacing={2.5} mt={3.5}>
-                      <Box p={2.5} px={3} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
-                        <HStack spacing={1.5}>
-                          <Box w="7px" h="7px" borderRadius="full" bg={t.accentHex} flexShrink={0} />
-                          <Text fontSize="11px" fontWeight="600" color={t.mutedColor} noOfLines={1}>Managers</Text>
+                    <SimpleGrid columns={3} spacing={{ base: 2, md: 2.5 }} mt={3.5}>
+                      <Box p={{ base: 2, md: 2.5 }} px={{ base: 2, md: 3 }} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor} minW={0}>
+                        <HStack spacing={1}>
+                          <Box w="6px" h="6px" borderRadius="full" bg={t.accentHex} flexShrink={0} />
+                          <Text fontSize={{ base: "10px", md: "11px" }} fontWeight="600" color={t.mutedColor} lineHeight="1.2">Managers</Text>
                         </HStack>
-                        <Text fontSize="lg" fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        <Text fontSize={{ base: "md", md: "lg" }} fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
                           {managersCount.toLocaleString()}
                         </Text>
                       </Box>
-                      <Box p={2.5} px={3} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
-                        <HStack spacing={1.5}>
-                          <Box w="7px" h="7px" borderRadius="full" bg="purple.400" flexShrink={0} />
-                          <Text fontSize="11px" fontWeight="600" color={t.mutedColor} noOfLines={1}>Dept Heads</Text>
+                      <Box p={{ base: 2, md: 2.5 }} px={{ base: 2, md: 3 }} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor} minW={0}>
+                        <HStack spacing={1}>
+                          <Box w="6px" h="6px" borderRadius="full" bg="purple.400" flexShrink={0} />
+                          <Text fontSize={{ base: "10px", md: "11px" }} fontWeight="600" color={t.mutedColor} lineHeight="1.2">Heads</Text>
                         </HStack>
-                        <Text fontSize="lg" fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        <Text fontSize={{ base: "md", md: "lg" }} fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
                           {deptHeadsCount.toLocaleString()}
                         </Text>
                       </Box>
-                      <Box p={2.5} px={3} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
-                        <HStack spacing={1.5}>
-                          <Box w="7px" h="7px" borderRadius="full" bg="orange.400" flexShrink={0} />
-                          <Text fontSize="11px" fontWeight="600" color={t.mutedColor} noOfLines={1}>Incomplete</Text>
+                      <Box p={{ base: 2, md: 2.5 }} px={{ base: 2, md: 3 }} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.subtleBorderColor} minW={0}>
+                        <HStack spacing={1}>
+                          <Box w="6px" h="6px" borderRadius="full" bg="orange.400" flexShrink={0} />
+                          <Text fontSize={{ base: "10px", md: "11px" }} fontWeight="600" color={t.mutedColor} lineHeight="1.2">Missing</Text>
                         </HStack>
-                        <Text fontSize="lg" fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        <Text fontSize={{ base: "md", md: "lg" }} fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
                           {incompleteProfiles.toLocaleString()}
                         </Text>
                       </Box>
@@ -644,17 +644,22 @@ const HrDashboardPage = observer(() => {
               </SimpleGrid>
 
               {/* Row 2: 3 Infrastructure Telemetry Cards (Super Admin Parity) */}
-              <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={{ base: 3, md: 3.5 }}>
-                {infrastructureMetrics.map((metric) => (
-                  <V2StatCard
+              <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={{ base: 2.5, md: 3.5 }}>
+                {infrastructureMetrics.map((metric, idx) => (
+                  <Box
                     key={metric.name}
-                    label={metric.name}
-                    value={metric.value}
-                    detail={metric.detail}
-                    icon={metric.icon}
-                    accent={metric.accent}
-                    badgeText={metric.badgeText}
-                  />
+                    gridColumn={{ base: idx === infrastructureMetrics.length - 1 ? "span 2" : "auto", sm: "auto" }}
+                    minW={0}
+                  >
+                    <V2StatCard
+                      label={metric.name}
+                      value={metric.value}
+                      detail={metric.detail}
+                      icon={metric.icon}
+                      accent={metric.accent}
+                      badgeText={metric.badgeText}
+                    />
+                  </Box>
                 ))}
               </SimpleGrid>
 

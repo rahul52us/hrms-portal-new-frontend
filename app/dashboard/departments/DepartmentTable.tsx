@@ -32,6 +32,11 @@ import {
   Input,
   InputGroup,
   InputLeftElement,
+  Menu,
+  MenuButton,
+  MenuDivider,
+  MenuItem,
+  MenuList,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -63,6 +68,7 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import {
   FiAlertCircle,
+  FiMoreVertical,
   FiArchive,
   FiArrowRight,
   FiBriefcase,
@@ -601,7 +607,7 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
 
     return (
       <SimpleGrid
-        columns={{ base: 1, sm: 3 }}
+        columns={{ base: 2, sm: 3 }}
         spacing={{ base: 2.5, md: 3.5 }}
         mb={{ base: 3, md: 3.5 }}
       >
@@ -619,13 +625,15 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
           icon={FiLayers}
           accent="purple"
         />
-        <V2StatCard
-          label="Page"
-          value={`${page} / ${stats.totalPages}`}
-          detail="Active directory page"
-          icon={FiFileText}
-          accent="orange"
-        />
+        <Box gridColumn={{ base: "span 2", sm: "auto" }} minW={0}>
+          <V2StatCard
+            label="Page"
+            value={`${page} / ${stats.totalPages}`}
+            detail="Active directory page"
+            icon={FiFileText}
+            accent="orange"
+          />
+        </Box>
       </SimpleGrid>
     );
   };
@@ -777,12 +785,13 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
                   </Badge>
                 </HStack>
 
-                <Text mt={1} fontSize="xs" color={t.mutedColor} noOfLines={1}>
+                <Text mt={1} fontSize="xs" color={t.mutedColor} noOfLines={2}>
                   Head: {getHeadName(dept)} · {dept.activeEmployeeCount || 0}/{dept.employeeCount || 0} active · {dept.managerCount || 0} managers
                 </Text>
                 <HStack mt={2} spacing={2} flexWrap="wrap">
                   <Button
                     size="xs"
+                    h="30px"
                     variant="outline"
                     borderRadius="full"
                     colorScheme="purple"
@@ -793,6 +802,7 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
                   </Button>
                   <Button
                     size="xs"
+                    h="30px"
                     variant="outline"
                     borderRadius="full"
                     colorScheme="blue"
@@ -805,7 +815,39 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
               </Box>
             </Flex>
 
-            <DepartmentActions dept={dept} />
+            {canManageDepartments ? (
+              <Menu placement="bottom-end" isLazy>
+                <MenuButton
+                  as={IconButton}
+                  aria-label="Department actions"
+                  icon={<FiMoreVertical />}
+                  size="sm"
+                  h="34px"
+                  w="34px"
+                  minW="34px"
+                  borderRadius="full"
+                  variant="outline"
+                  borderColor={t.borderColor}
+                  alignSelf="flex-start"
+                  flexShrink={0}
+                />
+                <MenuList minW="190px" borderRadius="14px" p={1.5} boxShadow="lg" borderColor={t.borderColor} bg={t.surfaceBg}>
+                  <MenuItem borderRadius="10px" fontSize="sm" icon={<Icon as={FiLayers} />} onClick={() => handleManageTeams(dept)}>
+                    Manage teams
+                  </MenuItem>
+                  <MenuItem borderRadius="10px" fontSize="sm" icon={<Icon as={FiEdit2} />} onClick={() => handleEdit(dept)}>
+                    Edit department
+                  </MenuItem>
+                  <MenuItem borderRadius="10px" fontSize="sm" icon={<Icon as={FiUserCheck} />} onClick={() => handleAssignHeadClick(dept)}>
+                    Assign department head
+                  </MenuItem>
+                  <MenuDivider />
+                  <MenuItem borderRadius="10px" fontSize="sm" color="orange.500" icon={<Icon as={FiArchive} />} onClick={() => handleArchiveClick(dept._id)}>
+                    Archive department
+                  </MenuItem>
+                </MenuList>
+              </Menu>
+            ) : null}
           </Flex>
         </Box>
       ))}

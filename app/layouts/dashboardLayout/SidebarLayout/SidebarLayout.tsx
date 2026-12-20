@@ -241,23 +241,37 @@ const SidebarPopover = observer(
           justify={depth === 0 && isCollapsed ? "center" : "flex-start"}
           width="calc(100% - 8px)"
           cursor="pointer"
-          py={depth === 0 ? 2.5 : 2}
+          py={depth === 0 ? 2 : 1.5}
+          minH={{ base: "44px", xl: "38px" }}
           px={depth === 0 && isCollapsed ? 0 : 3}
           mx={1}
-          bg={itemIsActive ? "rgba(255,255,255,0.22)" : "transparent"}
+          bg={itemIsActive ? "rgba(255,255,255,0.18)" : "transparent"}
           boxShadow={itemIsActive ? activeShadow : "none"}
           color={itemIsActive ? ACTIVE_TEXT : INACTIVE_TEXT}
           fontWeight={itemIsActive ? "600" : "400"}
           fontSize="sm"
-          transition="all 0.15s ease"
-          borderRadius="12px"
-          borderLeft={itemIsActive ? "3px solid" : "3px solid transparent"}
-          borderColor={itemIsActive ? accentColor : "transparent"}
+          transition="background 0.15s ease, color 0.15s ease, transform 0.15s ease"
+          borderRadius="10px"
           position="relative"
+          _before={
+            itemIsActive && !(depth === 0 && isCollapsed)
+              ? {
+                  content: '""',
+                  position: "absolute",
+                  left: "0",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  width: "3px",
+                  height: "56%",
+                  borderRadius: "full",
+                  bg: accentColor,
+                }
+              : undefined
+          }
           _hover={{
-            bg: "rgba(255,255,255,0.12)",
-            borderColor: itemIsActive ? accentColor : "transparent",
-            transform: depth === 0 && isCollapsed ? "scale(1.04)" : "translateX(4px)",
+            bg: itemIsActive ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.10)",
+            color: ACTIVE_TEXT,
+            transform: depth === 0 && isCollapsed ? "scale(1.04)" : "translateX(2px)",
           }}
         >
           <Box
@@ -421,26 +435,36 @@ const SidebarAccordion = observer(
                     data-sidebar-item={item.url}
                     my={0.5}
                     px={3}
-                    py={2.5}
-                    borderRadius="8px"
-                    bg={itemIsActive ? "rgba(255,255,255,0.2)" : "transparent"}
+                    py={2}
+                    minH={{ base: "44px", xl: "38px" }}
+                    borderRadius="10px"
+                    bg={itemIsActive ? "rgba(255,255,255,0.18)" : "transparent"}
                     boxShadow={itemIsActive ? `0 4px 14px ${hexToRgba(accentColor, 0.25)}` : "none"}
                     color={itemIsActive ? ACTIVE_TEXT : INACTIVE_TEXT}
                     fontWeight={itemIsActive ? "600" : "400"}
                     fontSize="sm"
-                    transition="all 0.15s ease"
+                    position="relative"
+                    transition="background 0.15s ease, color 0.15s ease"
                     _focus={{ boxShadow: "none" }}
-                    _hover={{
-                      bg: itemIsActive ? "rgba(255,255,255,0.24)" : "rgba(255,255,255,0.12)",
-                      color: ACTIVE_TEXT,
-                      borderColor: itemIsActive ? accentColor : "transparent",
-                    }}
-                    borderLeft={
-                      itemIsActive ? "3px solid" : "3px solid transparent"
+                    _before={
+                      itemIsActive
+                        ? {
+                            content: '""',
+                            position: "absolute",
+                            left: "0",
+                            top: "50%",
+                            transform: "translateY(-50%)",
+                            width: "3px",
+                            height: "56%",
+                            borderRadius: "full",
+                            bg: accentColor,
+                          }
+                        : undefined
                     }
-                    borderColor={itemIsActive ? accentColor : "transparent"}
-                    borderRightRadius="8px"
-                    borderLeftRadius={itemIsActive ? "0" : "8px"}
+                    _hover={{
+                      bg: itemIsActive ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.10)",
+                      color: ACTIVE_TEXT,
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (!item.children) onLeafClick(item);
@@ -639,9 +663,11 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
           >
             <DrawerCloseButton
               zIndex={20}
-              top={3.5}
-              right={3.5}
-              size="md"
+              top={3}
+              right={3}
+              w="40px"
+              h="40px"
+              fontSize="sm"
               borderRadius="full"
               bg="rgba(255,255,255,0.16)"
               color="white"
@@ -649,7 +675,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
               _focus={{ boxShadow: "none" }}
             />
             <SidebarLogo showBrand />
-            <DrawerBody px={3} py={4} className="customScrollBar">
+            <DrawerBody px={3} py={3} className="customScrollBar">
               {isSuperadmin && (
                 <Box mb={4} px={1}>
                   <Text
@@ -665,29 +691,102 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                   <HeaderCompanySelector compact />
                 </Box>
               )}
-              <SidebarAccordion
-                items={sidebarData}
-                onClick={onItemClick}
-                onLeafClick={handleLeafItemClick}
-                activeItemId={effectiveActiveItemId}
-                expandedPath={expandedPath}
-              />
+              {isSuperadmin ? (
+                <SidebarAccordion
+                  items={sidebarData}
+                  onClick={onItemClick}
+                  onLeafClick={handleLeafItemClick}
+                  activeItemId={effectiveActiveItemId}
+                  expandedPath={expandedPath}
+                />
+              ) : (
+                <VStack align="stretch" spacing={4}>
+                  {[
+                    {
+                      label: "Overview",
+                      match: ["/dashboard/hr", "/dashboard/timesheets", "/dashboard/user-profile", "/dashboard/calendar"],
+                    },
+                    {
+                      label: "People & Organization",
+                      match: ["/dashboard/users", "/dashboard/organization", "/dashboard/onboarding", "/dashboard/departments", "/dashboard/locations", "/dashboard/shifts", "/dashboard/assets", "/dashboard/projects"],
+                    },
+                    {
+                      label: "Time, Leave & Pay",
+                      match: ["/dashboard/workforce-policies", "/dashboard/requests", "/dashboard/my-attendance", "/dashboard/my-payslips", "/dashboard/attendance", "/dashboard/leave-management", "/dashboard/payroll"],
+                    },
+                    {
+                      label: "Administration",
+                      match: ["/dashboard/master-settings", "/dashboard/permissions"],
+                    },
+                  ].map((group) => {
+                    const groupItems = sidebarData.filter((item) =>
+                      group.match.includes(item.url)
+                    );
+                    if (!groupItems.length) return null;
+                    return (
+                      <Box key={group.label}>
+                        <Text
+                          fontSize="10px"
+                          fontWeight="800"
+                          color="rgba(255,255,255,0.52)"
+                          textTransform="uppercase"
+                          letterSpacing="0.09em"
+                          px={3}
+                          mb={1}
+                        >
+                          {group.label}
+                        </Text>
+                        <SidebarAccordion
+                          items={groupItems}
+                          onClick={onItemClick}
+                          onLeafClick={handleLeafItemClick}
+                          activeItemId={effectiveActiveItemId}
+                          expandedPath={expandedPath}
+                        />
+                      </Box>
+                    );
+                  })}
+                  {(() => {
+                    const knownUrls = new Set([
+                      "/dashboard/hr", "/dashboard/timesheets", "/dashboard/user-profile", "/dashboard/calendar",
+                      "/dashboard/users", "/dashboard/organization", "/dashboard/onboarding", "/dashboard/departments",
+                      "/dashboard/locations", "/dashboard/shifts", "/dashboard/assets", "/dashboard/projects",
+                      "/dashboard/workforce-policies", "/dashboard/requests", "/dashboard/my-attendance",
+                      "/dashboard/my-payslips", "/dashboard/attendance", "/dashboard/leave-management",
+                      "/dashboard/payroll", "/dashboard/master-settings", "/dashboard/permissions",
+                    ]);
+                    const extraItems = sidebarData.filter((item) => !knownUrls.has(item.url));
+                    return extraItems.length ? (
+                      <Box>
+                        <Text fontSize="10px" fontWeight="800" color="rgba(255,255,255,0.52)" textTransform="uppercase" letterSpacing="0.09em" px={3} mb={1}>
+                          More
+                        </Text>
+                        <SidebarAccordion
+                          items={extraItems}
+                          onClick={onItemClick}
+                          onLeafClick={handleLeafItemClick}
+                          activeItemId={effectiveActiveItemId}
+                          expandedPath={expandedPath}
+                        />
+                      </Box>
+                    ) : null;
+                  })()}
+                </VStack>
+              )}
               {footerItems.length > 0 && (
                 <>
                   <Divider my={3} borderColor="rgba(255,255,255,0.12)" />
-                  {isSuperadmin && (
-                    <Text
-                      fontSize="10px"
-                      fontWeight="700"
-                      color="rgba(255,255,255,0.55)"
-                      textTransform="uppercase"
-                      letterSpacing="0.08em"
-                      px={3}
-                      mb={1.5}
-                    >
-                      Preferences
-                    </Text>
-                  )}
+                  <Text
+                    fontSize="10px"
+                    fontWeight="800"
+                    color="rgba(255,255,255,0.52)"
+                    textTransform="uppercase"
+                    letterSpacing="0.09em"
+                    px={3}
+                    mb={1}
+                  >
+                    Preferences
+                  </Text>
                   <SidebarAccordion
                     items={footerItems}
                     onClick={onItemClick}
@@ -701,10 +800,11 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
             {user && (
               <DrawerFooter
                 px={4}
-                py={3.5}
+                pt={3.5}
+                pb="max(env(safe-area-inset-bottom, 0px), 16px)"
                 borderTop="1px solid"
                 borderColor="rgba(255,255,255,0.12)"
-                bg="rgba(0,0,0,0.18)"
+                bg="rgba(0,0,0,0.22)"
                 flexDirection="column"
                 alignItems="stretch"
                 gap={3}
@@ -727,16 +827,18 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                     </Text>
                   </Box>
                 </HStack>
-                <HStack spacing={2}>
+                <HStack spacing={2.5}>
                   <Button
-                    size="sm"
+                    h="42px"
                     flex={1}
                     variant="ghost"
                     color="white"
-                    bg="rgba(255,255,255,0.12)"
-                    _hover={{ bg: "rgba(255,255,255,0.22)" }}
+                    bg="rgba(255,255,255,0.14)"
+                    _hover={{ bg: "rgba(255,255,255,0.24)" }}
                     leftIcon={<FiUser />}
                     borderRadius="xl"
+                    fontSize="sm"
+                    fontWeight="600"
                     onClick={() => {
                       setOpenMobileSideDrawer(false);
                       router.push("/dashboard/user-profile");
@@ -745,14 +847,16 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                     Profile
                   </Button>
                   <Button
-                    size="sm"
+                    h="42px"
                     flex={1}
                     variant="ghost"
                     color="red.200"
-                    bg="rgba(239,68,68,0.16)"
-                    _hover={{ bg: "rgba(239,68,68,0.28)", color: "white" }}
+                    bg="rgba(239,68,68,0.18)"
+                    _hover={{ bg: "rgba(239,68,68,0.3)", color: "white" }}
                     leftIcon={<FiLogOut />}
                     borderRadius="xl"
+                    fontSize="sm"
+                    fontWeight="600"
                     onClick={() => {
                       setOpenMobileSideDrawer(false);
                       doLogout();

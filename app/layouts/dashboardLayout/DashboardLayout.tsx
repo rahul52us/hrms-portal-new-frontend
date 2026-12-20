@@ -13,6 +13,7 @@ import HeaderLayout from './HeaderLayout/HeaderLayout';
 import { headerHeight, mediumSidebarWidth, sidebarWidth } from '../../component/config/utils/variable';
 import ThemeChangeContainer from '../../component/common/ThemeChangeContainer/ThemeChangeContainer';
 import PageLoader from '../../component/common/Loader/PageLoader';
+import MobileBottomNav from './component/MobileBottomNav';
 
 
 const DashboardLayout = observer(({ children }: { children: React.ReactNode }) => {
@@ -112,6 +113,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
           </ContentContainer>
         </Container>
       </MainContainer>
+      <MobileBottomNav />
       <ThemeChangeContainer />
     </Box>
   ) : (
@@ -186,8 +188,8 @@ const HeaderContainer = styled.div<{
 `;
 
 const ContentContainer = styled.div<{ $isSuperadmin?: boolean }>`
-  padding: 10px 12px;
-  padding-bottom: max(env(safe-area-inset-bottom, 0px), 20px);
+  padding: 12px 12px;
+  padding-bottom: calc(82px + max(env(safe-area-inset-bottom, 0px), 12px));
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -199,6 +201,7 @@ const ContentContainer = styled.div<{ $isSuperadmin?: boolean }>`
 
   @media (min-width: 768px) {
     padding: 14px 16px;
+    padding-bottom: calc(84px + max(env(safe-area-inset-bottom, 0px), 14px));
   }
 
   @media (min-width: 1280px) {
