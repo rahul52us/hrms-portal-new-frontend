@@ -704,7 +704,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                   {[
                     {
                       label: "Overview",
-                      match: ["/dashboard/hr", "/dashboard/timesheets", "/dashboard/user-profile", "/dashboard/calendar"],
+                      match: ["/employee", "/dashboard/hr", "/dashboard/timesheets", "/dashboard/user-profile", "/dashboard/calendar"],
                     },
                     {
                       label: "People & Organization",
@@ -748,7 +748,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                   })}
                   {(() => {
                     const knownUrls = new Set([
-                      "/dashboard/hr", "/dashboard/timesheets", "/dashboard/user-profile", "/dashboard/calendar",
+                      "/employee", "/dashboard/hr", "/dashboard/timesheets", "/dashboard/user-profile", "/dashboard/calendar",
                       "/dashboard/users", "/dashboard/organization", "/dashboard/onboarding", "/dashboard/departments",
                       "/dashboard/locations", "/dashboard/shifts", "/dashboard/assets", "/dashboard/projects",
                       "/dashboard/workforce-policies", "/dashboard/requests", "/dashboard/my-attendance",

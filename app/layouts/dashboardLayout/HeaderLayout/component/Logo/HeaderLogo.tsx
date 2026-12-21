@@ -9,7 +9,10 @@ import stores from "../../../../../store/stores";
 import SearchBar from "../HeaderNavbar/SearchBar/SearchBar";
 
 const ROUTE_LABELS: Record<string, string> = {
+  "/employee": "My Dashboard",
   "/dashboard": "Platform Overview",
+  "/dashboard/company-settings": "Company Settings",
+  "/dashboard/remote-work": "Remote Work",
   "/dashboard/companies": "Companies Directory",
   "/dashboard/admins": "Companies Directory",
   "/dashboard/permissions": "Permissions Matrix",

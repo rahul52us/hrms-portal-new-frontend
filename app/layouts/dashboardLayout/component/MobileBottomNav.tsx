@@ -68,7 +68,7 @@ const MobileBottomNav = observer(() => {
         label: "Home",
         icon: FiHome,
         href: homeHref,
-        match: (p) => p === homeHref || p === "/dashboard/hr" || p === "/dashboard",
+        match: (p) => p === homeHref || p === "/employee" || p === "/dashboard/hr" || p === "/dashboard",
       },
       {
         key: "attendance",

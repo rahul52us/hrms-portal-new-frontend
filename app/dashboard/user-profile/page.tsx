@@ -202,14 +202,6 @@ const ProfilePage: React.FC = observer(() => {
           boxShadow={t.cardShadow}
           gap={4}
         >
-          <Box
-            position="absolute"
-            top={0}
-            left={0}
-            right={0}
-            h="3px"
-            bgGradient={`linear(to-r, ${t.accentHex}, #7C3AED)`}
-          />
           <Flex direction={{ base: "column", md: "row" }} align="center" gap={{ base: 3.5, md: 5 }} w="full" minW={0}>
             <Avatar
               size="lg"

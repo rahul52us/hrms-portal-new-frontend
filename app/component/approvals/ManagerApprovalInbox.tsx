@@ -407,7 +407,7 @@ export default function ManagerApprovalInbox() {
                     <Text>{requestUnits(item)}</Text>
                   </HStack>
                 </Box>
-                <Button size="xs" h="32px" px={3.5} borderRadius="full" variant="outline" borderColor={border} leftIcon={<FiEye />} onClick={() => open(item)}>Review</Button>
+                <Button size="xs" h="32px" px={3.5} borderRadius="full" variant="outline" borderColor={border} alignSelf={{ base: "flex-end", md: "center" }} flexShrink={0} leftIcon={<FiEye />} onClick={() => open(item)}>Review</Button>
               </Flex>
             );
           })}
@@ -415,7 +415,7 @@ export default function ManagerApprovalInbox() {
         {items.length > 6 ? <Text px={5} py={2.5} borderTopWidth="1px" borderColor={t.subtleBorderColor} fontSize="xs" color={muted}>Showing the 6 most recent of {total} pending requests.</Text> : null}
       </Box>
 
-      <Drawer isOpen={details.isOpen} placement="right" size="md" onClose={details.onClose}>
+      <Drawer isOpen={details.isOpen} placement="right" size={{ base: "full", md: "md" }} onClose={details.onClose}>
         <DrawerOverlay backdropFilter="blur(4px)" />
         <DrawerContent bg={surface}>
           <DrawerCloseButton />

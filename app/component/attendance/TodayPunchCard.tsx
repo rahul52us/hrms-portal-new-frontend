@@ -23,6 +23,8 @@ import {
   Flex,
   HStack,
   Icon,
+  IconButton,
+  SimpleGrid,
   Skeleton,
   Stack,
   Text,
@@ -262,16 +264,19 @@ export default function TodayPunchCard({
                 >
                   {titleCase(record?.status || today.context.defaultAttendanceStatus)}
                 </Badge>
-                <Button
-                  size="xs"
+                <IconButton
+                  size="sm"
+                  h="32px"
+                  w="32px"
+                  minW="32px"
+                  borderRadius="full"
                   variant="ghost"
                   aria-label="Refresh today's attendance"
                   title="Refresh today's attendance"
+                  icon={<FiRefreshCw />}
                   onClick={load}
                   isLoading={loading}
-                >
-                  <FiRefreshCw />
-                </Button>
+                />
               </HStack>
             </Flex>
 
@@ -359,10 +364,10 @@ export default function TodayPunchCard({
               </Alert>
             ) : null}
 
-            <HStack spacing={5} flexWrap="wrap" fontSize="sm">
-              <Box>
-                <Text color={muted} fontSize="xs">Work mode</Text>
-                <Text fontWeight="700">
+            <SimpleGrid columns={{ base: 2, sm: 4 }} spacing={{ base: 2.5, md: 3 }} fontSize="sm">
+              <Box p={2.5} borderRadius="12px" bg={pageBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                <Text color={muted} fontSize="10px" fontWeight="700" textTransform="uppercase">Work mode</Text>
+                <Text fontWeight="700" mt={0.5} color={t.headingColor}>
                   {titleCase(
                     record?.workMode ||
                       today.remoteWorkAuthorization?.workMode ||
@@ -371,23 +376,23 @@ export default function TodayPunchCard({
                   )}
                 </Text>
               </Box>
-              <Box>
-                <Text color={muted} fontSize="xs">Worked</Text>
-                <Text fontWeight="700">{formatMinutes(record?.workedMinutes || 0)}</Text>
+              <Box p={2.5} borderRadius="12px" bg={pageBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                <Text color={muted} fontSize="10px" fontWeight="700" textTransform="uppercase">Worked</Text>
+                <Text fontWeight="700" mt={0.5} color={t.headingColor}>{formatMinutes(record?.workedMinutes || 0)}</Text>
               </Box>
-              <Box>
-                <Text color={muted} fontSize="xs">Expected</Text>
-                <Text fontWeight="700">
+              <Box p={2.5} borderRadius="12px" bg={pageBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                <Text color={muted} fontSize="10px" fontWeight="700" textTransform="uppercase">Expected</Text>
+                <Text fontWeight="700" mt={0.5} color={t.headingColor}>
                   {formatMinutes(today.context.expectedWorkMinutes || 0)}
                 </Text>
               </Box>
-              <Box>
-                <Text color={muted} fontSize="xs">First in</Text>
-                <Text fontWeight="700">
+              <Box p={2.5} borderRadius="12px" bg={pageBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                <Text color={muted} fontSize="10px" fontWeight="700" textTransform="uppercase">First in</Text>
+                <Text fontWeight="700" mt={0.5} color={t.headingColor}>
                   {formatTime(firstSession?.punchIn, record?.timezone || today.timezone)}
                 </Text>
               </Box>
-            </HStack>
+            </SimpleGrid>
           </Stack>
 
           <Stack

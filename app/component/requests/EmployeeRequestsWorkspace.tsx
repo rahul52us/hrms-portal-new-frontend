@@ -790,9 +790,9 @@ export default function EmployeeRequestsWorkspace() {
           titleHighlight="Requests"
           subtitle="Apply and track leave, work-from-home, comp-off, attendance, and encashment requests."
           actions={
-            <HStack spacing={2} flexWrap="wrap">
-              <Button size="sm" h="34px" variant="outline" borderRadius="full" borderColor={border} bg={surface} leftIcon={<FiRefreshCw />} onClick={() => { void load(); }} isLoading={loading}>Refresh</Button>
-              <Button size="sm" h="34px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={() => openRequest()} isDisabled={balancesLoading}>New request</Button>
+            <HStack spacing={2} w={{ base: "full", sm: "auto" }}>
+              <Button size="sm" h="36px" flex={{ base: 1, sm: "0 0 auto" }} variant="outline" borderRadius="full" borderColor={border} bg={surface} leftIcon={<FiRefreshCw />} onClick={() => { void load(); }} isLoading={loading}>Refresh</Button>
+              <Button size="sm" h="36px" flex={{ base: 1, sm: "0 0 auto" }} borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={() => openRequest()} isDisabled={balancesLoading}>New request</Button>
             </HStack>
           }
         />
@@ -806,20 +806,20 @@ export default function EmployeeRequestsWorkspace() {
           ) : eligible.length === 0 ? (
             <Alert status="warning" borderRadius="12px"><AlertIcon /><AlertDescription>{eligibleError || "No effective leave policy is assigned for today."}</AlertDescription></Alert>
           ) : (
-            <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={3}>
+            <SimpleGrid columns={{ base: 2, xl: 4 }} spacing={{ base: 2.5, md: 3 }}>
               {eligible.map((item) => {
                 const encashment = encashmentEligibility.find(
                   (candidate) => candidate.leaveType._id === item.leaveType._id
                 );
                 return (
-                  <Box key={item.leaveType._id} bg={pageBg} borderWidth="1px" borderColor={border} borderLeftWidth="4px" borderLeftColor={item.leaveType.color || t.accentHex} borderRadius="14px" p={3.5}>
-                    <Flex justify="space-between" gap={3} align="center">
-                      <HStack><Box boxSize="9px" borderRadius="full" bg={item.leaveType.color} /><Text fontWeight="800" fontSize="sm" color={t.headingColor}>{item.leaveType.name}</Text></HStack>
-                      <Badge borderRadius="full" px={2}>{item.leaveType.code}</Badge>
+                  <Box key={item.leaveType._id} bg={pageBg} borderWidth="1px" borderColor={border} borderLeftWidth="4px" borderLeftColor={item.leaveType.color || t.accentHex} borderRadius="14px" p={{ base: 3, md: 3.5 }} minW={0}>
+                    <Flex justify="space-between" gap={2} align="center">
+                      <HStack spacing={1.5} minW={0}><Box boxSize="8px" borderRadius="full" bg={item.leaveType.color} flexShrink={0} /><Text fontWeight="800" fontSize={{ base: "xs", md: "sm" }} color={t.headingColor} noOfLines={1}>{item.leaveType.name}</Text></HStack>
+                      <Badge borderRadius="full" px={2} fontSize="10px" flexShrink={0}>{item.leaveType.code}</Badge>
                     </Flex>
-                    <Text mt={3} fontSize="2xl" fontWeight="800" color={t.headingColor} sx={{ fontVariantNumeric: "tabular-nums" }}>{Number(item.balance.availableUnits || 0).toFixed(2).replace(/\.00$/, "")}</Text>
+                    <Text mt={2.5} fontSize={{ base: "xl", md: "2xl" }} fontWeight="800" color={t.headingColor} sx={{ fontVariantNumeric: "tabular-nums" }}>{Number(item.balance.availableUnits || 0).toFixed(2).replace(/\.00$/, "")}</Text>
                     <Text fontSize="xs" color={muted}>Available {item.leaveType.unit}</Text>
-                    <HStack mt={2.5} pt={2} borderTopWidth="1px" borderColor={border} fontSize="xs" color={muted} justify="space-between"><Text>{item.balance.pendingUnits || 0} pending</Text><Text>{item.balance.balanceUnits || 0} posted</Text></HStack>
+                    <Flex mt={2} pt={2} borderTopWidth="1px" borderColor={border} fontSize="11px" color={muted} justify="space-between" flexWrap="wrap" gap={1}><Text>{item.balance.pendingUnits || 0} pending</Text><Text>{item.balance.balanceUnits || 0} posted</Text></Flex>
                     {encashment ? (
                       <Button
                         mt={3}
@@ -842,7 +842,21 @@ export default function EmployeeRequestsWorkspace() {
         </Box>
 
         <Tabs variant="unstyled" isLazy minW={0} maxW="100%">
-          <TabList bg={surface} p={1.5} borderRadius="16px" borderWidth="1px" borderColor={border} boxShadow={t.cardShadow} display="inline-flex" flexWrap="wrap" gap={1} maxW="100%">
+          <TabList
+            bg={surface}
+            p={1.5}
+            borderRadius="16px"
+            borderWidth="1px"
+            borderColor={border}
+            boxShadow={t.cardShadow}
+            display="flex"
+            w={{ base: "full", md: "fit-content" }}
+            flexWrap={{ base: "nowrap", md: "wrap" }}
+            overflowX={{ base: "auto", md: "visible" }}
+            gap={1}
+            maxW="100%"
+            sx={{ scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}
+          >
             <Tab {...tabStyle}>Requests</Tab>
             <Tab {...tabStyle}>Balance history</Tab>
           </TabList>
@@ -940,7 +954,7 @@ export default function EmployeeRequestsWorkspace() {
         </Tabs>
       </Stack>
 
-      <Drawer isOpen={isRequestDrawerOpen} placement="right" size="lg" onClose={closeRequestDrawer}>
+      <Drawer isOpen={isRequestDrawerOpen} placement="right" size={{ base: "full", md: "lg" }} onClose={closeRequestDrawer}>
         <DrawerOverlay />
         <DrawerContent>
           <DrawerCloseButton />
