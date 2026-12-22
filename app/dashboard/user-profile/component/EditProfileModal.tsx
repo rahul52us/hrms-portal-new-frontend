@@ -26,6 +26,7 @@ const EditProfileModal = ({onClose,isOpen,form,handleChange,handleSave,saving}:a
         onClose={onClose}
         size="lg"
         isCentered
+        scrollBehavior="inside"
         motionPreset="slideInBottom"
       >
         <ModalOverlay
@@ -33,12 +34,13 @@ const EditProfileModal = ({onClose,isOpen,form,handleChange,handleSave,saving}:a
           backdropFilter="blur(4px)"
         />
         <ModalContent
+          className="apk-bottom-sheet"
           bg={modalBg}
           border="1px solid"
           borderColor={modalBorder}
           borderRadius="16px"
           overflow="hidden"
-          mx={4}
+          mx={{ base: 0, md: 4 }}
         >
           {/* Modal Header */}
           <ModalHeader

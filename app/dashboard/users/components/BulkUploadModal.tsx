@@ -127,10 +127,10 @@ const BulkUploadModal = ({
   const companyReady = Boolean(bulkForm.companyId);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="6xl">
+    <Modal isOpen={isOpen} onClose={onClose} size="6xl" motionPreset="slideInBottom" scrollBehavior="inside">
       <ModalOverlay backdropFilter="blur(6px)" />
 
-      <ModalContent bg={t.surfaceBg} borderWidth="1px" borderColor={t.borderColor} borderRadius="20px" boxShadow={t.hoverShadow}>
+      <ModalContent className="apk-bottom-sheet" bg={t.surfaceBg} borderWidth="1px" borderColor={t.borderColor} borderRadius="20px" boxShadow={t.hoverShadow}>
         <ModalHeader borderBottomWidth="1px" borderColor={t.subtleBorderColor}>Bulk Upload Employees</ModalHeader>
         <ModalCloseButton />
 

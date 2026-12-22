@@ -1,6 +1,7 @@
 "use client";
 
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
+import { MobileSheetHandle, useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
 import {
   EligibleLeaveItem,
   LeaveAttachment,
@@ -87,6 +88,7 @@ type MyLeaveWorkspaceProps = {
 export default function MyLeaveWorkspace({ embedded = false }: MyLeaveWorkspaceProps) {
   const toast = useToast();
   const drawer = useDisclosure();
+  const { drawerPlacement, drawerContentProps, sheetBodyProps } = useMobileBottomSheet();
   const surface = useColorModeValue("white", "gray.800");
   const pageBg = useColorModeValue("gray.50", "gray.900");
   const border = useColorModeValue("gray.200", "gray.700");
@@ -317,12 +319,13 @@ export default function MyLeaveWorkspace({ embedded = false }: MyLeaveWorkspaceP
         </Box>
       </Stack>
 
-      <Drawer isOpen={drawer.isOpen} placement="right" size="lg" onClose={drawer.onClose}>
-        <DrawerOverlay />
-        <DrawerContent>
-          <DrawerCloseButton />
-          <DrawerHeader borderBottomWidth="1px">Request leave</DrawerHeader>
-          <DrawerBody py={5}>
+      <Drawer isOpen={drawer.isOpen} placement={drawerPlacement} size="lg" onClose={drawer.onClose}>
+        <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+        <DrawerContent {...drawerContentProps}>
+          <MobileSheetHandle />
+          <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+          <DrawerHeader borderBottomWidth="1px" pt={{ base: 2, md: 4 }}>Request leave</DrawerHeader>
+          <DrawerBody py={5} {...sheetBodyProps}>
             <Stack spacing={5}>
               <FormControl isRequired><FormLabel>Leave type</FormLabel><Select value={form.leaveTypeId} onChange={(event) => { setForm((p) => ({ ...p, leaveTypeId: event.target.value })); setAttachments([]); setPreview(null); }}>{requestEligible.map((item) => <option key={item.leaveType._id} value={item.leaveType._id}>{item.leaveType.name} ({item.leaveType.code}) · {item.balance.availableUnits || 0} available</option>)}</Select></FormControl>
               <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>

@@ -28,6 +28,7 @@ import {
   workforcePolicyStore,
 } from "@/app/store/workforcePolicyStore/workforcePolicyStore";
 import { leaveTypeFieldErrors } from "./leaveFormValidation";
+import { MobileSheetHandle, useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
 
 type Props = {
   isOpen: boolean;
@@ -45,6 +46,8 @@ export default function LeaveTypeDrawer({
   onSaved,
 }: Props) {
   const toast = useToast();
+  const { drawerPlacement, drawerContentProps, sheetFooterProps, sheetBodyProps } =
+    useMobileBottomSheet();
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [description, setDescription] = useState("");
@@ -103,17 +106,18 @@ export default function LeaveTypeDrawer({
   };
 
   return (
-    <Drawer isOpen={isOpen} placement="right" onClose={onClose} size="md">
-      <DrawerOverlay />
-      <DrawerContent>
-        <DrawerCloseButton />
-        <DrawerHeader borderBottomWidth="1px">
+    <Drawer isOpen={isOpen} placement={drawerPlacement} onClose={onClose} size="md">
+      <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+      <DrawerContent {...drawerContentProps}>
+        <MobileSheetHandle />
+        <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+        <DrawerHeader borderBottomWidth="1px" pt={{ base: 2, md: 4 }}>
           <Text fontSize="lg" fontWeight="800">{leaveType ? "Edit leave type" : "Create leave type"}</Text>
           <Text mt={1} fontSize="sm" fontWeight="400" color="gray.500">
             Codes such as CL, SL and PL remain company-specific.
           </Text>
         </DrawerHeader>
-        <DrawerBody py={5}>
+        <DrawerBody py={5} {...sheetBodyProps}>
           <Stack spacing={5}>
             <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4}>
               <FormControl isRequired isInvalid={Boolean(fieldErrors.name)}>
@@ -156,7 +160,7 @@ export default function LeaveTypeDrawer({
             </FormControl>
           </Stack>
         </DrawerBody>
-        <DrawerFooter borderTopWidth="1px" gap={3} flexWrap="wrap">
+        <DrawerFooter borderTopWidth="1px" gap={3} flexWrap="wrap" {...sheetFooterProps}>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <Tooltip label={validationError} isDisabled={!validationError} shouldWrapChildren hasArrow>
             <Button colorScheme="blue" onClick={save} isLoading={workforcePolicyStore.submitting} isDisabled={Boolean(validationError)}>

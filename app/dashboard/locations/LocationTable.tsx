@@ -424,9 +424,9 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
         onSaved={handleSaved}
       />
 
-      <Modal isOpen={isDeleteOpen} onClose={onDeleteClose} isCentered scrollBehavior="inside" size={{ base: "xs", md: "md" }}>
-        <ModalOverlay backdropFilter="blur(8px)" bg="blackAlpha.300" />
-        <ModalContent mx={4} maxH="calc(100dvh - 32px)" borderRadius="2xl" bg={cardBg}>
+      <Modal isOpen={isDeleteOpen} onClose={onDeleteClose} isCentered motionPreset="slideInBottom" scrollBehavior="inside" size={{ base: "full", md: "md" }}>
+        <ModalOverlay backdropFilter="blur(8px)" bg="blackAlpha.400" />
+        <ModalContent className="apk-bottom-sheet" mx={{ base: 0, md: 4 }} maxH="calc(100dvh - 32px)" borderRadius="2xl" bg={cardBg}>
           <ModalHeader>
             <HStack>
               <Icon as={FiTrash2} color="red.500" />

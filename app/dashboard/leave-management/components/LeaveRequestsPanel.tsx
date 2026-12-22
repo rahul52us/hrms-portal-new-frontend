@@ -4,6 +4,7 @@ import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
 import stores from "@/app/store/stores";
 import DocumentDownloadButton from "@/app/component/common/DocumentDownloadButton";
+import { MobileSheetHandle, useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
 import {
   LeaveRequest,
   actOnLeaveRequest,
@@ -44,6 +45,7 @@ export default function LeaveRequestsPanel({ companyId, borderColor, muted }: { 
   const t = useWorkspaceV2Tokens();
   const toast = useToast();
   const details = useDisclosure();
+  const { drawerPlacement, drawerContentProps, sheetBodyProps } = useMobileBottomSheet();
   const canApprove = hasPermission(stores.auth.user, PERMISSION_KEYS.APPROVE_LEAVE_REQUESTS);
   const actorRole = String(stores.auth.user?.role || "").toLowerCase();
   const canManageDocuments = canApprove && ["superadmin", "admin", "hradmin", "hr"].includes(actorRole);
@@ -204,12 +206,13 @@ export default function LeaveRequestsPanel({ companyId, borderColor, muted }: { 
         <Button size="xs" borderRadius="full" borderColor={borderColor} variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button>
       </HStack>
 
-      <Drawer isOpen={details.isOpen} onClose={details.onClose} placement="right" size="lg">
-        <DrawerOverlay />
-        <DrawerContent>
-          <DrawerCloseButton />
-          <DrawerHeader borderBottomWidth="1px">Leave request</DrawerHeader>
-          <DrawerBody py={5}>
+      <Drawer isOpen={details.isOpen} onClose={details.onClose} placement={drawerPlacement} size="lg">
+        <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+        <DrawerContent {...drawerContentProps}>
+          <MobileSheetHandle />
+          <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+          <DrawerHeader borderBottomWidth="1px" pt={{ base: 2, md: 4 }}>Leave request</DrawerHeader>
+          <DrawerBody py={5} {...sheetBodyProps}>
             {selected ? (
               <Stack spacing={5}>
                 <Box>

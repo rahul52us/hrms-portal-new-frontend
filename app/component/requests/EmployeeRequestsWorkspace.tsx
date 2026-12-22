@@ -3,6 +3,7 @@
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import DocumentDownloadButton from "@/app/component/common/DocumentDownloadButton";
 import { useWorkspaceV2Tokens, V2PageHeader } from "@/app/component/common/WorkspaceV2Primitives";
+import { MobileSheetHandle, useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
 import { useLeaveRequestSetup } from "@/app/component/leave/useLeaveRequestSetup";
 import {
   EligibleLeaveItem,
@@ -235,6 +236,8 @@ export default function EmployeeRequestsWorkspace() {
   const [loading, setLoading] = useState(true);
   const [balancesLoading, setBalancesLoading] = useState(true);
   const [requestsLoading, setRequestsLoading] = useState(true);
+  const { drawerPlacement, drawerContentProps, sheetFooterProps, sheetBodyProps } =
+    useMobileBottomSheet();
   const [transactionsLoading, setTransactionsLoading] = useState(true);
   const [readErrors, setReadErrors] = useState<Record<string, string>>({});
   const [checking, setChecking] = useState(false);
@@ -954,13 +957,14 @@ export default function EmployeeRequestsWorkspace() {
         </Tabs>
       </Stack>
 
-      <Drawer isOpen={isRequestDrawerOpen} placement="right" size={{ base: "full", md: "lg" }} onClose={closeRequestDrawer}>
-        <DrawerOverlay />
-        <DrawerContent>
-          <DrawerCloseButton />
-          <DrawerHeader borderBottomWidth="1px">New request</DrawerHeader>
-          <DrawerBody py={5}>
-            <Stack spacing={5}>
+      <Drawer isOpen={isRequestDrawerOpen} placement={drawerPlacement} size="lg" autoFocus={false} onClose={closeRequestDrawer}>
+        <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+        <DrawerContent {...drawerContentProps}>
+          <MobileSheetHandle />
+          <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+          <DrawerHeader borderBottomWidth="1px" pt={{ base: 2, md: 4 }} pb={{ base: 3, md: 4 }} flexShrink={0}>New request</DrawerHeader>
+          <DrawerBody py={{ base: 4, md: 5 }} {...sheetBodyProps}>
+            <Stack spacing={{ base: 3.5, md: 5 }}>
               <FormControl isRequired>
                 <FormLabel>Leave type</FormLabel>
                 <Select value={form.leaveTypeId} onChange={(event) => selectRequestOption(event.target.value)}>
@@ -1098,7 +1102,7 @@ export default function EmployeeRequestsWorkspace() {
 
               <FormControl isRequired={isLeave || isCompOffClaim || isRegularization || wfhRules?.requireReason !== false}>
                 <FormLabel>Reason</FormLabel>
-                <Textarea value={form.reason} placeholder={isWfh ? "Why do you need to work remotely?" : isCompOffClaim ? "Describe the off-day work completed" : isRegularization ? "Explain why this attendance needs correction" : "Enter the reason for leave"} onChange={(event) => { setForm((current) => ({ ...current, reason: event.target.value })); setPreview(null); }} />
+                <Textarea resize={{ base: "none", md: "vertical" }} value={form.reason} placeholder={isWfh ? "Why do you need to work remotely?" : isCompOffClaim ? "Describe the off-day work completed" : isRegularization ? "Explain why this attendance needs correction" : "Enter the reason for leave"} onChange={(event) => { setForm((current) => ({ ...current, reason: event.target.value })); setPreview(null); }} />
                 {isWfh ? <FormHelperText>{wfhMinimumReason ? `At least ${wfhMinimumReason} characters.` : "Provide enough context for the approver."}</FormHelperText> : null}
                 {isRegularization && regularizationEligibility ? <FormHelperText>At least {regularizationEligibility.rules.minimumReasonLength} characters.</FormHelperText> : null}
               </FormControl>
@@ -1161,24 +1165,25 @@ export default function EmployeeRequestsWorkspace() {
               ) : null}
             </Stack>
           </DrawerBody>
-          <DrawerFooter borderTopWidth="1px" borderColor={border} gap={3}>
-            <Button variant="ghost" borderRadius="full" onClick={closeRequestDrawer}>Cancel</Button>
+          <DrawerFooter borderTopWidth="1px" borderColor={border} gap={2.5} {...sheetFooterProps}>
+            <Button variant="outline" borderColor={border} borderRadius="full" h={{ base: "42px", md: "40px" }} flex={{ base: 1, sm: "0 0 auto" }} px={{ base: 4, md: 5 }} onClick={closeRequestDrawer}>Cancel</Button>
             {isCompOffClaim && compOffEligibility ? (
-              <Button borderRadius="full" px={5} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} onClick={submit} isLoading={submitting} isDisabled={!canSubmitCompOff}>Submit request</Button>
+              <Button borderRadius="full" h={{ base: "42px", md: "40px" }} flex={{ base: 1.4, sm: "0 0 auto" }} px={5} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} onClick={submit} isLoading={submitting} isDisabled={!canSubmitCompOff}>Submit request</Button>
             ) : preview ? (
-              <Button borderRadius="full" px={5} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} onClick={submit} isLoading={submitting} isDisabled={documentRequiredAtSubmission || (isLeave && !leaveSetup.ready)}>Submit request</Button>
+              <Button borderRadius="full" h={{ base: "42px", md: "40px" }} flex={{ base: 1.4, sm: "0 0 auto" }} px={5} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} onClick={submit} isLoading={submitting} isDisabled={documentRequiredAtSubmission || (isLeave && !leaveSetup.ready)}>Submit request</Button>
             ) : (
-              <Button borderRadius="full" px={5} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} onClick={review} isLoading={submitting || checking || uploading} isDisabled={!canReview}>{isCompOffClaim ? "Check eligibility" : "Review request"}</Button>
+              <Button borderRadius="full" h={{ base: "42px", md: "40px" }} flex={{ base: 1.4, sm: "0 0 auto" }} px={5} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} onClick={review} isLoading={submitting || checking || uploading} isDisabled={!canReview}>{isCompOffClaim ? "Check eligibility" : "Review request"}</Button>
             )}
           </DrawerFooter>
         </DrawerContent>
       </Drawer>
-      <Drawer isOpen={encashmentDrawer.isOpen} placement="right" size="md" onClose={encashmentDrawer.onClose}>
-        <DrawerOverlay />
-        <DrawerContent>
-          <DrawerCloseButton />
-          <DrawerHeader borderBottomWidth="1px">Encash leave balance</DrawerHeader>
-          <DrawerBody py={5}>
+      <Drawer isOpen={encashmentDrawer.isOpen} placement={drawerPlacement} size="md" autoFocus={false} onClose={encashmentDrawer.onClose}>
+        <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+        <DrawerContent {...drawerContentProps}>
+          <MobileSheetHandle />
+          <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+          <DrawerHeader borderBottomWidth="1px" pt={{ base: 2, md: 4 }} flexShrink={0}>Encash leave balance</DrawerHeader>
+          <DrawerBody py={{ base: 4, md: 5 }} {...sheetBodyProps}>
             {encashmentTarget ? (
               <Stack spacing={5}>
                 <Box borderWidth="1px" borderColor={border} borderRadius="md" p={4}>
@@ -1238,7 +1243,7 @@ export default function EmployeeRequestsWorkspace() {
               </Stack>
             ) : null}
           </DrawerBody>
-          <DrawerFooter borderTopWidth="1px" borderColor={border} gap={3}>
+          <DrawerFooter borderTopWidth="1px" borderColor={border} gap={3} {...sheetFooterProps}>
             <Button variant="ghost" borderRadius="full" onClick={encashmentDrawer.onClose}>Cancel</Button>
             <Button
               borderRadius="full"

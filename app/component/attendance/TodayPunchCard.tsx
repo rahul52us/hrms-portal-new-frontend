@@ -218,9 +218,9 @@ export default function TodayPunchCard({
   const canManagePolicies = hasPermission(stores.auth.user, PERMISSION_KEYS.MANAGE_WORKFORCE_POLICIES);
 
   return (
-    <Stack spacing={3}>
+    <Stack spacing={3} h="full">
       {error ? (
-        <Alert status="error" borderRadius="md">
+        <Alert status="error" borderRadius="14px">
           <AlertIcon />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
@@ -230,21 +230,24 @@ export default function TodayPunchCard({
         bg={surface}
         borderWidth="1px"
         borderColor={border}
-        borderRadius="18px"
+        borderRadius="20px"
         boxShadow={t.cardShadow}
         overflow="hidden"
+        flex="1"
+        display="flex"
+        flexDirection="column"
       >
-        <Flex direction={{ base: "column", lg: "row" }}>
-          <Stack flex="1" spacing={4} p={{ base: 4, md: dashboard ? 6 : 5 }}>
+        <Flex direction={{ base: "column", lg: "row" }} flex="1" h="full">
+          <Stack flex="1" spacing={4} p={{ base: 4, md: dashboard ? 6 : 5 }} justify="space-between">
             <Flex justify="space-between" align="flex-start" gap={3}>
               <Box>
-                <Text fontSize="xs" color={muted} fontWeight="700">
-                  TODAY'S ATTENDANCE
+                <Text fontSize="11px" color={muted} fontWeight="800" letterSpacing="0.08em">
+                  TODAY&apos;S ATTENDANCE
                 </Text>
-                <Text mt={1} fontSize="xl" fontWeight="800">
+                <Text mt={1} fontSize={{ base: "xl", md: "2xl" }} fontWeight="800" color={t.headingColor} letterSpacing="-0.02em">
                   {formatDate(today.attendanceDate)}
                 </Text>
-                <HStack mt={2} color={muted} fontSize="sm" flexWrap="wrap">
+                <HStack mt={1.5} color={muted} fontSize="xs" fontWeight="600" flexWrap="wrap">
                   <Icon as={FiClock} />
                   <Text>
                     {today.context.schedule.startTime || "--:--"} to{" "}
@@ -253,13 +256,16 @@ export default function TodayPunchCard({
                   <Text>({today.timezone})</Text>
                 </HStack>
               </Box>
-              <HStack align="flex-start">
+              <HStack align="center" spacing={1.5}>
                 <Badge
                   colorScheme={statusColor(
                     record?.status || today.context.defaultAttendanceStatus
                   )}
                   px={3}
-                  py={1.5}
+                  py={1}
+                  fontSize="10px"
+                  fontWeight="800"
+                  letterSpacing="0.04em"
                   borderRadius="full"
                 >
                   {titleCase(record?.status || today.context.defaultAttendanceStatus)}
@@ -365,9 +371,9 @@ export default function TodayPunchCard({
             ) : null}
 
             <SimpleGrid columns={{ base: 2, sm: 4 }} spacing={{ base: 2.5, md: 3 }} fontSize="sm">
-              <Box p={2.5} borderRadius="12px" bg={pageBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
-                <Text color={muted} fontSize="10px" fontWeight="700" textTransform="uppercase">Work mode</Text>
-                <Text fontWeight="700" mt={0.5} color={t.headingColor}>
+              <Box p={3} borderRadius="14px" bg={pageBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                <Text color={muted} fontSize="10px" fontWeight="800" letterSpacing="0.05em" textTransform="uppercase">Work mode</Text>
+                <Text fontWeight="800" fontSize="sm" mt={1} color={t.headingColor} noOfLines={1}>
                   {titleCase(
                     record?.workMode ||
                       today.remoteWorkAuthorization?.workMode ||
@@ -376,44 +382,75 @@ export default function TodayPunchCard({
                   )}
                 </Text>
               </Box>
-              <Box p={2.5} borderRadius="12px" bg={pageBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
-                <Text color={muted} fontSize="10px" fontWeight="700" textTransform="uppercase">Worked</Text>
-                <Text fontWeight="700" mt={0.5} color={t.headingColor}>{formatMinutes(record?.workedMinutes || 0)}</Text>
+              <Box p={3} borderRadius="14px" bg={pageBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                <Text color={muted} fontSize="10px" fontWeight="800" letterSpacing="0.05em" textTransform="uppercase">Worked</Text>
+                <Text fontWeight="800" fontSize="sm" mt={1} color={t.headingColor} sx={{ fontVariantNumeric: "tabular-nums" }} noOfLines={1}>
+                  {formatMinutes(record?.workedMinutes || 0)}
+                </Text>
               </Box>
-              <Box p={2.5} borderRadius="12px" bg={pageBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
-                <Text color={muted} fontSize="10px" fontWeight="700" textTransform="uppercase">Expected</Text>
-                <Text fontWeight="700" mt={0.5} color={t.headingColor}>
+              <Box p={3} borderRadius="14px" bg={pageBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                <Text color={muted} fontSize="10px" fontWeight="800" letterSpacing="0.05em" textTransform="uppercase">Expected</Text>
+                <Text fontWeight="800" fontSize="sm" mt={1} color={t.headingColor} sx={{ fontVariantNumeric: "tabular-nums" }} noOfLines={1}>
                   {formatMinutes(today.context.expectedWorkMinutes || 0)}
                 </Text>
               </Box>
-              <Box p={2.5} borderRadius="12px" bg={pageBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
-                <Text color={muted} fontSize="10px" fontWeight="700" textTransform="uppercase">First in</Text>
-                <Text fontWeight="700" mt={0.5} color={t.headingColor}>
-                  {formatTime(firstSession?.punchIn, record?.timezone || today.timezone)}
+              <Box p={3} borderRadius="14px" bg={pageBg} borderWidth="1px" borderColor={t.subtleBorderColor}>
+                <Text color={muted} fontSize="10px" fontWeight="800" letterSpacing="0.05em" textTransform="uppercase">First in</Text>
+                <Text fontWeight="800" fontSize="sm" mt={1} color={firstSession?.punchIn ? t.headingColor : muted} sx={{ fontVariantNumeric: "tabular-nums" }} noOfLines={1}>
+                  {firstSession?.punchIn
+                    ? formatTime(firstSession.punchIn, record?.timezone || today.timezone)
+                    : "—"}
                 </Text>
               </Box>
             </SimpleGrid>
           </Stack>
 
           <Stack
-            minW={{ lg: dashboard ? "285px" : "340px" }}
+            minW={{ lg: dashboard ? "255px" : "320px" }}
             justify="center"
             align="center"
+            spacing={3.5}
             p={{ base: 5, md: dashboard ? 6 : 7 }}
             borderTopWidth={{ base: "1px", lg: 0 }}
             borderLeftWidth={{ base: 0, lg: "1px" }}
             borderColor={border}
             bg={pageBg}
+            backgroundImage={t.heroMeshBg}
           >
+            <Badge
+              variant="subtle"
+              colorScheme={activeSession ? "green" : hasPunchOut ? "blue" : "gray"}
+              borderRadius="full"
+              px={3}
+              py={1}
+              fontSize="10px"
+              fontWeight="800"
+              letterSpacing="0.05em"
+              display="inline-flex"
+              alignItems="center"
+              gap={1.5}
+            >
+              <Box
+                w="6px"
+                h="6px"
+                borderRadius="full"
+                bg={activeSession ? "green.400" : hasPunchOut ? "blue.400" : "gray.400"}
+              />
+              {activeSession
+                ? "ON SHIFT"
+                : hasPunchOut
+                  ? "SHIFT LOGGED"
+                  : "READY TO CHECK IN"}
+            </Badge>
             <Box textAlign="center">
-              <Text fontSize="xs" color={muted}>
+              <Text fontSize="xs" fontWeight="600" color={muted}>
                 {activeSession
                   ? "Punched in at"
                   : record?.punchSessions?.length
                     ? "Last punch-out"
                     : "Not punched in"}
               </Text>
-              <Text mt={1} fontSize="xl" fontWeight="800">
+              <Text mt={0.5} fontSize={{ base: "xl", md: "2xl" }} fontWeight="800" color={t.headingColor} letterSpacing="-0.02em" sx={{ fontVariantNumeric: "tabular-nums" }}>
                 {activeSession
                   ? formatTime(activeSession.punchIn, record?.timezone || today.timezone)
                   : formatTime(lastSession?.punchOut, record?.timezone || today.timezone)}
@@ -428,8 +465,10 @@ export default function TodayPunchCard({
               <Button
                 colorScheme="red"
                 size="lg"
+                h="46px"
                 borderRadius="full"
-                minW={{ base: "full", sm: "190px" }}
+                minW={{ base: "full", sm: "184px" }}
+                boxShadow="0 10px 24px -8px rgba(220, 38, 38, 0.45)"
                 leftIcon={<FiLogOut />}
                 onClick={() => act("out")}
                 isLoading={punching}
@@ -440,11 +479,14 @@ export default function TodayPunchCard({
               <Button
                 bg={t.accentHex}
                 color="white"
-                _hover={{ opacity: 0.92 }}
-                _active={{ opacity: 0.85 }}
+                _hover={{ opacity: 0.94, transform: "translateY(-1px)" }}
+                _active={{ opacity: 0.88, transform: "translateY(0)" }}
+                transition="all 0.16s ease"
                 size="lg"
+                h="46px"
                 borderRadius="full"
-                minW={{ base: "full", sm: "190px" }}
+                minW={{ base: "full", sm: "184px" }}
+                boxShadow={t.heroIconShadow}
                 leftIcon={<FiLogIn />}
                 onClick={() => act("in")}
                 isLoading={punching}

@@ -39,6 +39,7 @@ import {
 } from "@chakra-ui/react";
 import { useEffect, useMemo, useState } from "react";
 import { FiPlus, FiTrash2 } from "react-icons/fi";
+import { MobileSheetHandle, useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
 import {
   approvalWorkflowSupportsRequestType,
   LeaveCreditComponent,
@@ -620,19 +621,21 @@ export default function LeavePolicyDrawer({
   };
 
   const title = mode === "create" ? "Create leave policy" : mode === "new_version" ? "Create policy version" : "Edit leave policy draft";
+  const { drawerPlacement, drawerContentProps, sheetBodyProps } = useMobileBottomSheet();
 
   return (
-    <Drawer isOpen={isOpen} placement="right" onClose={onClose} size="xl">
-      <DrawerOverlay />
-      <DrawerContent>
-        <DrawerCloseButton />
-        <DrawerHeader borderBottomWidth="1px">
+    <Drawer isOpen={isOpen} placement={drawerPlacement} onClose={onClose} size="xl">
+      <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+      <DrawerContent {...drawerContentProps}>
+        <MobileSheetHandle />
+        <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+        <DrawerHeader borderBottomWidth="1px" pt={{ base: 2, md: 4 }}>
           <Text fontSize="lg" fontWeight="800">{title}</Text>
           <Text mt={1} fontSize="sm" fontWeight="400" color="gray.500">
             Published versions are immutable and remain available for historical leave calculations.
           </Text>
         </DrawerHeader>
-        <DrawerBody py={5}>
+        <DrawerBody py={5} {...sheetBodyProps}>
           <Stack spacing={6}>
             {workflowSetupMessage ? (
               <Alert status="warning" borderRadius="md" alignItems="flex-start">

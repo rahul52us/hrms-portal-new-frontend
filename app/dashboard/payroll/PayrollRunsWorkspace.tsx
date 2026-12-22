@@ -584,8 +584,8 @@ export default function PayrollRunsWorkspace({ companyId, canManage, canApprove,
         </Stack>}
       </DashboardDrawer>
 
-      <Modal isOpen={createDialog.isOpen} onClose={createDialog.onClose} isCentered size="lg">
-        <ModalOverlay /><ModalContent mx={{ base: 3, sm: "auto" }} borderRadius="18px"><ModalHeader fontSize="md" fontWeight="800">New payroll run</ModalHeader><ModalCloseButton />
+      <Modal isOpen={createDialog.isOpen} onClose={createDialog.onClose} isCentered motionPreset="slideInBottom" scrollBehavior="inside" size="lg">
+        <ModalOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" /><ModalContent className="apk-bottom-sheet" mx={{ base: 0, sm: "auto" }} borderRadius="18px"><ModalHeader fontSize="md" fontWeight="800">New payroll run</ModalHeader><ModalCloseButton />
           <ModalBody><Stack spacing={5}>
             <FormControl isRequired><FormLabel>Payroll period</FormLabel><Input type="month" value={periodKey} onChange={(event) => setPeriodKey(event.target.value)} /><FormHelperText>Select the payroll label whose attendance input has been locked.</FormHelperText></FormControl>
             {sourceLoading ? <Skeleton h="105px" borderRadius="md" /> : source?.input ? (
@@ -602,8 +602,8 @@ export default function PayrollRunsWorkspace({ companyId, canManage, canApprove,
         </ModalContent>
       </Modal>
 
-      <Modal isOpen={reviewDialog.isOpen} onClose={reviewDialog.onClose} isCentered size="lg">
-        <ModalOverlay /><ModalContent>
+      <Modal isOpen={reviewDialog.isOpen} onClose={reviewDialog.onClose} isCentered motionPreset="slideInBottom" scrollBehavior="inside" size="lg">
+        <ModalOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" /><ModalContent className="apk-bottom-sheet" borderRadius="18px">
           <ModalHeader>{reviewAction === "submit" ? "Submit payroll for review" : reviewAction === "approve" ? "Approve payroll" : reviewAction === "return" ? "Return payroll to draft" : reviewAction === "reopen" ? "Reopen finalized payroll" : "Finalize payroll"}</ModalHeader>
           <ModalCloseButton />
           <ModalBody><Stack spacing={4}>

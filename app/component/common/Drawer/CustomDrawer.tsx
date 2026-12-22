@@ -16,6 +16,7 @@ import {
 } from "@chakra-ui/react";
 import { useRef } from "react";
 import DrawerLoader from "../Loader/DrawerLoader";
+import { MobileSheetHandle, useMobileBottomSheet } from "../MobileBottomSheet";
 import stores from "../../../store/stores";
 
 interface CustomDrawerProps {
@@ -46,6 +47,7 @@ const CustomDrawer: React.FC<CustomDrawerProps> = ({
   const drawerRef = useRef<HTMLDivElement>(null);
   const { colorMode } = useColorMode();
   const isDesktop = useBreakpointValue({ base: false, md: true });
+  const { drawerPlacement, drawerContentProps, sheetBodyProps } = useMobileBottomSheet();
 
   const headerBgColor = useColorModeValue(
     "brand.500",
@@ -61,13 +63,13 @@ const CustomDrawer: React.FC<CustomDrawerProps> = ({
   return (
     <Drawer
       isOpen={open}
-      placement="right"
+      placement={drawerPlacement}
       onClose={handleCloseDrawer}
       size={size ? size : "xl"}
       finalFocusRef={drawerRef}
       {...props}
     >
-      <DrawerOverlay />
+      <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
 
       <DrawerContent
         width={width && isDesktop ? width : undefined}
@@ -75,44 +77,51 @@ const CustomDrawer: React.FC<CustomDrawerProps> = ({
         display="flex"
         flexDirection="column"
         bg={useColorModeValue("white", "#131A26")}
+        {...drawerContentProps}
       >
         {/* 🔹 HEADER */}
-        {title && (
-          <Flex
-            justify="space-between"
-            align="center"
-            p={4}
-            bg={headerBgColor}
-            color={headerTextColor}
-            fontWeight="bold"
-          >
-            {typeof title === "string" ? (
-              <Text fontSize="xl">{title}</Text>
-            ) : (
-              <Box>{title}</Box>
-            )}
+        <Box bg={headerBgColor} flexShrink={0}>
+          <MobileSheetHandle mt={2} mb={0} />
+          {title && (
+            <Flex
+              justify="space-between"
+              align="center"
+              px={4}
+              py={{ base: 3, md: 4 }}
+              bg={headerBgColor}
+              color={headerTextColor}
+              fontWeight="bold"
+            >
+              {typeof title === "string" ? (
+                <Text fontSize={{ base: "lg", md: "xl" }}>{title}</Text>
+              ) : (
+                <Box>{title}</Box>
+              )}
 
-            {/* 🔴 RED CIRCULAR CLOSE BUTTON */}
-            <DrawerCloseButton
-              position="relative"
-              bg="red.500"
-              color="white"
-              borderRadius="full"
-              size="lg"
-              _hover={{ bg: "red.600" }}
-              _active={{ bg: "red.700" }}
-              mb={2}
-            />
-          </Flex>
-        )}
+              <DrawerCloseButton
+                position="relative"
+                top={0}
+                right={0}
+                bg="whiteAlpha.200"
+                color="white"
+                borderRadius="full"
+                w="36px"
+                h="36px"
+                _hover={{ bg: "whiteAlpha.300" }}
+                _active={{ bg: "whiteAlpha.400" }}
+              />
+            </Flex>
+          )}
+        </Box>
 
         <Divider />
 
         {/* 🔹 BODY */}
         <DrawerBody
           flex="1"
-          overflowY="auto"
-          p={isDesktop ? "15px" : "8px"}
+          p={isDesktop ? "15px" : "12px"}
+          pb={isDesktop ? "15px" : "max(env(safe-area-inset-bottom, 0px), 16px)"}
+          {...sheetBodyProps}
         >
           <DrawerLoader loading={loading}>
             <Box>{children}</Box>

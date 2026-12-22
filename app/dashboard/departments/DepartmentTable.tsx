@@ -1119,7 +1119,7 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
         size={{ base: "xs", md: "lg" }}
       >
         <ModalOverlay backdropFilter="blur(10px)" />
-        <ModalContent mx={4} rounded="2xl" bg={modalBg}>
+        <ModalContent className="apk-bottom-sheet" mx={{ base: 0, md: 4 }} rounded="2xl" bg={modalBg}>
           <ModalHeader>Assign Department Head</ModalHeader>
           <ModalCloseButton color={modalCloseBtnColor} />
           <ModalBody>
@@ -1435,7 +1435,7 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
       >
         <ModalOverlay />
 
-        <ModalContent mx={4} borderRadius="md" bg={modalBg}>
+        <ModalContent className="apk-bottom-sheet" mx={{ base: 0, md: 4 }} borderRadius="md" bg={modalBg}>
           <ModalHeader fontSize={{ base: "lg", md: "xl" }}>
             Archive Department
           </ModalHeader>

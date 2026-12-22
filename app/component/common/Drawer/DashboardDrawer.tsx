@@ -14,7 +14,8 @@ import {
   Text,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { FiArrowRight } from "react-icons/fi";
+import { FiArrowRight, FiX } from "react-icons/fi";
+import { MobileSheetHandle, useMobileBottomSheet } from "../MobileBottomSheet";
 
 export interface DashboardDrawerProps {
   isOpen: boolean;
@@ -41,10 +42,12 @@ const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
   children,
   maxW = { base: "100%", md: "85%" },
 }) => {
+  const { isMobile, drawerPlacement, drawerContentProps, sheetFooterProps, sheetBodyProps } =
+    useMobileBottomSheet();
   const contentBg = useColorModeValue("gray.50", "gray.900");
   const headerBg = useColorModeValue("white", "gray.800");
   const headerBorder = useColorModeValue("gray.100", "gray.700");
-  const backBg = useColorModeValue("gray.50", "gray.700");
+  const backBg = useColorModeValue("gray.100", "gray.700");
   const backColor = useColorModeValue("gray.600", "gray.300");
   const backHoverBg = useColorModeValue("gray.200", "gray.600");
   const headingColor = useColorModeValue("gray.900", "white");
@@ -57,39 +60,57 @@ const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
   const footerBg = useColorModeValue("white", "gray.800");
 
   return (
-    <Drawer size="full" isOpen={isOpen} placement="right" onClose={onClose}>
-      <DrawerOverlay />
-      <DrawerContent bg={contentBg} maxW={maxW}>
+    <Drawer
+      size={isMobile ? "md" : "full"}
+      isOpen={isOpen}
+      placement={drawerPlacement}
+      autoFocus={!isMobile}
+      onClose={onClose}
+    >
+      <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+      <DrawerContent
+        bg={contentBg}
+        maxW={isMobile ? "100%" : maxW}
+        display="flex"
+        flexDirection="column"
+        {...drawerContentProps}
+      >
         <DrawerHeader
           p={0}
           borderBottomWidth="1px"
           borderColor={headerBorder}
           bg={headerBg}
+          flexShrink={0}
         >
+          <MobileSheetHandle />
           <Flex
-            align={{ base: "flex-start", sm: "center" }}
+            align={{ base: "center", sm: "center" }}
             justify="space-between"
             flexWrap="wrap"
             gap={3}
             px={{ base: 4, md: 6 }}
-            py={{ base: 3.5, md: 3 }}
+            py={{ base: 2.5, md: 3 }}
           >
-            <Flex gap={3} align="center" minW={0} flex="1 1 220px">
+            <Flex gap={3} align="center" minW={0} flex="1 1 200px">
               <Button
                 aria-label="Close drawer"
                 onClick={onClose}
                 variant="ghost"
                 borderRadius="full"
-                w={8}
-                h={8}
-                minW={8}
+                w={{ base: 9, md: 8 }}
+                h={{ base: 9, md: 8 }}
+                minW={{ base: 9, md: 8 }}
                 p={0}
                 flexShrink={0}
                 bg={backBg}
                 color={backColor}
                 _hover={{ bg: backHoverBg }}
               >
-                <Icon as={FiArrowRight} boxSize={4} style={{ transform: "rotate(180deg)" }} />
+                <Icon
+                  as={isMobile ? FiX : FiArrowRight}
+                  boxSize={isMobile ? "18px" : "16px"}
+                  style={isMobile ? undefined : { transform: "rotate(180deg)" }}
+                />
               </Button>
               <Box minW={0}>
                 <Flex align="center" gap={2} flexWrap="wrap">
@@ -123,7 +144,7 @@ const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
             </Flex>
 
             {badgeContent ? (
-              <Box pl={{ base: 11, sm: 0 }} maxW="full">
+              <Box pl={{ base: 12, sm: 0 }} maxW="full">
                 {badgeContent}
               </Box>
             ) : badgeLabel ? (
@@ -149,7 +170,8 @@ const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
           px={{ base: 4, md: 8 }}
           py={{ base: 4, md: 5 }}
           overflowX="hidden"
-          overflowY="auto"
+          flex="1 1 auto"
+          {...sheetBodyProps}
           css={{
             "&::-webkit-scrollbar": { width: "0px", background: "transparent" },
             scrollbarWidth: "none",
@@ -160,11 +182,12 @@ const DashboardDrawer: React.FC<DashboardDrawerProps> = ({
 
         {footerContent && (
           <DrawerFooter
-            py={{ base: 4, md: 5 }}
+            py={{ base: 3.5, md: 5 }}
             px={{ base: 4, md: 8 }}
             borderTop="1px solid"
             borderColor={footerBorder}
             bg={footerBg}
+            {...sheetFooterProps}
           >
             {footerContent}
           </DrawerFooter>

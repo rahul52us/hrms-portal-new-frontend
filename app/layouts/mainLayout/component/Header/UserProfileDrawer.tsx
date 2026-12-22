@@ -20,6 +20,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { PrivateAvatar as Avatar } from "@/app/component/common/PrivateImage";
+import { MobileSheetHandle, useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState } from "react";
 import stores from "@/app/store/stores";
@@ -44,6 +45,7 @@ function splitName(value?: string) {
 
 const UserProfileDrawer = observer(({ isOpen, onClose }: UserProfileDrawerProps) => {
   const toast = useToast();
+  const { drawerPlacement, drawerContentProps, sheetBodyProps } = useMobileBottomSheet();
   const user = stores.auth.user;
   const personalInfo = user?.profile_details?.personalInfo || {};
   const resolvedPhone =
@@ -126,13 +128,14 @@ const UserProfileDrawer = observer(({ isOpen, onClose }: UserProfileDrawerProps)
   };
 
   return (
-    <Drawer isOpen={isOpen} placement="right" size="md" onClose={onClose}>
-      <DrawerOverlay />
-      <DrawerContent>
-        <DrawerCloseButton />
-        <DrawerHeader borderBottomWidth="1px">My Profile</DrawerHeader>
+    <Drawer isOpen={isOpen} placement={drawerPlacement} size="md" onClose={onClose}>
+      <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+      <DrawerContent {...drawerContentProps}>
+        <MobileSheetHandle />
+        <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+        <DrawerHeader borderBottomWidth="1px" pt={{ base: 2, md: 4 }}>My Profile</DrawerHeader>
 
-        <DrawerBody py={6}>
+        <DrawerBody py={6} {...sheetBodyProps}>
           <Stack spacing={6}>
             <Box borderWidth="1px" borderRadius="3xl" p={5} bg="gray.50">
               <Stack direction={{ base: "column", sm: "row" }} spacing={4} align={{ base: "start", sm: "center" }}>

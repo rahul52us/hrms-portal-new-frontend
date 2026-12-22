@@ -219,8 +219,8 @@ export default function PayrollPayslipsPanel({ companyId, run }: Props) {
       <Flex p={4} borderTopWidth="1px" borderColor={border} justify="space-between" align="center"><Text fontSize="sm" color={muted}>{total} issued payslip{total === 1 ? "" : "s"}</Text><HStack><Button size="sm" variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</Button><Text fontSize="sm">{page} / {totalPages}</Text><Button size="sm" variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack></Flex>
     </Box>
 
-    <Modal isOpen={issueDialog.isOpen} onClose={issueDialog.onClose} isCentered size="lg">
-      <ModalOverlay /><ModalContent><ModalHeader>Issue employee payslips</ModalHeader><ModalCloseButton />
+    <Modal isOpen={issueDialog.isOpen} onClose={issueDialog.onClose} isCentered motionPreset="slideInBottom" scrollBehavior="inside" size="lg">
+      <ModalOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" /><ModalContent className="apk-bottom-sheet" borderRadius="18px"><ModalHeader>Issue employee payslips</ModalHeader><ModalCloseButton />
         <ModalBody><Stack spacing={4}>
           <Alert status="warning" borderRadius="md"><AlertIcon /><AlertDescription>This publishes finalization v{run.finalizationVersion} to employees. Existing payslips are never overwritten; a later payroll finalization creates a separate version.</AlertDescription></Alert>
           <FormControl isRequired><FormLabel>Issuance reason</FormLabel><Textarea value={reason} maxLength={500} placeholder="Example: Final payroll approved and ready for employee release" onChange={(event) => setReason(event.target.value)} /><FormHelperText>Minimum 3 characters. Stored in payroll audit history.</FormHelperText></FormControl>
