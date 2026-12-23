@@ -829,7 +829,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                 </HStack>
                 <HStack spacing={2.5}>
                   <Button
-                    h="42px"
+                    h="44px"
                     flex={1}
                     variant="ghost"
                     color="white"
@@ -847,7 +847,7 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                     Profile
                   </Button>
                   <Button
-                    h="42px"
+                    h="44px"
                     flex={1}
                     variant="ghost"
                     color="red.200"

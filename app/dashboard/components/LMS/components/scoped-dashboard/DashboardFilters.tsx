@@ -246,13 +246,13 @@ export function DashboardFilters({
             </Badge>
           ) : null}
         </Button>
-        <Drawer isOpen={isOpen} placement="bottom" onClose={onClose}>
-          <DrawerOverlay />
-          <DrawerContent borderTopRadius="2xl" maxH="88dvh">
-            <DrawerCloseButton />
-            <DrawerHeader pb={2}>Dashboard filters</DrawerHeader>
-            <DrawerBody>{fields}</DrawerBody>
-            <DrawerFooter display="block">{actions}</DrawerFooter>
+        <Drawer isOpen={isOpen} placement="bottom" autoFocus={false} onClose={onClose}>
+          <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+          <DrawerContent borderRadius="0" h="100dvh" minH="100dvh" maxH="100dvh" pt="env(safe-area-inset-top, 0px)" display="flex" flexDirection="column" overflow="hidden">
+            <DrawerCloseButton top="max(env(safe-area-inset-top, 0px), 12px)" right={3.5} />
+            <DrawerHeader pb={2} flexShrink={0}>Dashboard filters</DrawerHeader>
+            <DrawerBody flex="1 1 auto" minH={0} overflowY="auto">{fields}</DrawerBody>
+            <DrawerFooter display="block" flexShrink={0} pb="max(env(safe-area-inset-bottom, 0px), 16px)">{actions}</DrawerFooter>
           </DrawerContent>
         </Drawer>
       </>

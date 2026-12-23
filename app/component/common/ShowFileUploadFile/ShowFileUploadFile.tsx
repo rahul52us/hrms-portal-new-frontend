@@ -159,10 +159,11 @@ import FileViewer from "./FilesViewer/FileViewer";
             isOpen={selectedFile?.type ? true : false}
             onClose={() => setSelectedFile({ type: null, file: null })}
             size={'3xl'}
+            motionPreset="slideInBottom"
             isCentered
           >
             <ModalOverlay />
-            <ModalContent h="85vh" bg={"blackAlpha.900"}>
+            <ModalContent className="apk-bottom-sheet" h={{ base: "100dvh", md: "85vh" }} bg={"blackAlpha.900"}>
               <Flex position="relative" height="100%">
                 <ModalCloseButton color={"white"} />
                 <ModalBody

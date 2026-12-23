@@ -56,25 +56,22 @@ function Workspace() {
           css={{ "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}
         >
           <TabList
-            display={{ base: "grid", sm: "flex" }}
-            gridTemplateColumns={{ base: "repeat(2, minmax(0, 1fr))" }}
+            display="flex"
             flexWrap="nowrap"
             gap={1}
           >
             {panels.map((panel) => (
               <Tab
                 key={panel.key}
-                flex={{ sm: "0 0 auto" }}
-                minW={0}
-                px={{ base: 3, md: 4 }}
+                flex="0 0 auto"
+                flexShrink={0}
+                px={{ base: 3.5, md: 4 }}
                 py={2}
                 borderRadius="xl"
                 fontSize={{ base: "xs", sm: "sm" }}
                 fontWeight="600"
                 color={t.mutedColor}
                 whiteSpace="nowrap"
-                overflow="hidden"
-                textOverflow="ellipsis"
                 transition="all 0.2s ease"
                 _hover={{ bg: t.hoverSurfaceBg, color: t.headingColor }}
                 _selected={{

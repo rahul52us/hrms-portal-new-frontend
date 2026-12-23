@@ -128,10 +128,12 @@ const ProfileDetailsModal = observer(({ isOpen, onClose, user }: any) => {
       isOpen={isOpen}
       onClose={onClose}
       size={"3xl"}
+      motionPreset="slideInBottom"
       scrollBehavior="inside"
+      autoFocus={false}
     >
       <ModalOverlay backdropFilter="blur(2px)" />
-      <ModalContent borderRadius="xl" overflow="hidden">
+      <ModalContent className="apk-bottom-sheet" borderRadius="xl" overflow="hidden">
         {/* Header Section: Identity */}
         <Box bg="blue.600" p={5} color="white" position="relative">
           <ModalCloseButton color="white" />

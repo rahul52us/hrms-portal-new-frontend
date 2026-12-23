@@ -487,7 +487,7 @@ const HrDashboardPage = observer(() => {
                   minW={0}
                 >
                   <Box position="absolute" top={0} left={0} right={0} h="3px" bgGradient="linear(to-r, #2563EB, #06B6D4)" />
-                  <Flex justify="space-between" align="flex-start" gap={3}>
+                  <Flex justify="space-between" align="flex-start" gap={2.5} flexWrap="wrap">
                     <HStack spacing={3.5} minW={0}>
                       <Flex
                         w="44px"
@@ -572,7 +572,7 @@ const HrDashboardPage = observer(() => {
                   minW={0}
                 >
                   <Box position="absolute" top={0} left={0} right={0} h="3px" bgGradient="linear(to-r, #7C3AED, #EC4899)" />
-                  <Flex justify="space-between" align="flex-start" gap={3}>
+                  <Flex justify="space-between" align="flex-start" gap={2.5} flexWrap="wrap">
                     <HStack spacing={3.5} minW={0}>
                       <Flex
                         w="44px"
@@ -601,7 +601,7 @@ const HrDashboardPage = observer(() => {
                         </HStack>
                       </Box>
                     </HStack>
-                    <Badge colorScheme="purple" variant="subtle" borderRadius="full" px={3} py={1} fontSize="xs" fontWeight="800" flexShrink={0}>
+                    <Badge colorScheme="purple" variant="subtle" borderRadius="full" px={3} py={1} fontSize="xs" fontWeight="800" flexShrink={0} alignSelf={{ base: "flex-start", sm: "auto" }}>
                       {profileCompletePct}% Profile Ready
                     </Badge>
                   </Flex>

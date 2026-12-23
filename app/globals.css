@@ -159,6 +159,17 @@ select::-ms-expand {
     right: 14px !important;
   }
 
+  [role="dialog"] .chakra-modal__close-btn {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 9999px !important;
+  }
+
+  [role="dialog"] .chakra-modal__close-btn svg {
+    width: 15px !important;
+    height: 15px !important;
+  }
+
   #chakra-toast-manager-bottom,
   #chakra-toast-manager-bottom-left,
   #chakra-toast-manager-bottom-right {

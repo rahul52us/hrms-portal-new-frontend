@@ -55,10 +55,28 @@ export default function OnboardingDocumentSecurityPanel({ accountKey }: { accoun
       action={<IconButton aria-label="Refresh upload security history" title="Refresh upload security history" size="xs" h="32px" w="32px" borderRadius="full" variant="outline" borderColor={t.borderColor} isLoading={loadingEvents} icon={<FiRefreshCw />} onClick={() => setEventReload((n) => n + 1)} />}
     >
       {eventsError && <Alert status="error" borderRadius="14px" mb={3}><AlertIcon />{eventsError}</Alert>}
-      <TableContainer borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" mb={3}><Table size="sm"><Thead bg={t.tableHeadBg}><Tr><Th>Time</Th><Th>Uploaded by</Th><Th>Upload type</Th><Th>Result</Th></Tr></Thead><Tbody>
-        {!events.data.length && <Tr><Td colSpan={4}>{loadingEvents ? "Loading security history..." : "No blocked or failed scans recorded."}</Td></Tr>}
-        {events.data.map((event) => <Tr key={event._id} _hover={{ bg: t.hoverSurfaceBg }}><Td>{new Date(event.createdAt).toLocaleString()}</Td><Td whiteSpace="normal" maxW="240px">{event.uploadedBy?.name || event.uploadedBy?.code || "Unknown user"}</Td><Td>{purpose[event.purpose] || event.purpose}</Td><Td><Badge borderRadius="full" px={2.5} colorScheme={event.outcome === "blocked" ? "red" : "orange"}>{event.outcome === "blocked" ? "Blocked" : "Scanner unavailable"}</Badge></Td></Tr>)}
-      </Tbody></Table></TableContainer>
+      <Box display={{ base: "none", lg: "block" }}>
+        <TableContainer borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" mb={3}><Table size="sm"><Thead bg={t.tableHeadBg}><Tr><Th>Time</Th><Th>Uploaded by</Th><Th>Upload type</Th><Th>Result</Th></Tr></Thead><Tbody>
+          {!events.data.length && <Tr><Td colSpan={4} py={6} textAlign="center" color={t.mutedColor}>{loadingEvents ? "Loading security history..." : "No blocked or failed scans recorded."}</Td></Tr>}
+          {events.data.map((event) => <Tr key={event._id} _hover={{ bg: t.hoverSurfaceBg }}><Td>{new Date(event.createdAt).toLocaleString()}</Td><Td whiteSpace="normal" maxW="240px">{event.uploadedBy?.name || event.uploadedBy?.code || "Unknown user"}</Td><Td>{purpose[event.purpose] || event.purpose}</Td><Td><Badge borderRadius="full" px={2.5} colorScheme={event.outcome === "blocked" ? "red" : "orange"}>{event.outcome === "blocked" ? "Blocked" : "Scanner unavailable"}</Badge></Td></Tr>)}
+        </Tbody></Table></TableContainer>
+      </Box>
+      <Stack display={{ base: "flex", lg: "none" }} spacing={2.5} mb={3}>
+        {!events.data.length ? (
+          <Box py={7} px={4} textAlign="center" borderWidth="1px" borderStyle="dashed" borderColor={t.borderColor} borderRadius="14px" bg={t.subtleSurfaceBg}>
+            <Text fontSize="sm" fontWeight="600" color={t.mutedColor}>{loadingEvents ? "Loading security history..." : "No blocked or failed scans recorded."}</Text>
+          </Box>
+        ) : events.data.map((event) => (
+          <Box key={event._id} p={3.5} borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" bg={t.subtleSurfaceBg}>
+            <HStack justify="space-between" align="center" gap={2} mb={1}>
+              <Text fontWeight="700" fontSize="xs" color={t.headingColor}>{purpose[event.purpose] || event.purpose}</Text>
+              <Badge borderRadius="full" px={2} colorScheme={event.outcome === "blocked" ? "red" : "orange"}>{event.outcome === "blocked" ? "Blocked" : "Scanner unavailable"}</Badge>
+            </HStack>
+            <Text fontSize="xs" color={t.bodyColor}>{event.uploadedBy?.name || event.uploadedBy?.code || "Unknown user"}</Text>
+            <Text fontSize="11px" color={t.mutedColor} mt={0.5}>{new Date(event.createdAt).toLocaleString()}</Text>
+          </Box>
+        ))}
+      </Stack>
       <HStack justify="end"><IconButton aria-label="Previous security page" title="Previous security page" size="xs" borderRadius="full" variant="outline" icon={<FiChevronLeft />} isDisabled={page <= 1} onClick={() => setPage((n) => n - 1)} /><Text fontSize="xs" fontWeight="700">{page}/{events.pagination.totalPages}</Text><IconButton aria-label="Next security page" title="Next security page" size="xs" borderRadius="full" variant="outline" icon={<FiChevronRight />} isDisabled={page >= events.pagination.totalPages} onClick={() => setPage((n) => n + 1)} /></HStack>
     </V2SectionCard>
     <OnboardingRetentionPanel key={accountKey} accountKey={accountKey} />

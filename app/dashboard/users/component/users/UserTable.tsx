@@ -9,6 +9,7 @@ import useDebounce from "../../../../component/config/component/customHooks/useD
 import { tablePageLimit } from "../../../../component/config/utils/variable";
 import CustomTable from "../../../../component/config/component/CustomTable/CustomTable";
 import { formatDateTime } from "../../../../component/config/utils/dateUtils";
+import { useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
 
 const UserTable = observer(({onAdd, onEdit, onDelete} : any) => {
   const {
@@ -17,6 +18,8 @@ const UserTable = observer(({onAdd, onEdit, onDelete} : any) => {
   } = stores;
 
   const { isOpen, onOpen, onClose } = useDisclosure();
+  const { isMobile, drawerPlacement, drawerContentProps, sheetBodyProps } =
+    useMobileBottomSheet();
   const [selectedTherapist, setSelectedTherapist] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
@@ -245,11 +248,11 @@ const UserTable = observer(({onAdd, onEdit, onDelete} : any) => {
         loading={user.loading}
       />
 
-      <Drawer isOpen={isOpen} placement="right" onClose={onClose} size="md">
-        <DrawerOverlay />
-        <DrawerContent>
-          <DrawerCloseButton />
-          <DrawerHeader bgGradient="linear(to-r, blue.400, purple.400)" color="white">
+      <Drawer isOpen={isOpen} placement={drawerPlacement} autoFocus={!isMobile} onClose={onClose} size="md">
+        <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+        <DrawerContent {...drawerContentProps}>
+          <DrawerCloseButton color="white" top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+          <DrawerHeader bgGradient="linear(to-r, blue.400, purple.400)" color="white" flexShrink={0}>
             <Flex align="center" gap={3}>
               <GiPsychicWaves size="24px" />
               User Profile
@@ -257,7 +260,7 @@ const UserTable = observer(({onAdd, onEdit, onDelete} : any) => {
           </DrawerHeader>
 
           {selectedTherapist && (
-            <DrawerBody>
+            <DrawerBody {...sheetBodyProps}>
               <Box position="relative">
                 <Flex justify={"center"}>
                   <Image src={selectedTherapist?.pic?.url} h={"160px"} objectFit={"cover"} rounded={"xl"} alt="Top Clinical Psychologist Doctors in Noida" />
