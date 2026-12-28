@@ -18,9 +18,10 @@ const fadeSlide = keyframes`
 /* ── component ── */
 interface SidebarLogoProps {
   showBrand?: boolean;
+  inDrawer?: boolean;
 }
 
-const SidebarLogo: React.FC<SidebarLogoProps> = observer(({ showBrand = false }) => {
+const SidebarLogo: React.FC<SidebarLogoProps> = observer(({ showBrand = false, inDrawer = false }) => {
   const router = useRouter();
   const {
     layout: { isCallapse },
@@ -59,11 +60,12 @@ const SidebarLogo: React.FC<SidebarLogoProps> = observer(({ showBrand = false })
     .map((w: string) => w[0]?.toUpperCase())
     .join("");
 
-  const shouldShowBrand = !isCallapse || showBrand;
+  const shouldShowBrand = !isCallapse || showBrand || inDrawer;
 
   return (
     <LogoWrapper
       $height={headerHeight}
+      $inDrawer={inDrawer}
       onClick={() => router.push(getDefaultAuthenticatedRoute(user))}
       role="button"
       aria-label="Go to home"
@@ -90,13 +92,13 @@ const SidebarLogo: React.FC<SidebarLogoProps> = observer(({ showBrand = false })
 
       {/* Brand text */}
       {shouldShowBrand && (
-        <BrandText style={{ paddingRight: showBrand ? "36px" : "0px" }}>
+        <BrandText style={{ paddingRight: !inDrawer && showBrand ? "36px" : "0px", minWidth: 0, flex: 1 }}>
           <CompanyName>{companyName}</CompanyName>
           <TagLine>{tagLine}</TagLine>
         </BrandText>
       )}
 
-      <AccentLine $background={accentLineBackground} />
+      {!inDrawer && <AccentLine $background={accentLineBackground} />}
     </LogoWrapper>
   );
 });
@@ -105,29 +107,29 @@ export default SidebarLogo;
 
 /* ─────────────── styled ─────────────── */
 
-const LogoWrapper = styled.div<{ $height: string }>`
+const LogoWrapper = styled.div<{ $height: string; $inDrawer?: boolean }>`
   position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  height: ${({ $height }) => $height};
-  padding: 0 18px;
+  height: ${({ $height, $inDrawer }) => ($inDrawer ? "auto" : $height)};
+  padding: ${({ $inDrawer }) => ($inDrawer ? "0" : "0 18px")};
   cursor: pointer;
   overflow: hidden;
-  flex-shrink: 0;
+  flex-shrink: ${({ $inDrawer }) => ($inDrawer ? 1 : 0)};
+  flex: ${({ $inDrawer }) => ($inDrawer ? "1" : "none")};
+  min-width: 0;
 
-  /* ✅ Better contrast background */
-  background: linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0.25) 0%,
-    rgba(0, 0, 0, 0.1) 100%
-  );
+  background: ${({ $inDrawer }) =>
+    $inDrawer
+      ? "transparent"
+      : "linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.1) 100%)"};
 
-  backdrop-filter: blur(6px);
+  backdrop-filter: ${({ $inDrawer }) => ($inDrawer ? "none" : "blur(6px)")};
 
   &:hover {
-    background: rgba(255, 255, 255, 0.06);
-    transform: translateX(2px);
+    background: ${({ $inDrawer }) => ($inDrawer ? "transparent" : "rgba(255, 255, 255, 0.06)")};
+    transform: ${({ $inDrawer }) => ($inDrawer ? "none" : "translateX(2px)")};
   }
 
   transition: all 0.2s ease;

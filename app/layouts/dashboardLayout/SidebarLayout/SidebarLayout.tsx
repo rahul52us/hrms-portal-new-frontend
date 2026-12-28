@@ -22,10 +22,10 @@ import {
   VStack,
   Drawer,
   DrawerBody,
-  DrawerCloseButton,
   DrawerContent,
   DrawerFooter,
   DrawerOverlay,
+  IconButton,
   useBreakpointValue,
   useColorMode,
   Tooltip,
@@ -44,7 +44,7 @@ import {
   normalizeDashboardPathForModule,
 } from "../../../theme/theme";
 import { FaCircle } from "react-icons/fa";
-import { FiLogOut, FiUser } from "react-icons/fi";
+import { FiChevronRight, FiLogOut, FiUser, FiX } from "react-icons/fi";
 import { PrivateAvatar } from "@/app/component/common/PrivateImage";
 import HeaderCompanySelector from "../HeaderLayout/component/CompanySelector/HeaderCompanySelector";
 import { authentication } from "../../../config/utils/routes";
@@ -655,27 +655,64 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
           <DrawerContent
             bg={userThemeColor || "transparent"}
             bgImage={sidebarGradient}
-            maxW="320px"
-            borderTopRightRadius="24px"
-            borderBottomRightRadius="24px"
+            w="84vw"
+            maxW="316px"
+            h="100%"
+            maxH="100%"
+            borderTopRightRadius="26px"
+            borderBottomRightRadius="26px"
+            boxShadow="8px 0 40px rgba(0, 0, 0, 0.35)"
             overflow="hidden"
+            display="flex"
+            flexDirection="column"
             style={cssVars}
           >
-            <DrawerCloseButton
-              zIndex={20}
-              top={3}
-              right={3}
-              w="40px"
-              h="40px"
-              fontSize="sm"
-              borderRadius="full"
-              bg="rgba(255,255,255,0.16)"
-              color="white"
-              _hover={{ color: "white", bg: "rgba(255,255,255,0.28)" }}
-              _focus={{ boxShadow: "none" }}
-            />
-            <SidebarLogo showBrand />
-            <DrawerBody px={3} py={3} className="customScrollBar">
+            {/* Native-style Drawer Header */}
+            <Flex
+              align="center"
+              justify="space-between"
+              gap={3}
+              px={4}
+              pt="max(env(safe-area-inset-top, 0px), 16px)"
+              pb={3.5}
+              bg="rgba(0, 0, 0, 0.18)"
+              borderBottom="1px solid"
+              borderColor="rgba(255, 255, 255, 0.12)"
+              flexShrink={0}
+            >
+              <SidebarLogo showBrand inDrawer />
+              <IconButton
+                aria-label="Close navigation menu"
+                icon={<FiX size={18} />}
+                onClick={() => setOpenMobileSideDrawer(false)}
+                w="36px"
+                h="36px"
+                minW="36px"
+                borderRadius="full"
+                bg="rgba(255, 255, 255, 0.14)"
+                border="1px solid"
+                borderColor="rgba(255, 255, 255, 0.18)"
+                color="white"
+                flexShrink={0}
+                _hover={{ bg: "rgba(255, 255, 255, 0.24)" }}
+                _active={{ transform: "scale(0.92)" }}
+                transition="all 0.15s ease"
+              />
+            </Flex>
+
+            <DrawerBody
+              px={3}
+              pt={3.5}
+              pb={4}
+              flex="1 1 auto"
+              minH={0}
+              overflowY="auto"
+              sx={{
+                WebkitOverflowScrolling: "touch",
+                scrollbarWidth: "none",
+                "&::-webkit-scrollbar": { display: "none" },
+              }}
+            >
               {isSuperadmin && (
                 <Box mb={4} px={1}>
                   <Text
@@ -799,46 +836,99 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
             </DrawerBody>
             {user && (
               <DrawerFooter
-                px={4}
-                pt={3.5}
+                px={3.5}
+                pt={3}
                 pb="max(env(safe-area-inset-bottom, 0px), 16px)"
                 borderTop="1px solid"
                 borderColor="rgba(255,255,255,0.12)"
-                bg="rgba(0,0,0,0.22)"
+                bg="rgba(0,0,0,0.24)"
+                backdropFilter="blur(12px)"
                 flexDirection="column"
                 alignItems="stretch"
-                gap={3}
+                gap={2.5}
+                flexShrink={0}
               >
-                <HStack spacing={3} minW={0}>
-                  <PrivateAvatar
-                    src={user?.pic?.url || undefined}
-                    name={user?.name}
-                    size="sm"
+                <Flex
+                  as="button"
+                  type="button"
+                  w="full"
+                  align="center"
+                  gap={3}
+                  p={2.5}
+                  borderRadius="16px"
+                  bg="rgba(255,255,255,0.08)"
+                  border="1px solid"
+                  borderColor="rgba(255,255,255,0.12)"
+                  textAlign="left"
+                  transition="all 0.16s ease"
+                  _hover={{ bg: "rgba(255,255,255,0.14)" }}
+                  _active={{ transform: "scale(0.98)" }}
+                  onClick={() => {
+                    setOpenMobileSideDrawer(false);
+                    router.push("/dashboard/user-profile");
+                  }}
+                >
+                  <Box
+                    p="2px"
                     borderRadius="full"
-                    bg="whiteAlpha.300"
-                    color="white"
-                  />
+                    bg="rgba(255,255,255,0.22)"
+                    flexShrink={0}
+                  >
+                    <PrivateAvatar
+                      src={user?.pic?.url || undefined}
+                      name={user?.name || user?.username}
+                      size="sm"
+                      w="38px"
+                      h="38px"
+                      borderRadius="full"
+                      bg="rgba(255,255,255,0.18)"
+                      color="white"
+                      fontWeight="800"
+                    />
+                  </Box>
                   <Box minW={0} flex={1}>
-                    <Text fontSize="sm" fontWeight="700" color="white" noOfLines={1}>
+                    <Text fontSize="14px" fontWeight="700" color="white" lineHeight="1.2" noOfLines={1}>
                       {user?.name || user?.username}
                     </Text>
-                    <Text fontSize="xs" color="rgba(255,255,255,0.7)" noOfLines={1}>
-                      {formatRoleLabel(user?.role)}
-                    </Text>
+                    <Box
+                      display="inline-flex"
+                      alignItems="center"
+                      mt={1}
+                      px={2}
+                      py="2px"
+                      borderRadius="full"
+                      bg="rgba(255,255,255,0.14)"
+                    >
+                      <Text
+                        fontSize="10px"
+                        fontWeight="700"
+                        letterSpacing="0.05em"
+                        textTransform="uppercase"
+                        color="rgba(255,255,255,0.9)"
+                        noOfLines={1}
+                      >
+                        {formatRoleLabel(user?.role)}
+                      </Text>
+                    </Box>
                   </Box>
-                </HStack>
-                <HStack spacing={2.5}>
+                  <Icon as={FiChevronRight} boxSize={4} color="rgba(255,255,255,0.6)" flexShrink={0} />
+                </Flex>
+
+                <HStack spacing={2.5} w="full">
                   <Button
-                    h="44px"
+                    h="42px"
                     flex={1}
                     variant="ghost"
                     color="white"
-                    bg="rgba(255,255,255,0.14)"
-                    _hover={{ bg: "rgba(255,255,255,0.24)" }}
-                    leftIcon={<FiUser />}
-                    borderRadius="xl"
-                    fontSize="sm"
-                    fontWeight="600"
+                    bg="rgba(255,255,255,0.12)"
+                    border="1px solid"
+                    borderColor="rgba(255,255,255,0.16)"
+                    _hover={{ bg: "rgba(255,255,255,0.22)" }}
+                    _active={{ transform: "scale(0.97)" }}
+                    leftIcon={<FiUser size={15} />}
+                    borderRadius="14px"
+                    fontSize="13px"
+                    fontWeight="700"
                     onClick={() => {
                       setOpenMobileSideDrawer(false);
                       router.push("/dashboard/user-profile");
@@ -847,16 +937,19 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                     Profile
                   </Button>
                   <Button
-                    h="44px"
+                    h="42px"
                     flex={1}
                     variant="ghost"
-                    color="red.200"
+                    color="#FECACA"
                     bg="rgba(239,68,68,0.18)"
+                    border="1px solid"
+                    borderColor="rgba(248,113,113,0.3)"
                     _hover={{ bg: "rgba(239,68,68,0.3)", color: "white" }}
-                    leftIcon={<FiLogOut />}
-                    borderRadius="xl"
-                    fontSize="sm"
-                    fontWeight="600"
+                    _active={{ transform: "scale(0.97)" }}
+                    leftIcon={<FiLogOut size={15} />}
+                    borderRadius="14px"
+                    fontSize="13px"
+                    fontWeight="700"
                     onClick={() => {
                       setOpenMobileSideDrawer(false);
                       doLogout();

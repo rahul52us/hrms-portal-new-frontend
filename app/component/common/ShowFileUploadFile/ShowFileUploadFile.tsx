@@ -65,10 +65,10 @@ import FileViewer from "./FilesViewer/FileViewer";
           return (
             <Image
               src={url}
-              alt="Who is the best counseling psychologist in Noida"
+              alt="Uploaded attachment preview"
               maxW="100%"
-                    maxH="100%"
-                    objectFit="contain"
+              maxH="100%"
+              objectFit="contain"
               borderRadius="lg"
               boxShadow="xl"
             />

@@ -14,11 +14,11 @@ import {
 } from "@chakra-ui/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { FormEvent } from "react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import AuthenticationLayout from "../../layouts/authenticationLayout/AuthenticationLayout";
 import stores from "../../store/stores";
 
-export default function SetPasswordPage() {
+function SetPasswordContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = String(searchParams.get("token") || "").trim();
@@ -123,5 +123,13 @@ export default function SetPasswordPage() {
         </form>
       </Box>
     </AuthenticationLayout>
+  );
+}
+
+export default function SetPasswordPage() {
+  return (
+    <Suspense fallback={null}>
+      <SetPasswordContent />
+    </Suspense>
   );
 }

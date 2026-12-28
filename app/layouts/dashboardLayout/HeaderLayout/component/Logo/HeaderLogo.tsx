@@ -51,7 +51,8 @@ const formatRouteFallback = (pathname?: string | null) => {
 };
 
 const HeaderLogo = observer(() => {
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  const pathname = rawPathname ? rawPathname.replace(/\/+$/, "") || "/" : null;
   const theme = useTheme();
   const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
   const brandDotColor = brandScale[500] || "#2563EB";

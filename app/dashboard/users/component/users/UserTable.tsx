@@ -1,6 +1,7 @@
 import { observer } from "mobx-react-lite";
 import { useEffect, useState, useCallback } from "react";
-import { Avatar, Box, Badge, Drawer, DrawerBody, DrawerCloseButton, DrawerContent, DrawerHeader, DrawerOverlay, Flex, Grid, GridItem, Image, Stack, Tab, TabList, TabPanel, TabPanels, Tabs, Text, Tooltip, useDisclosure } from "@chakra-ui/react";
+import { Box, Badge, Drawer, DrawerBody, DrawerCloseButton, DrawerContent, DrawerHeader, DrawerOverlay, Flex, Grid, GridItem, Stack, Tab, TabList, TabPanel, TabPanels, Tabs, Text, Tooltip, useDisclosure } from "@chakra-ui/react";
+import { PrivateAvatar as Avatar, PrivateImage as Image } from "@/app/component/common/PrivateImage";
 import { FaBrain, FaUserFriends, FaVideo } from "react-icons/fa";
 import { GiPsychicWaves } from "react-icons/gi";
 import Link from "next/link";
@@ -263,7 +264,7 @@ const UserTable = observer(({onAdd, onEdit, onDelete} : any) => {
             <DrawerBody {...sheetBodyProps}>
               <Box position="relative">
                 <Flex justify={"center"}>
-                  <Image src={selectedTherapist?.pic?.url} h={"160px"} objectFit={"cover"} rounded={"xl"} alt="Top Clinical Psychologist Doctors in Noida" />
+                  <Image src={selectedTherapist?.pic?.url} h={"160px"} objectFit={"cover"} rounded={"xl"} alt="Employee profile photo" />
                 </Flex>
 
                 <Box textAlign="center" mt={2}>

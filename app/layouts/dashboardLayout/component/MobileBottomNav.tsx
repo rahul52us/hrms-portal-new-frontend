@@ -27,7 +27,8 @@ interface NavTab {
 }
 
 const MobileBottomNav = observer(() => {
-  const pathname = usePathname() || "";
+  const rawPathname = usePathname() || "";
+  const pathname = rawPathname.replace(/\/+$/, "") || "/";
   const router = useRouter();
   const theme = useTheme();
   const {

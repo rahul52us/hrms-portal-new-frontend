@@ -57,8 +57,14 @@ class AuthStore {
     axios.interceptors.response.use(
       (response) => response,
       (error) => {
-        if (error.response && error.response.status === 401) {
-          this.logout(); // Logout on 401
+        const requestUrl = String(error?.config?.url || "");
+        const isAuthPublicCall =
+          requestUrl.includes("/auth/login") ||
+          requestUrl.includes("/auth/forgot-password") ||
+          requestUrl.includes("/auth/reset-password") ||
+          requestUrl.includes("/auth/set-password");
+        if (error.response && error.response.status === 401 && !isAuthPublicCall) {
+          this.logout(); // Logout on 401 for authenticated requests
         }
         return Promise.reject(error);
       }
@@ -173,8 +179,7 @@ class AuthStore {
   };
 
   doLogout = () => {
-    this.user = null;
-    this.clearLocalStorage();
+    this.logout();
   };
 
   clearLocalStorage = () => {
@@ -198,18 +203,31 @@ class AuthStore {
         response?.data?.accessToken ||
         response?.data?.token ||
         null;
-      runInAction(() => { this.token = token; });
 
-      if (this.token && typeof window !== "undefined") {
-        localStorage.setItem(AUTH_TOKEN, this.token);
+      if (!token) {
+        const message = response?.data?.message || "Invalid login response from server.";
+        runInAction(() => { this.error = message; });
+        throw new Error(message);
       }
 
-      await this.fetchUser();
+      runInAction(() => { this.token = token; });
+
+      if (typeof window !== "undefined") {
+        localStorage.setItem(AUTH_TOKEN, token);
+      }
+
+      await this.fetchUser({ throwOnError: true });
+      if (!this.user) {
+        this.logout();
+        throw new Error("Unable to load your workspace profile. Please try again.");
+      }
+
       runInAction(() => { this.sessionReady = true; });
       return response?.data;
     } catch (err: any) {
-      runInAction(() => { this.error = err?.response?.data?.message || "Login failed."; });
-      return Promise.reject(err?.response?.data || err);
+      const message = err?.response?.data?.message || err?.message || "Login failed.";
+      runInAction(() => { this.error = message; });
+      return Promise.reject(err?.response?.data || { message });
     } finally {
       runInAction(() => { this.isLoading = false; });
     }
@@ -236,7 +254,7 @@ class AuthStore {
   }
 
   // Fetch User Info
-  fetchUser = async () => {
+  fetchUser = async (options: { throwOnError?: boolean } = {}) => {
     if (!this.token) return;
 
     try {
@@ -269,6 +287,7 @@ class AuthStore {
 
       // Publish the resolved identity together so observers never see mixed company/role state.
       runInAction(() => {
+        this.error = null;
         this.user = {
           ...identity,
           company: activeCompany?._id || activeMembership?.companyId || identity?.company,
@@ -285,7 +304,12 @@ class AuthStore {
       // If there's a company field
       // this.company = this.user?.company;
     } catch (err: any) {
-      runInAction(() => { this.error = err?.response?.data?.message || "Failed to fetch user info."; });
+      const message = err?.response?.data?.message || "Failed to fetch user info.";
+      runInAction(() => { this.error = message; });
+      if (options.throwOnError) {
+        this.logout();
+        throw err?.response?.data || new Error(message);
+      }
     }
   };
 

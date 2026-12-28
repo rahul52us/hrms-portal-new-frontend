@@ -1,18 +1,7 @@
 'use client'
-import {
-    Flex,
-    Icon,
-    Text,
-    Button,
-    VStack,
-    useTheme,
-    useColorMode,
-    Box,
-    Image,
-  } from "@chakra-ui/react";
-  import { FaExclamationTriangle, FaHome } from "react-icons/fa";
-  import { useState } from "react";
-  import { useRouter } from "next/router";
+import { Box, Button, Flex, Icon, Text, VStack, useColorMode, useTheme } from "@chakra-ui/react";
+import { FaExclamationTriangle, FaHome } from "react-icons/fa";
+import { useRouter } from "next/navigation";
 import { dashboard } from "../../../config/utils/routes";
 
   const PermissionDeniedPage = ({
@@ -35,39 +24,41 @@ import { dashboard } from "../../../config/utils/routes";
     const theme = useTheme();
     const isDarkMode = colorMode === "dark";
 
-    const [imageError, setImageError] = useState(false);
-
     return show ? (
       <Flex
         direction="column"
         align="center"
         justify="center"
-        height="85vh"
+        minH="75vh"
         textAlign="center"
+        px={4}
       >
         <Box
           bg={isDarkMode ? theme.colors.gray[800] : theme.colors.white}
           maxW="xl"
           w="full"
-          p={6}
+          p={{ base: 6, md: 10 }}
+          borderRadius="2xl"
+          borderWidth="1px"
+          borderColor={isDarkMode ? "whiteAlpha.100" : "gray.200"}
+          boxShadow="lg"
         >
-          {!imageError && (
-            <Image
-              src="https://img.freepik.com/premium-vector/login-access-denied-vector-illustration-system-refuses-password-error-entry-computer-device-showing-user-does-have-permission-website-mobile-development_2175-1262.jpg"
-              alt="Access Denied"
-              borderRadius="lg"
-              mb={6}
-              maxW="100%"
-              onError={() => setImageError(true)}
+          <Flex
+            mx="auto"
+            mb={5}
+            w="76px"
+            h="76px"
+            borderRadius="2xl"
+            align="center"
+            justify="center"
+            bg={isDarkMode ? "rgba(249, 115, 22, 0.16)" : "orange.50"}
+          >
+            <Icon
+              as={FaExclamationTriangle}
+              boxSize={9}
+              color={isDarkMode ? theme.colors.orange[300] : theme.colors.orange[500]}
             />
-          )}
-
-          <Icon
-            as={FaExclamationTriangle}
-            boxSize={{ base: 12, md: 12 }}
-            color={isDarkMode ? theme.colors.orange[300] : theme.colors.orange[500]}
-            mb={4}
-          />
+          </Flex>
 
           <VStack spacing={4}>
             <Text

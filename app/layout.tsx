@@ -59,22 +59,31 @@ const RootLayout = observer(({ children }: { children: React.ReactNode }) => {
     }
   }, []);
 
+  const normalizedPathname = (pathname || "/").replace(/\/+$/, "") || "/";
+  const isAuthRoute =
+    normalizedPathname === "/login" ||
+    normalizedPathname === "/register" ||
+    normalizedPathname === "/forgot-password" ||
+    normalizedPathname === "/set-password" ||
+    normalizedPathname.startsWith("/reset-password");
+  const isRootRoute = normalizedPathname === "/";
+  const isDashboardPath =
+    normalizedPathname.startsWith("/dashboard") ||
+    normalizedPathname.startsWith("/employee");
+
   const getLayout = () => {
-    if (
-      pathname === "/login" ||
-      pathname === "/register" ||
-      pathname === "/forgot-password" ||
-      pathname?.startsWith("/reset-password")
-    ) {
+    if (isAuthRoute || (isRootRoute && !user)) {
       return AuthenticationLayout;
-    } else if (pathname?.startsWith("/dashboard") || pathname?.startsWith("/employee")) {
+    } else if (isDashboardPath) {
       return DashboardLayout;
+    }
+    if (isRootRoute) {
+      return AuthenticationLayout;
     }
     return MainLayout;
   };
 
   const LayoutComponent = getLayout();
-  const isDashboardPath = pathname?.startsWith("/dashboard") || pathname?.startsWith("/employee");
   const isLearnerThemeEnabled = !isDashboardPath;
   const isDashboardThemeEnabled = isDashboardPath && shouldUseCompanyDashboardBranding(user);
   const themeConfigSnapshot = isLearnerThemeEnabled
@@ -114,11 +123,12 @@ const RootLayout = observer(({ children }: { children: React.ReactNode }) => {
       <head>
         <title>{metadata.title}</title>
         <meta name="description" content={metadata.description} />
+        <meta property="og:image" content="/images/hrms-icon.png" />
         <meta
-          property="og:image"
-          content="https://www.Dentalhealth.com/images/logo.png"
+          name="viewport"
+          content="width=device-width, initial-scale=1, viewport-fit=cover"
         />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#0D1436" />
         <meta charSet="UTF-8" />
         <ColorModeScript initialColorMode="light" />
       </head>
