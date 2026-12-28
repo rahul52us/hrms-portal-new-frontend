@@ -649,30 +649,32 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
         <Drawer
           isOpen={openMobileSideDrawer}
           placement="left"
+          size="full"
+          autoFocus={false}
           onClose={() => setOpenMobileSideDrawer(false)}
         >
           <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
           <DrawerContent
             bg={userThemeColor || "transparent"}
             bgImage={sidebarGradient}
-            w="84vw"
-            maxW="316px"
-            h="100%"
-            maxH="100%"
-            borderTopRightRadius="26px"
-            borderBottomRightRadius="26px"
-            boxShadow="8px 0 40px rgba(0, 0, 0, 0.35)"
+            w="100%"
+            maxW="100%"
+            h="100dvh"
+            minH="100vh"
+            maxH="100dvh"
+            borderRadius="0"
+            boxShadow="none"
             overflow="hidden"
             display="flex"
             flexDirection="column"
             style={cssVars}
           >
-            {/* Native-style Drawer Header */}
+            {/* Native-style Full-Width Drawer Header */}
             <Flex
               align="center"
               justify="space-between"
               gap={3}
-              px={4}
+              px={{ base: 4, sm: 5 }}
               pt="max(env(safe-area-inset-top, 0px), 16px)"
               pb={3.5}
               bg="rgba(0, 0, 0, 0.18)"
@@ -683,15 +685,15 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
               <SidebarLogo showBrand inDrawer />
               <IconButton
                 aria-label="Close navigation menu"
-                icon={<FiX size={18} />}
+                icon={<FiX size={20} />}
                 onClick={() => setOpenMobileSideDrawer(false)}
-                w="36px"
-                h="36px"
-                minW="36px"
+                w="40px"
+                h="40px"
+                minW="40px"
                 borderRadius="full"
                 bg="rgba(255, 255, 255, 0.14)"
                 border="1px solid"
-                borderColor="rgba(255, 255, 255, 0.18)"
+                borderColor="rgba(255, 255, 255, 0.2)"
                 color="white"
                 flexShrink={0}
                 _hover={{ bg: "rgba(255, 255, 255, 0.24)" }}
@@ -701,11 +703,12 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
             </Flex>
 
             <DrawerBody
-              px={3}
-              pt={3.5}
-              pb={4}
+              px={{ base: 3.5, sm: 5 }}
+              pt={4}
+              pb={5}
               flex="1 1 auto"
               minH={0}
+              overflowX="hidden"
               overflowY="auto"
               sx={{
                 WebkitOverflowScrolling: "touch",
@@ -714,13 +717,13 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
               }}
             >
               {isSuperadmin && (
-                <Box mb={4} px={1}>
+                <Box mb={5} px={1}>
                   <Text
                     fontSize="10px"
-                    fontWeight="700"
-                    color="rgba(255,255,255,0.65)"
+                    fontWeight="800"
+                    color="rgba(255,255,255,0.6)"
                     textTransform="uppercase"
-                    letterSpacing="0.08em"
+                    letterSpacing="0.09em"
                     mb={2}
                   >
                     Active Company Scope
@@ -729,13 +732,26 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                 </Box>
               )}
               {isSuperadmin ? (
-                <SidebarAccordion
-                  items={sidebarData}
-                  onClick={onItemClick}
-                  onLeafClick={handleLeafItemClick}
-                  activeItemId={effectiveActiveItemId}
-                  expandedPath={expandedPath}
-                />
+                <Box>
+                  <Text
+                    fontSize="10px"
+                    fontWeight="800"
+                    color="rgba(255,255,255,0.55)"
+                    textTransform="uppercase"
+                    letterSpacing="0.09em"
+                    px={3}
+                    mb={1.5}
+                  >
+                    Navigation
+                  </Text>
+                  <SidebarAccordion
+                    items={sidebarData}
+                    onClick={onItemClick}
+                    onLeafClick={handleLeafItemClick}
+                    activeItemId={effectiveActiveItemId}
+                    expandedPath={expandedPath}
+                  />
+                </Box>
               ) : (
                 <VStack align="stretch" spacing={4}>
                   {[
@@ -914,18 +930,18 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                   <Icon as={FiChevronRight} boxSize={4} color="rgba(255,255,255,0.6)" flexShrink={0} />
                 </Flex>
 
-                <HStack spacing={2.5} w="full">
+                <HStack spacing={3} w="full">
                   <Button
-                    h="42px"
+                    h="46px"
                     flex={1}
                     variant="ghost"
                     color="white"
-                    bg="rgba(255,255,255,0.12)"
+                    bg="rgba(255,255,255,0.14)"
                     border="1px solid"
-                    borderColor="rgba(255,255,255,0.16)"
-                    _hover={{ bg: "rgba(255,255,255,0.22)" }}
+                    borderColor="rgba(255,255,255,0.22)"
+                    _hover={{ bg: "rgba(255,255,255,0.24)" }}
                     _active={{ transform: "scale(0.97)" }}
-                    leftIcon={<FiUser size={15} />}
+                    leftIcon={<FiUser size={16} />}
                     borderRadius="14px"
                     fontSize="13px"
                     fontWeight="700"
@@ -937,16 +953,16 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                     Profile
                   </Button>
                   <Button
-                    h="42px"
+                    h="46px"
                     flex={1}
                     variant="ghost"
-                    color="#FECACA"
-                    bg="rgba(239,68,68,0.18)"
+                    color="white"
+                    bg="rgba(220,38,38,0.38)"
                     border="1px solid"
-                    borderColor="rgba(248,113,113,0.3)"
-                    _hover={{ bg: "rgba(239,68,68,0.3)", color: "white" }}
+                    borderColor="rgba(254,202,202,0.4)"
+                    _hover={{ bg: "rgba(220,38,38,0.55)", color: "white" }}
                     _active={{ transform: "scale(0.97)" }}
-                    leftIcon={<FiLogOut size={15} />}
+                    leftIcon={<FiLogOut size={16} />}
                     borderRadius="14px"
                     fontSize="13px"
                     fontWeight="700"

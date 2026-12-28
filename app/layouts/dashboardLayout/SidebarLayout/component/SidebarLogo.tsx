@@ -93,7 +93,7 @@ const SidebarLogo: React.FC<SidebarLogoProps> = observer(({ showBrand = false, i
       {/* Brand text */}
       {shouldShowBrand && (
         <BrandText style={{ paddingRight: !inDrawer && showBrand ? "36px" : "0px", minWidth: 0, flex: 1 }}>
-          <CompanyName>{companyName}</CompanyName>
+          <CompanyName $inDrawer={inDrawer}>{companyName}</CompanyName>
           <TagLine>{tagLine}</TagLine>
         </BrandText>
       )}
@@ -158,9 +158,10 @@ const AvatarRing = styled.div<{
 `;
 
 const Monogram = styled.span`
-  font-family: "Sora", "DM Sans", sans-serif;
+  font-family: var(--font-lato), "Lato", system-ui, -apple-system, sans-serif;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   color: var(--sidebar-active-text, #ffffff);
 `;
 
@@ -170,16 +171,17 @@ const BrandText = styled.div`
   animation: ${fadeSlide} 0.25s ease both;
 `;
 
-const CompanyName = styled.h2`
-  font-family: "Sora", "DM Sans", sans-serif;
-  font-size: 14px;
-  font-weight: 700;
+const CompanyName = styled.h2<{ $inDrawer?: boolean }>`
+  font-family: var(--font-lato), "Lato", system-ui, -apple-system, sans-serif;
+  font-size: ${({ $inDrawer }) => ($inDrawer ? "16px" : "14px")};
+  font-weight: 800;
+  letter-spacing: -0.01em;
   color: var(--sidebar-active-text, #ffffff);
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 160px;
+  max-width: ${({ $inDrawer }) => ($inDrawer ? "100%" : "160px")};
 `;
 
 const TagLine = styled.span`

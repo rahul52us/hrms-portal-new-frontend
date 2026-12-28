@@ -60,10 +60,53 @@
 
   button,
   a,
-  [role="button"] {
+  [role="button"],
+  [role="tab"],
+  [role="tablist"],
+  nav,
+  header,
+  aside,
+  .chakra-badge {
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
+}
+
+/* Android & touch devices: prevent accidental long-press Copy/Share selection on app UI */
+@media (pointer: coarse), (max-width: 1024px) {
+  html,
+  body {
+    -webkit-user-select: none !important;
+    -moz-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none !important;
+  }
+
+  img,
+  svg,
+  a {
+    -webkit-user-drag: none;
+  }
+}
+
+/* Always preserve text selection & copy inside editable controls, code, and explicit opt-ins */
+input,
+textarea,
+select,
+[contenteditable="true"],
+[contenteditable=""],
+pre,
+code,
+.selectable-text,
+.allow-select,
+[data-selectable="true"] {
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
 }
 
 select,
