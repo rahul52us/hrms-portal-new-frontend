@@ -273,8 +273,8 @@ const MasterSettingsPage = observer(() => {
 
   const renderTabContent = (category: string, title: string, placeholder: string) => (
     <VStack align="stretch" spacing={6}>
-      <Flex gap={3} w={{ base: "100%", lg: "60%" }} align="center" flexWrap={{ base: "wrap", sm: "nowrap" }}>
-        <InputGroup size="sm">
+      <Flex gap={2.5} w={{ base: "100%", lg: "60%" }} align="center" flexWrap="nowrap">
+        <InputGroup size="sm" flex={1} minW={0}>
           <InputLeftElement pointerEvents="none" h="36px" color={muted}>
             <Icon as={FiEdit3} />
           </InputLeftElement>
@@ -303,8 +303,9 @@ const MasterSettingsPage = observer(() => {
           color="white"
           leftIcon={<FiPlus />}
           onClick={() => handleAddItem(category)}
-          minW="112px"
-          px={5}
+          minW={{ base: "88px", sm: "112px" }}
+          px={{ base: 4, sm: 5 }}
+          flexShrink={0}
           _hover={{ opacity: 0.92 }}
         >
           Add
@@ -449,8 +450,8 @@ const MasterSettingsPage = observer(() => {
 
         {selectedDomain && (
           <VStack align="stretch" spacing={6}>
-            <Flex gap={3} w={{ base: "100%", lg: "60%" }} align="center" flexWrap={{ base: "wrap", sm: "nowrap" }}>
-              <InputGroup size="sm">
+            <Flex gap={2.5} w={{ base: "100%", lg: "60%" }} align="center" flexWrap="nowrap">
+              <InputGroup size="sm" flex={1} minW={0}>
                 <InputLeftElement pointerEvents="none" h="36px" color={muted}>
                   <Icon as={FiEdit3} />
                 </InputLeftElement>
@@ -475,8 +476,9 @@ const MasterSettingsPage = observer(() => {
                 color="white"
                 leftIcon={<FiPlus />}
                 onClick={handleAddDomainSkill}
-                minW="112px"
-                px={5}
+                minW={{ base: "96px", sm: "112px" }}
+                px={{ base: 3.5, sm: 5 }}
+                flexShrink={0}
                 _hover={{ opacity: 0.92 }}
               >
                 Add Skill

@@ -26,9 +26,9 @@ function FormModel({
   const headerTextColor = useColorModeValue("gray.800", "white");
   const borderColor = useColorModeValue("gray.300", "gray.600")
   return (
-    <Modal isCentered={isCentered} size={size || "2xl"} isOpen={open} onClose={close} {...rest}>
-      <ModalOverlay style={{ backgroundColor: "rgba(0, 0, 0, 0.7)" }} />
-      <ModalContent borderRadius="xl" overflow="hidden" boxShadow="2xl">
+    <Modal isCentered={isCentered} motionPreset="slideInBottom" scrollBehavior="inside" size={size || "2xl"} isOpen={open} onClose={close} {...rest}>
+      <ModalOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+      <ModalContent className="apk-bottom-sheet" borderRadius="xl" overflow="hidden" boxShadow="2xl">
         {title && (
           <Flex
             justify="space-between"

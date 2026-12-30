@@ -68,9 +68,9 @@ export const Footer: React.FC = () => {
               <NextLink href="/" passHref legacyBehavior>
                 <ChakraLink _hover={{ textDecoration: "none" }} display="flex" alignItems="center" gap={3}>
                   <Image
-                    src="https://www.lmscert.com/Logo%20LMS%20-1-.svg"
+                    src="/images/logo.svg"
                     alt="HRMS Portal Logo"
-                    h={{ base: "34px", md: "40px" }}
+                    h={{ base: "32px", md: "38px" }}
                     objectFit="contain"
                   />
                   <Text
@@ -84,7 +84,7 @@ export const Footer: React.FC = () => {
                 </ChakraLink>
               </NextLink>
               <Text color={textColor} fontSize="sm" lineHeight="1.7">
-                Empowering learners worldwide with industry-standard certifications and expert-led courses.
+                Streamlining workforce management, attendance, leave, and payroll operations across your organization.
               </Text>
               <HStack spacing={2.5}>
                 {[FaTwitter, FaLinkedin, FaInstagram, FaYoutube].map((socialIcon, index) => (
@@ -132,7 +132,7 @@ export const Footer: React.FC = () => {
                 Support
               </Text>
               <Text fontSize="sm" color={textColor}>
-                Have questions? Reach out to our learning advisors.
+                Have questions? Reach out to our HR support team.
               </Text>
               <NextLink href="/contact-us" passHref legacyBehavior>
                 <ChakraLink

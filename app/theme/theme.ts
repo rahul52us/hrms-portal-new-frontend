@@ -320,13 +320,14 @@ export function createTintedDarkGradient(hex: string, isDark = false) {
 
 export function normalizeDashboardPathForModule(pathname?: string | null, isSuperadmin = false) {
   if (!pathname) return "";
-  if (isSuperadmin && (pathname === "/dashboard/admins" || pathname === "/dashboard/users")) {
+  const normalized = pathname.replace(/\/+$/, "") || "/";
+  if (isSuperadmin && (normalized === "/dashboard/admins" || normalized === "/dashboard/users")) {
     return "/dashboard/companies";
   }
-  if (isSuperadmin && pathname === "/dashboard/user-profile") {
+  if (isSuperadmin && normalized === "/dashboard/user-profile") {
     return "/dashboard/profile";
   }
-  return pathname;
+  return normalized;
 }
 
 export function shouldUseCompanyDashboardBranding(user?: Record<string, any> | null) {

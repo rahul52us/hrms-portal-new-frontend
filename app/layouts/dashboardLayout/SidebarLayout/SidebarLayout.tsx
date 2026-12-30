@@ -22,10 +22,10 @@ import {
   VStack,
   Drawer,
   DrawerBody,
-  DrawerCloseButton,
   DrawerContent,
   DrawerFooter,
   DrawerOverlay,
+  IconButton,
   useBreakpointValue,
   useColorMode,
   Tooltip,
@@ -44,7 +44,7 @@ import {
   normalizeDashboardPathForModule,
 } from "../../../theme/theme";
 import { FaCircle } from "react-icons/fa";
-import { FiLogOut, FiUser } from "react-icons/fi";
+import { FiChevronRight, FiLogOut, FiUser, FiX } from "react-icons/fi";
 import { PrivateAvatar } from "@/app/component/common/PrivateImage";
 import HeaderCompanySelector from "../HeaderLayout/component/CompanySelector/HeaderCompanySelector";
 import { authentication } from "../../../config/utils/routes";
@@ -241,23 +241,37 @@ const SidebarPopover = observer(
           justify={depth === 0 && isCollapsed ? "center" : "flex-start"}
           width="calc(100% - 8px)"
           cursor="pointer"
-          py={depth === 0 ? 2.5 : 2}
+          py={depth === 0 ? 2 : 1.5}
+          minH={{ base: "44px", xl: "38px" }}
           px={depth === 0 && isCollapsed ? 0 : 3}
           mx={1}
-          bg={itemIsActive ? "rgba(255,255,255,0.22)" : "transparent"}
+          bg={itemIsActive ? "rgba(255,255,255,0.18)" : "transparent"}
           boxShadow={itemIsActive ? activeShadow : "none"}
           color={itemIsActive ? ACTIVE_TEXT : INACTIVE_TEXT}
           fontWeight={itemIsActive ? "600" : "400"}
           fontSize="sm"
-          transition="all 0.15s ease"
-          borderRadius="12px"
-          borderLeft={itemIsActive ? "3px solid" : "3px solid transparent"}
-          borderColor={itemIsActive ? accentColor : "transparent"}
+          transition="background 0.15s ease, color 0.15s ease, transform 0.15s ease"
+          borderRadius="10px"
           position="relative"
+          _before={
+            itemIsActive && !(depth === 0 && isCollapsed)
+              ? {
+                  content: '""',
+                  position: "absolute",
+                  left: "0",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  width: "3px",
+                  height: "56%",
+                  borderRadius: "full",
+                  bg: accentColor,
+                }
+              : undefined
+          }
           _hover={{
-            bg: "rgba(255,255,255,0.12)",
-            borderColor: itemIsActive ? accentColor : "transparent",
-            transform: depth === 0 && isCollapsed ? "scale(1.04)" : "translateX(4px)",
+            bg: itemIsActive ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.10)",
+            color: ACTIVE_TEXT,
+            transform: depth === 0 && isCollapsed ? "scale(1.04)" : "translateX(2px)",
           }}
         >
           <Box
@@ -421,26 +435,36 @@ const SidebarAccordion = observer(
                     data-sidebar-item={item.url}
                     my={0.5}
                     px={3}
-                    py={2.5}
-                    borderRadius="8px"
-                    bg={itemIsActive ? "rgba(255,255,255,0.2)" : "transparent"}
+                    py={2}
+                    minH={{ base: "44px", xl: "38px" }}
+                    borderRadius="10px"
+                    bg={itemIsActive ? "rgba(255,255,255,0.18)" : "transparent"}
                     boxShadow={itemIsActive ? `0 4px 14px ${hexToRgba(accentColor, 0.25)}` : "none"}
                     color={itemIsActive ? ACTIVE_TEXT : INACTIVE_TEXT}
                     fontWeight={itemIsActive ? "600" : "400"}
                     fontSize="sm"
-                    transition="all 0.15s ease"
+                    position="relative"
+                    transition="background 0.15s ease, color 0.15s ease"
                     _focus={{ boxShadow: "none" }}
-                    _hover={{
-                      bg: itemIsActive ? "rgba(255,255,255,0.24)" : "rgba(255,255,255,0.12)",
-                      color: ACTIVE_TEXT,
-                      borderColor: itemIsActive ? accentColor : "transparent",
-                    }}
-                    borderLeft={
-                      itemIsActive ? "3px solid" : "3px solid transparent"
+                    _before={
+                      itemIsActive
+                        ? {
+                            content: '""',
+                            position: "absolute",
+                            left: "0",
+                            top: "50%",
+                            transform: "translateY(-50%)",
+                            width: "3px",
+                            height: "56%",
+                            borderRadius: "full",
+                            bg: accentColor,
+                          }
+                        : undefined
                     }
-                    borderColor={itemIsActive ? accentColor : "transparent"}
-                    borderRightRadius="8px"
-                    borderLeftRadius={itemIsActive ? "0" : "8px"}
+                    _hover={{
+                      bg: itemIsActive ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.10)",
+                      color: ACTIVE_TEXT,
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (!item.children) onLeafClick(item);
@@ -625,39 +649,81 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
         <Drawer
           isOpen={openMobileSideDrawer}
           placement="left"
+          size="full"
+          autoFocus={false}
           onClose={() => setOpenMobileSideDrawer(false)}
         >
           <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
           <DrawerContent
             bg={userThemeColor || "transparent"}
             bgImage={sidebarGradient}
-            maxW="320px"
-            borderTopRightRadius="24px"
-            borderBottomRightRadius="24px"
+            w="100%"
+            maxW="100%"
+            h="100dvh"
+            minH="100vh"
+            maxH="100dvh"
+            borderRadius="0"
+            boxShadow="none"
             overflow="hidden"
+            display="flex"
+            flexDirection="column"
             style={cssVars}
           >
-            <DrawerCloseButton
-              zIndex={20}
-              top={3.5}
-              right={3.5}
-              size="md"
-              borderRadius="full"
-              bg="rgba(255,255,255,0.16)"
-              color="white"
-              _hover={{ color: "white", bg: "rgba(255,255,255,0.28)" }}
-              _focus={{ boxShadow: "none" }}
-            />
-            <SidebarLogo showBrand />
-            <DrawerBody px={3} py={4} className="customScrollBar">
+            {/* Native-style Full-Width Drawer Header */}
+            <Flex
+              align="center"
+              justify="space-between"
+              gap={3}
+              px={{ base: 4, sm: 5 }}
+              pt="max(env(safe-area-inset-top, 0px), 16px)"
+              pb={3.5}
+              bg="rgba(0, 0, 0, 0.18)"
+              borderBottom="1px solid"
+              borderColor="rgba(255, 255, 255, 0.12)"
+              flexShrink={0}
+            >
+              <SidebarLogo showBrand inDrawer />
+              <IconButton
+                aria-label="Close navigation menu"
+                icon={<FiX size={20} />}
+                onClick={() => setOpenMobileSideDrawer(false)}
+                w="40px"
+                h="40px"
+                minW="40px"
+                borderRadius="full"
+                bg="rgba(255, 255, 255, 0.14)"
+                border="1px solid"
+                borderColor="rgba(255, 255, 255, 0.2)"
+                color="white"
+                flexShrink={0}
+                _hover={{ bg: "rgba(255, 255, 255, 0.24)" }}
+                _active={{ transform: "scale(0.92)" }}
+                transition="all 0.15s ease"
+              />
+            </Flex>
+
+            <DrawerBody
+              px={{ base: 3.5, sm: 5 }}
+              pt={4}
+              pb={5}
+              flex="1 1 auto"
+              minH={0}
+              overflowX="hidden"
+              overflowY="auto"
+              sx={{
+                WebkitOverflowScrolling: "touch",
+                scrollbarWidth: "none",
+                "&::-webkit-scrollbar": { display: "none" },
+              }}
+            >
               {isSuperadmin && (
-                <Box mb={4} px={1}>
+                <Box mb={5} px={1}>
                   <Text
                     fontSize="10px"
-                    fontWeight="700"
-                    color="rgba(255,255,255,0.65)"
+                    fontWeight="800"
+                    color="rgba(255,255,255,0.6)"
                     textTransform="uppercase"
-                    letterSpacing="0.08em"
+                    letterSpacing="0.09em"
                     mb={2}
                   >
                     Active Company Scope
@@ -665,29 +731,115 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                   <HeaderCompanySelector compact />
                 </Box>
               )}
-              <SidebarAccordion
-                items={sidebarData}
-                onClick={onItemClick}
-                onLeafClick={handleLeafItemClick}
-                activeItemId={effectiveActiveItemId}
-                expandedPath={expandedPath}
-              />
+              {isSuperadmin ? (
+                <Box>
+                  <Text
+                    fontSize="10px"
+                    fontWeight="800"
+                    color="rgba(255,255,255,0.55)"
+                    textTransform="uppercase"
+                    letterSpacing="0.09em"
+                    px={3}
+                    mb={1.5}
+                  >
+                    Navigation
+                  </Text>
+                  <SidebarAccordion
+                    items={sidebarData}
+                    onClick={onItemClick}
+                    onLeafClick={handleLeafItemClick}
+                    activeItemId={effectiveActiveItemId}
+                    expandedPath={expandedPath}
+                  />
+                </Box>
+              ) : (
+                <VStack align="stretch" spacing={4}>
+                  {[
+                    {
+                      label: "Overview",
+                      match: ["/employee", "/dashboard/hr", "/dashboard/timesheets", "/dashboard/user-profile", "/dashboard/calendar"],
+                    },
+                    {
+                      label: "People & Organization",
+                      match: ["/dashboard/users", "/dashboard/organization", "/dashboard/onboarding", "/dashboard/departments", "/dashboard/locations", "/dashboard/shifts", "/dashboard/assets", "/dashboard/projects"],
+                    },
+                    {
+                      label: "Time, Leave & Pay",
+                      match: ["/dashboard/workforce-policies", "/dashboard/requests", "/dashboard/my-attendance", "/dashboard/my-payslips", "/dashboard/attendance", "/dashboard/leave-management", "/dashboard/payroll"],
+                    },
+                    {
+                      label: "Administration",
+                      match: ["/dashboard/master-settings", "/dashboard/permissions"],
+                    },
+                  ].map((group) => {
+                    const groupItems = sidebarData.filter((item) =>
+                      group.match.includes(item.url)
+                    );
+                    if (!groupItems.length) return null;
+                    return (
+                      <Box key={group.label}>
+                        <Text
+                          fontSize="10px"
+                          fontWeight="800"
+                          color="rgba(255,255,255,0.52)"
+                          textTransform="uppercase"
+                          letterSpacing="0.09em"
+                          px={3}
+                          mb={1}
+                        >
+                          {group.label}
+                        </Text>
+                        <SidebarAccordion
+                          items={groupItems}
+                          onClick={onItemClick}
+                          onLeafClick={handleLeafItemClick}
+                          activeItemId={effectiveActiveItemId}
+                          expandedPath={expandedPath}
+                        />
+                      </Box>
+                    );
+                  })}
+                  {(() => {
+                    const knownUrls = new Set([
+                      "/employee", "/dashboard/hr", "/dashboard/timesheets", "/dashboard/user-profile", "/dashboard/calendar",
+                      "/dashboard/users", "/dashboard/organization", "/dashboard/onboarding", "/dashboard/departments",
+                      "/dashboard/locations", "/dashboard/shifts", "/dashboard/assets", "/dashboard/projects",
+                      "/dashboard/workforce-policies", "/dashboard/requests", "/dashboard/my-attendance",
+                      "/dashboard/my-payslips", "/dashboard/attendance", "/dashboard/leave-management",
+                      "/dashboard/payroll", "/dashboard/master-settings", "/dashboard/permissions",
+                    ]);
+                    const extraItems = sidebarData.filter((item) => !knownUrls.has(item.url));
+                    return extraItems.length ? (
+                      <Box>
+                        <Text fontSize="10px" fontWeight="800" color="rgba(255,255,255,0.52)" textTransform="uppercase" letterSpacing="0.09em" px={3} mb={1}>
+                          More
+                        </Text>
+                        <SidebarAccordion
+                          items={extraItems}
+                          onClick={onItemClick}
+                          onLeafClick={handleLeafItemClick}
+                          activeItemId={effectiveActiveItemId}
+                          expandedPath={expandedPath}
+                        />
+                      </Box>
+                    ) : null;
+                  })()}
+                </VStack>
+              )}
               {footerItems.length > 0 && (
                 <>
                   <Divider my={3} borderColor="rgba(255,255,255,0.12)" />
-                  {isSuperadmin && (
-                    <Text
-                      fontSize="10px"
-                      fontWeight="700"
-                      color="rgba(255,255,255,0.55)"
-                      textTransform="uppercase"
-                      letterSpacing="0.08em"
-                      px={3}
-                      mb={1.5}
-                    >
-                      Preferences
-                    </Text>
-                  )}
+                  <Text
+                    fontSize="10px"
+                    fontWeight="800"
+                    color="rgba(255,255,255,0.52)"
+                    textTransform="uppercase"
+                    letterSpacing="0.09em"
+                    px={3}
+                    mb={1}
+                  >
+                    Preferences
+                  </Text>
                   <SidebarAccordion
                     items={footerItems}
                     onClick={onItemClick}
@@ -700,43 +852,99 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
             </DrawerBody>
             {user && (
               <DrawerFooter
-                px={4}
-                py={3.5}
+                px={3.5}
+                pt={3}
+                pb="max(env(safe-area-inset-bottom, 0px), 16px)"
                 borderTop="1px solid"
                 borderColor="rgba(255,255,255,0.12)"
-                bg="rgba(0,0,0,0.18)"
+                bg="rgba(0,0,0,0.24)"
+                backdropFilter="blur(12px)"
                 flexDirection="column"
                 alignItems="stretch"
-                gap={3}
+                gap={2.5}
+                flexShrink={0}
               >
-                <HStack spacing={3} minW={0}>
-                  <PrivateAvatar
-                    src={user?.pic?.url || undefined}
-                    name={user?.name}
-                    size="sm"
+                <Flex
+                  as="button"
+                  type="button"
+                  w="full"
+                  align="center"
+                  gap={3}
+                  p={2.5}
+                  borderRadius="16px"
+                  bg="rgba(255,255,255,0.08)"
+                  border="1px solid"
+                  borderColor="rgba(255,255,255,0.12)"
+                  textAlign="left"
+                  transition="all 0.16s ease"
+                  _hover={{ bg: "rgba(255,255,255,0.14)" }}
+                  _active={{ transform: "scale(0.98)" }}
+                  onClick={() => {
+                    setOpenMobileSideDrawer(false);
+                    router.push("/dashboard/user-profile");
+                  }}
+                >
+                  <Box
+                    p="2px"
                     borderRadius="full"
-                    bg="whiteAlpha.300"
-                    color="white"
-                  />
+                    bg="rgba(255,255,255,0.22)"
+                    flexShrink={0}
+                  >
+                    <PrivateAvatar
+                      src={user?.pic?.url || undefined}
+                      name={user?.name || user?.username}
+                      size="sm"
+                      w="38px"
+                      h="38px"
+                      borderRadius="full"
+                      bg="rgba(255,255,255,0.18)"
+                      color="white"
+                      fontWeight="800"
+                    />
+                  </Box>
                   <Box minW={0} flex={1}>
-                    <Text fontSize="sm" fontWeight="700" color="white" noOfLines={1}>
+                    <Text fontSize="14px" fontWeight="700" color="white" lineHeight="1.2" noOfLines={1}>
                       {user?.name || user?.username}
                     </Text>
-                    <Text fontSize="xs" color="rgba(255,255,255,0.7)" noOfLines={1}>
-                      {formatRoleLabel(user?.role)}
-                    </Text>
+                    <Box
+                      display="inline-flex"
+                      alignItems="center"
+                      mt={1}
+                      px={2}
+                      py="2px"
+                      borderRadius="full"
+                      bg="rgba(255,255,255,0.14)"
+                    >
+                      <Text
+                        fontSize="10px"
+                        fontWeight="700"
+                        letterSpacing="0.05em"
+                        textTransform="uppercase"
+                        color="rgba(255,255,255,0.9)"
+                        noOfLines={1}
+                      >
+                        {formatRoleLabel(user?.role)}
+                      </Text>
+                    </Box>
                   </Box>
-                </HStack>
-                <HStack spacing={2}>
+                  <Icon as={FiChevronRight} boxSize={4} color="rgba(255,255,255,0.6)" flexShrink={0} />
+                </Flex>
+
+                <HStack spacing={3} w="full">
                   <Button
-                    size="sm"
+                    h="46px"
                     flex={1}
                     variant="ghost"
                     color="white"
-                    bg="rgba(255,255,255,0.12)"
-                    _hover={{ bg: "rgba(255,255,255,0.22)" }}
-                    leftIcon={<FiUser />}
-                    borderRadius="xl"
+                    bg="rgba(255,255,255,0.14)"
+                    border="1px solid"
+                    borderColor="rgba(255,255,255,0.22)"
+                    _hover={{ bg: "rgba(255,255,255,0.24)" }}
+                    _active={{ transform: "scale(0.97)" }}
+                    leftIcon={<FiUser size={16} />}
+                    borderRadius="14px"
+                    fontSize="13px"
+                    fontWeight="700"
                     onClick={() => {
                       setOpenMobileSideDrawer(false);
                       router.push("/dashboard/user-profile");
@@ -745,14 +953,19 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
                     Profile
                   </Button>
                   <Button
-                    size="sm"
+                    h="46px"
                     flex={1}
                     variant="ghost"
-                    color="red.200"
-                    bg="rgba(239,68,68,0.16)"
-                    _hover={{ bg: "rgba(239,68,68,0.28)", color: "white" }}
-                    leftIcon={<FiLogOut />}
-                    borderRadius="xl"
+                    color="white"
+                    bg="rgba(220,38,38,0.38)"
+                    border="1px solid"
+                    borderColor="rgba(254,202,202,0.4)"
+                    _hover={{ bg: "rgba(220,38,38,0.55)", color: "white" }}
+                    _active={{ transform: "scale(0.97)" }}
+                    leftIcon={<FiLogOut size={16} />}
+                    borderRadius="14px"
+                    fontSize="13px"
+                    fontWeight="700"
                     onClick={() => {
                       setOpenMobileSideDrawer(false);
                       doLogout();

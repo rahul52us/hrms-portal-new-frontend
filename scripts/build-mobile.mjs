@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,17 +25,18 @@ function readDotEnvValue(name) {
     return undefined;
   }
 
-  const pattern = new RegExp(`^\\s*${name}\\s*=\\s*(.*)\\s*$`);
-  const line = readFileSync(envPath, 'utf8')
-    .split(/\r?\n/)
-    .find((entry) => pattern.test(entry) && !entry.trim().startsWith('#'));
+  const content = readFileSync(envPath, 'utf8');
+  const pattern = new RegExp(`^\\s*${name}\\s*=\\s*("([\\s\\S]*?)"|'([\\s\\S]*?)'|([^\\r\\n#]*))`, 'gm');
+  const matches = [...content.matchAll(pattern)];
 
-  if (!line) {
-    return undefined;
+  for (let i = matches.length - 1; i >= 0; i -= 1) {
+    const raw = (matches[i][2] ?? matches[i][3] ?? matches[i][4] ?? '').trim();
+    if (raw) {
+      return raw.replace(/\s+/g, '');
+    }
   }
 
-  const value = line.replace(pattern, '$1').trim();
-  return value.replace(/^['"]|['"]$/g, '');
+  return undefined;
 }
 
 function getMobileBackendUrl() {
@@ -73,9 +74,35 @@ function getMobileBackendUrl() {
 
 const mobileBackendUrl = getMobileBackendUrl();
 
+function findJdk21Home() {
+  const candidates = [
+    process.env.JAVA_HOME,
+    'd:\\personal\\dental\\jdk21\\jdk-21.0.6+7',
+  ].filter(Boolean);
+
+  for (const dir of candidates) {
+    if (existsSync(dir) && /jdk[-_]?21/i.test(dir)) {
+      return dir;
+    }
+  }
+
+  for (const base of ['C:\\Program Files\\Microsoft', 'C:\\Program Files\\Java', 'C:\\Program Files\\Eclipse Adoptium']) {
+    if (!existsSync(base)) continue;
+    const match = readdirSync(base).find((name) => /jdk[-_]?21/i.test(name));
+    if (match) {
+      return resolve(base, match);
+    }
+  }
+
+  return undefined;
+}
+
 if (process.platform === 'win32') {
-  process.env.JAVA_HOME = 'd:\\personal\\dental\\jdk21\\jdk-21.0.6+7';
-  process.env.PATH = `d:\\personal\\dental\\jdk21\\jdk-21.0.6+7\\bin;${process.env.PATH}`;
+  const jdk21 = findJdk21Home();
+  if (jdk21) {
+    process.env.JAVA_HOME = jdk21;
+    process.env.PATH = `${jdk21}\\bin;${process.env.PATH}`;
+  }
 }
 
 function run(command, args, options = {}) {

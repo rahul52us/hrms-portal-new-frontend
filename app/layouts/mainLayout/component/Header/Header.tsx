@@ -40,7 +40,7 @@ const Header: React.FC = observer(() => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const pathname = usePathname();
+  const pathname = (usePathname() || '/').replace(/\/+$/, '') || '/';
   const router = useRouter();
   const { colorMode, toggleColorMode } = useColorMode();
   const user = stores.auth.user;
@@ -136,9 +136,9 @@ const Header: React.FC = observer(() => {
               <ChakraLink _hover={{ textDecoration: 'none' }} display="flex" alignItems="center" gap={{ base: 1, md: 3 }}>
                 <Box transition="transform 0.4s ease" _hover={{ transform: 'scale(1.06) rotate(-2deg)' }}>
                   <Image
-                    src="https://www.lmscert.com/Logo%20LMS%20-1-.svg"
+                    src="/images/logo.svg"
                     alt="HRMS Portal Logo"
-                    h={{ base: '32px', md: '48px' }}
+                    h={{ base: '30px', md: '42px' }}
                     objectFit="contain"
                   />
                 </Box>

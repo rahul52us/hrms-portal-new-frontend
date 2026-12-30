@@ -91,9 +91,9 @@ const ChangeManagerModal = observer(({ isOpen, onClose, user, onRefresh }: Props
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} isCentered size="md">
+    <Modal isOpen={isOpen} onClose={onClose} isCentered motionPreset="slideInBottom" scrollBehavior="inside" size="md">
       <ModalOverlay backdropFilter="blur(4px)" />
-      <ModalContent bg={bg} borderWidth="1px" borderColor={borderColor} borderRadius="20px" boxShadow={t.hoverShadow}>
+      <ModalContent className="apk-bottom-sheet" bg={bg} borderWidth="1px" borderColor={borderColor} borderRadius="20px" boxShadow={t.hoverShadow}>
         <ModalHeader borderBottomWidth="1px" borderColor={borderColor}>
           Change Reporting Manager
         </ModalHeader>

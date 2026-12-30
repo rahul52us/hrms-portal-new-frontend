@@ -42,6 +42,7 @@ import {
 } from "@chakra-ui/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useWorkspaceV2Tokens, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
+import { MobileSheetHandle, useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
 import {
   FiArchive,
   FiClock,
@@ -146,6 +147,8 @@ export default function SalaryComponentsWorkspace({ companyId, canManage }: Prop
   const componentDrawer = useDisclosure();
   const archiveDrawer = useDisclosure();
   const historyDrawer = useDisclosure();
+  const { drawerPlacement, drawerContentProps, sheetFooterProps, sheetBodyProps } =
+    useMobileBottomSheet();
   const [items, setItems] = useState<SalaryComponent[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -439,12 +442,13 @@ export default function SalaryComponentsWorkspace({ companyId, canManage }: Prop
         </Flex>
       </Box>
 
-      <Drawer isOpen={componentDrawer.isOpen} placement="right" onClose={componentDrawer.onClose} size="md">
-        <DrawerOverlay />
-        <DrawerContent>
-          <DrawerCloseButton />
-          <DrawerHeader borderBottomWidth="1px">{selected ? "Edit salary component" : "New salary component"}</DrawerHeader>
-          <DrawerBody py={5}>
+      <Drawer isOpen={componentDrawer.isOpen} placement={drawerPlacement} onClose={componentDrawer.onClose} size="md">
+        <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+        <DrawerContent {...drawerContentProps}>
+          <MobileSheetHandle />
+          <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+          <DrawerHeader borderBottomWidth="1px" pt={{ base: 2, md: 4 }}>{selected ? "Edit salary component" : "New salary component"}</DrawerHeader>
+          <DrawerBody py={5} {...sheetBodyProps}>
             <Stack spacing={5}>
               <FormControl isRequired>
                 <FormLabel>Component name</FormLabel>
@@ -535,12 +539,13 @@ export default function SalaryComponentsWorkspace({ companyId, canManage }: Prop
         </DrawerContent>
       </Drawer>
 
-      <Drawer isOpen={archiveDrawer.isOpen} placement="right" onClose={archiveDrawer.onClose} size="sm">
-        <DrawerOverlay />
-        <DrawerContent>
-          <DrawerCloseButton />
-          <DrawerHeader borderBottomWidth="1px">Archive salary component</DrawerHeader>
-          <DrawerBody py={5}>
+      <Drawer isOpen={archiveDrawer.isOpen} placement={drawerPlacement} onClose={archiveDrawer.onClose} size="sm">
+        <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+        <DrawerContent {...drawerContentProps}>
+          <MobileSheetHandle />
+          <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+          <DrawerHeader borderBottomWidth="1px" pt={{ base: 2, md: 4 }}>Archive salary component</DrawerHeader>
+          <DrawerBody py={5} {...sheetBodyProps}>
             <Stack spacing={4}>
               <Text>Archive <Text as="span" fontWeight="700">{selected?.name}</Text>? Existing historical references will remain valid.</Text>
               <FormControl isRequired>
@@ -550,19 +555,20 @@ export default function SalaryComponentsWorkspace({ companyId, canManage }: Prop
               </FormControl>
             </Stack>
           </DrawerBody>
-          <DrawerFooter borderTopWidth="1px" gap={3}>
+          <DrawerFooter borderTopWidth="1px" gap={3} {...sheetFooterProps}>
             <Button variant="ghost" onClick={archiveDrawer.onClose}>Cancel</Button>
             <Button colorScheme="red" isDisabled={archiveReason.trim().length < 3} isLoading={submitting} onClick={() => void archiveComponent()}>Archive</Button>
           </DrawerFooter>
         </DrawerContent>
       </Drawer>
 
-      <Drawer isOpen={historyDrawer.isOpen} placement="right" onClose={historyDrawer.onClose} size="md">
-        <DrawerOverlay />
-        <DrawerContent>
-          <DrawerCloseButton />
-          <DrawerHeader borderBottomWidth="1px">{selected?.name} history</DrawerHeader>
-          <DrawerBody py={5}>
+      <Drawer isOpen={historyDrawer.isOpen} placement={drawerPlacement} onClose={historyDrawer.onClose} size="md">
+        <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+        <DrawerContent {...drawerContentProps}>
+          <MobileSheetHandle />
+          <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+          <DrawerHeader borderBottomWidth="1px" pt={{ base: 2, md: 4 }}>{selected?.name} history</DrawerHeader>
+          <DrawerBody py={5} {...sheetBodyProps}>
             {auditLoading ? <Stack>{[1, 2, 3].map((value) => <Skeleton key={value} h="88px" />)}</Stack> : auditEntries.length === 0 ? <Text color={muted}>No audit events found.</Text> : (
               <Stack spacing={3}>
                 {auditEntries.map((entry) => (

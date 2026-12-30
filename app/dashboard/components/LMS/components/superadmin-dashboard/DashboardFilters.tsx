@@ -22,6 +22,7 @@ import {
   useDisclosure,
 } from "@chakra-ui/react";
 import { Filter, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
 import {
   DashboardFiltersValue,
   FilterOption,
@@ -54,6 +55,8 @@ export function DashboardFilters({
   onReset,
 }: DashboardFiltersProps) {
   const { isOpen, onOpen, onClose } = useDisclosure();
+  const { isMobile, drawerPlacement, drawerContentProps, sheetFooterProps, sheetBodyProps } =
+    useMobileBottomSheet();
   const bg = useColorModeValue("white", "gray.800");
   const borderColor = useColorModeValue("gray.200", "gray.700");
   const muted = useColorModeValue("gray.600", "gray.400");
@@ -214,13 +217,13 @@ export function DashboardFilters({
         </Box>
       </Box>
 
-      <Drawer isOpen={isOpen} placement="right" onClose={onClose} size="sm">
-        <DrawerOverlay />
-        <DrawerContent>
-          <DrawerCloseButton />
-          <DrawerHeader>Dashboard filters</DrawerHeader>
-          <DrawerBody>{fields}</DrawerBody>
-          <DrawerFooter gap={2}>
+      <Drawer isOpen={isOpen} placement={drawerPlacement} autoFocus={!isMobile} onClose={onClose} size="sm">
+        <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+        <DrawerContent {...drawerContentProps}>
+          <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+          <DrawerHeader flexShrink={0}>Dashboard filters</DrawerHeader>
+          <DrawerBody {...sheetBodyProps}>{fields}</DrawerBody>
+          <DrawerFooter gap={2} {...sheetFooterProps}>
             <Button variant="ghost" onClick={onReset}>
               Reset
             </Button>

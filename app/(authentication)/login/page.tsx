@@ -15,18 +15,33 @@ import {
 import { observer } from "mobx-react-lite";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { AuthLayout } from "../../../components/auth/AuthLayout";
 import { getDefaultAuthenticatedRoute } from "../../config/utils/roleAccess";
 import stores from "../../store/stores";
 
+const isAuthRedirectPath = (path: string) => {
+  const normalized = path.split("?")[0].replace(/\/+$/, "") || "/";
+  return (
+    normalized === "/" ||
+    normalized === "/login" ||
+    normalized === "/register" ||
+    normalized === "/forgot-password" ||
+    normalized === "/set-password" ||
+    normalized.startsWith("/reset-password")
+  );
+};
+
 const LoginFormContent = observer(() => {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, sessionReady } = stores.auth;
   const requestedRedirect = String(searchParams.get("redirect") || "").trim();
   const redirectTarget =
-    requestedRedirect.startsWith("/") && !requestedRedirect.startsWith("//")
+    requestedRedirect.startsWith("/") &&
+    !requestedRedirect.startsWith("//") &&
+    !isAuthRedirectPath(requestedRedirect)
       ? requestedRedirect
       : "";
 
@@ -39,9 +54,19 @@ const LoginFormContent = observer(() => {
   const [successText, setSuccessText] = useState("");
 
   const redirectAfterLogin = (fallbackUser?: any) => {
-    const user = stores.auth.user || fallbackUser || {};
-    router.replace(redirectTarget || getDefaultAuthenticatedRoute(user));
+    const activeUser = stores.auth.user || fallbackUser;
+    if (!activeUser) {
+      return false;
+    }
+    router.replace(redirectTarget || getDefaultAuthenticatedRoute(activeUser));
+    return true;
   };
+
+  useEffect(() => {
+    if (sessionReady && user) {
+      router.replace(redirectTarget || getDefaultAuthenticatedRoute(user));
+    }
+  }, [redirectTarget, router, sessionReady, user]);
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -61,14 +86,34 @@ const LoginFormContent = observer(() => {
         username: normalizedEmail,
         password,
       });
-      setSuccessText("Signed in successfully.");
-      setTimeout(() => redirectAfterLogin(response?.data), 300);
+      const redirected = redirectAfterLogin(response?.data?.user || response?.data);
+      if (redirected) {
+        setSuccessText("Signed in successfully.");
+      } else {
+        setErrorText("Unable to load your workspace profile. Please try again.");
+      }
     } catch (error: any) {
       setErrorText(error?.message || error?.error || "Invalid email or password.");
     } finally {
       setLoading(false);
     }
   };
+
+  if (sessionReady && user) {
+    return (
+      <div className="flex min-h-[100dvh] w-full flex-col items-center justify-center bg-[#0B1230] px-6 text-white">
+        <img
+          src="/images/hrms-icon.png"
+          alt="HRMS"
+          className="h-16 w-16 rounded-2xl shadow-[0_16px_40px_rgba(79,70,229,0.45)]"
+        />
+        <Loader2 className="mt-4 h-6 w-6 animate-spin text-cyan-300" />
+        <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-300">
+          Opening workspace...
+        </p>
+      </div>
+    );
+  }
 
   return (
     <AuthLayout

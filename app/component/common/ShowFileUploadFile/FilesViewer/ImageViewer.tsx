@@ -2,7 +2,7 @@ import { Image } from "@chakra-ui/react"
 
 const ImageViewer = ({url} : any) => {
   return (
-    <Image src={url} alt="psychiatrist clinics in Sector 63, Noida"/>
+    <Image src={url} alt="Uploaded document preview" maxW="100%" maxH="100%" objectFit="contain" />
   )
 }
 

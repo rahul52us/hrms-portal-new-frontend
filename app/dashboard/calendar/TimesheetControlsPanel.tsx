@@ -39,7 +39,10 @@ export default function TimesheetControlsPanel({ date, timezone, target, onChang
   }
   const invalid = reason.trim().length < 3 || action === "grant_exemption" && mode === "minutes" && (!minutes || !Number.isSafeInteger(Number(minutes)) || Number(minutes) < 1 || Number(minutes) > 1440) || action === "extend_deadline" && (!untilDate || !untilTime);
   return <Stack spacing={3} borderTopWidth="1px" borderColor={t.borderColor} pt={4} minW={0}>
-    <Flex gap={3} justify="space-between" align="center" wrap="wrap"><Text fontWeight="700" color={t.headingColor}>HR exemptions and extensions</Text><Button type="button" size="xs" borderRadius="full" borderColor={t.borderColor} variant="outline" isDisabled={saving} onClick={() => setRefresh((r) => r + 1)}>Reload controls</Button></Flex>
+    <Flex gap={2} justify="space-between" align="center" wrap="nowrap">
+      <Text fontWeight="700" fontSize="sm" color={t.headingColor} minW={0} noOfLines={2}>HR exemptions &amp; extensions</Text>
+      <Button type="button" size="xs" h="30px" px={3} borderRadius="full" borderColor={t.borderColor} variant="outline" flexShrink={0} isDisabled={saving} onClick={() => setRefresh((r) => r + 1)}>Reload</Button>
+    </Flex>
     {error ? <Alert status="error" borderRadius="12px"><AlertIcon />{error}</Alert> : null}
     {loading ? <Skeleton h="60px" borderRadius="12px" /> : data ? <>
       {data.control.exemption ? <Box p={3} borderRadius="12px" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.borderColor}><Badge borderRadius="full" px={2} colorScheme="teal">HR exemption</Badge><Text mt={1} fontSize="sm">{data.control.exemption.mode === "full_day" ? "Full timesheet requirement waived" : `${formatMinutes(data.control.exemption.minutes)} of the timesheet requirement waived`}</Text><Text fontSize="xs" color={t.mutedColor} overflowWrap="anywhere">{data.control.exemption.reason}</Text></Box> : null}

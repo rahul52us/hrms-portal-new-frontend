@@ -6,7 +6,7 @@ const serverUrl =
 
 const config: CapacitorConfig = {
   appId: 'com.hrms.frontend',
-  appName: 'HRMS Portal',
+  appName: 'HRMS',
   webDir: 'out',
   ...(serverUrl
     ? {

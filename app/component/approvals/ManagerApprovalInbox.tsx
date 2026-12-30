@@ -63,6 +63,7 @@ import { formatMinutes } from "@/app/dashboard/calendar/timesheetUi.utils";
 import TimesheetReviewDrawer from "@/app/dashboard/calendar/TimesheetReviewDrawer";
 import TimesheetApprovalQueue from "@/app/dashboard/calendar/TimesheetApprovalQueue";
 import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
+import { MobileSheetHandle, useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
 
 type ApprovalItem =
   | { kind: "leave"; request: LeaveRequest }
@@ -209,6 +210,8 @@ const requestSubmittedAt = (item: ApprovalItem) =>
 export default function ManagerApprovalInbox() {
   const toast = useToast();
   const details = useDisclosure();
+  const { isMobile, drawerPlacement, drawerContentProps, sheetFooterProps, sheetBodyProps } =
+    useMobileBottomSheet();
   const t = useWorkspaceV2Tokens();
   const surface = t.surfaceBg;
   const border = t.borderColor;
@@ -407,7 +410,7 @@ export default function ManagerApprovalInbox() {
                     <Text>{requestUnits(item)}</Text>
                   </HStack>
                 </Box>
-                <Button size="xs" h="32px" px={3.5} borderRadius="full" variant="outline" borderColor={border} leftIcon={<FiEye />} onClick={() => open(item)}>Review</Button>
+                <Button size="xs" h="32px" px={3.5} borderRadius="full" variant="outline" borderColor={border} alignSelf={{ base: "flex-end", md: "center" }} flexShrink={0} leftIcon={<FiEye />} onClick={() => open(item)}>Review</Button>
               </Flex>
             );
           })}
@@ -415,12 +418,13 @@ export default function ManagerApprovalInbox() {
         {items.length > 6 ? <Text px={5} py={2.5} borderTopWidth="1px" borderColor={t.subtleBorderColor} fontSize="xs" color={muted}>Showing the 6 most recent of {total} pending requests.</Text> : null}
       </Box>
 
-      <Drawer isOpen={details.isOpen} placement="right" size="md" onClose={details.onClose}>
-        <DrawerOverlay backdropFilter="blur(4px)" />
-        <DrawerContent bg={surface}>
-          <DrawerCloseButton />
-          <DrawerHeader borderBottomWidth="1px" borderColor={t.subtleBorderColor}>Review request</DrawerHeader>
-          <DrawerBody py={5}>
+      <Drawer isOpen={details.isOpen} placement={drawerPlacement} size={isMobile ? "md" : "md"} onClose={details.onClose}>
+        <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+        <DrawerContent bg={surface} {...drawerContentProps}>
+          <MobileSheetHandle />
+          <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+          <DrawerHeader borderBottomWidth="1px" borderColor={t.subtleBorderColor} pt={{ base: 2, md: 4 }}>Review request</DrawerHeader>
+          <DrawerBody py={5} {...sheetBodyProps}>
             {selected ? (
               <Stack spacing={5}>
                 <Box>
@@ -463,7 +467,7 @@ export default function ManagerApprovalInbox() {
               </Stack>
             ) : null}
           </DrawerBody>
-          <DrawerFooter borderTopWidth="1px" gap={2}>
+          <DrawerFooter borderTopWidth="1px" gap={2} {...sheetFooterProps}>
             <Button variant="outline" onClick={details.onClose}>Close</Button>
             <Button colorScheme="red" variant="outline" leftIcon={<FiX />} onClick={() => decide("reject")} isLoading={submitting}>Reject</Button>
             <Button colorScheme="green" leftIcon={<FiCheck />} onClick={() => decide("approve")} isLoading={submitting}>Approve</Button>

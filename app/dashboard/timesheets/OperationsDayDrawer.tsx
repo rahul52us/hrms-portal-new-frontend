@@ -97,7 +97,7 @@ export default function OperationsDayDrawer({
               </Flex>
             </Box>
 
-            <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={3}>
+            <SimpleGrid columns={{ base: 3, sm: 3 }} spacing={{ base: 2, sm: 3 }}>
               {[
                 ["Required", data.requiredMinutes],
                 ["Logged", data.loggedMinutes],
@@ -109,13 +109,14 @@ export default function OperationsDayDrawer({
                   borderWidth="1px"
                   borderColor={t.borderColor}
                   borderRadius="14px"
-                  p={3.5}
+                  p={{ base: 2.5, sm: 3.5 }}
                   boxShadow={t.cardShadow}
+                  minW={0}
                 >
-                  <Text fontSize="10px" textTransform="uppercase" letterSpacing="0.06em" color={t.mutedColor} fontWeight="800">
+                  <Text fontSize="10px" textTransform="uppercase" letterSpacing="0.05em" color={t.mutedColor} fontWeight="800" noOfLines={1}>
                     {label}
                   </Text>
-                  <Text fontSize="lg" fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                  <Text fontSize={{ base: "md", sm: "lg" }} fontWeight="800" color={t.headingColor} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
                     {formatMinutes(minutes as number | null)}
                   </Text>
                 </Box>

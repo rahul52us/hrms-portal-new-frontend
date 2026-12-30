@@ -53,9 +53,9 @@ const BulkUploadResultModal = ({
   const { totalRows, createdCount, failedCount, results: items = [] } = results;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="4xl" scrollBehavior="inside">
+    <Modal isOpen={isOpen} onClose={onClose} size="4xl" motionPreset="slideInBottom" scrollBehavior="inside">
       <ModalOverlay backdropFilter="blur(6px)" />
-      <ModalContent bg={t.surfaceBg} borderWidth="1px" borderColor={t.borderColor} borderRadius="20px" boxShadow={t.hoverShadow}>
+      <ModalContent className="apk-bottom-sheet" bg={t.surfaceBg} borderWidth="1px" borderColor={t.borderColor} borderRadius="20px" boxShadow={t.hoverShadow}>
         <ModalHeader borderBottomWidth="1px" borderColor={t.subtleBorderColor}>Upload Results</ModalHeader>
         <ModalCloseButton />
         <ModalBody>

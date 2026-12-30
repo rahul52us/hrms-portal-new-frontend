@@ -1,6 +1,7 @@
 "use client";
 
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
+import { MobileSheetHandle, useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
 import {
   LeaveEncashmentRequest,
   cancelApprovedLeaveEncashmentRequest,
@@ -82,6 +83,7 @@ export default function LeaveEncashmentsPanel({ companyId, canSettle, borderColo
   const t = useWorkspaceV2Tokens();
   const toast = useToast();
   const details = useDisclosure();
+  const { drawerPlacement, drawerContentProps, sheetBodyProps } = useMobileBottomSheet();
   const cancelDialog = useDisclosure();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [items, setItems] = useState<LeaveEncashmentRequest[]>([]);
@@ -243,12 +245,13 @@ export default function LeaveEncashmentsPanel({ companyId, canSettle, borderColo
         </Stack>
       )}
 
-      <Drawer isOpen={details.isOpen} placement="right" size="md" onClose={details.onClose}>
-        <DrawerOverlay />
-        <DrawerContent>
-          <DrawerCloseButton />
-          <DrawerHeader borderBottomWidth="1px">Encashment details</DrawerHeader>
-          <DrawerBody py={5}>
+      <Drawer isOpen={details.isOpen} placement={drawerPlacement} size="md" onClose={details.onClose}>
+        <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+        <DrawerContent {...drawerContentProps}>
+          <MobileSheetHandle />
+          <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+          <DrawerHeader borderBottomWidth="1px" pt={{ base: 2, md: 4 }}>Encashment details</DrawerHeader>
+          <DrawerBody py={5} {...sheetBodyProps}>
             {selected ? (
               <Stack spacing={5}>
                 <Box>

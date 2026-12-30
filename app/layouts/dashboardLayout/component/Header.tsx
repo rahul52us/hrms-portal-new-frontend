@@ -62,7 +62,7 @@ const Header: React.FC = observer(() => {
                 <Avatar
                   size="sm"
                   name={user?.name || 'User'}
-                  src={user?.pic?.url || 'https://bit.ly/broken-link'}
+                  src={user?.pic?.url || undefined}
                 />
                 <Text
                   color="white"

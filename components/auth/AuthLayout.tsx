@@ -76,11 +76,11 @@ export function AuthLayout({
           {/* Top Brand Header */}
           <div className="relative z-10 flex w-full max-w-[540px] items-center justify-between gap-4 pr-4">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/95 p-1.5 shadow-[0_0_28px_rgba(99,102,241,0.45)]">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl shadow-[0_0_28px_rgba(99,102,241,0.45)]">
                 <img
-                  src="/images/logo.svg"
+                  src="/images/hrms-icon.png"
                   alt="HRMS logo"
-                  className="h-full w-full object-contain"
+                  className="h-full w-full object-cover"
                 />
               </div>
               <div className="leading-none">
@@ -178,24 +178,26 @@ export function AuthLayout({
 
           {/* Mobile & Tablet Seamless Wave Header Banner */}
           <div
-            className="relative overflow-hidden px-5 pb-8 pt-5 text-white lg:hidden"
+            className="relative overflow-hidden px-5 pb-10 text-white lg:hidden"
             style={{
+              paddingTop: "max(env(safe-area-inset-top, 0px), 20px)",
               background:
                 "linear-gradient(135deg, #060918 0%, #11183C 58%, #2A216D 100%)",
             }}
           >
-            <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-cyan-400/20 blur-2xl" />
+            <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-cyan-400/20 blur-2xl" />
+            <div className="pointer-events-none absolute -bottom-10 left-4 h-36 w-36 rounded-full bg-violet-500/25 blur-2xl" />
             <div className="relative z-10 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white p-1.5 shadow-md">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl shadow-[0_8px_24px_rgba(79,70,229,0.5)] ring-1 ring-white/20">
                   <img
-                    src="/images/logo.svg"
+                    src="/images/hrms-icon.png"
                     alt="HRMS logo"
-                    className="h-full w-full object-contain"
+                    className="h-full w-full object-cover"
                   />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-extrabold tracking-tight text-white">
+                  <p className="truncate text-base font-extrabold tracking-tight text-white">
                     {eyebrow}
                   </p>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-200/85">
@@ -207,6 +209,15 @@ export function AuthLayout({
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 Portal
               </span>
+            </div>
+
+            <div className="relative z-10 mt-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200/90">
+                Human Resource Management
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-slate-200/85">
+                Attendance, leave, payroll, and team workflows in one secure workspace.
+              </p>
             </div>
 
             <svg
@@ -221,7 +232,10 @@ export function AuthLayout({
           </div>
 
           {/* Centered Form Container */}
-          <div className="relative z-10 flex flex-1 flex-col justify-start px-5 py-5 sm:justify-center sm:px-10 sm:py-6 lg:px-12 xl:px-14">
+          <div
+            className="relative z-10 flex flex-1 flex-col justify-center px-5 py-6 sm:px-10 sm:py-8 lg:px-12 xl:px-14"
+            style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 24px)" }}
+          >
             <div className="mx-auto w-full max-w-[420px]">
               <div className="mb-5 xl:mb-6">
                 <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-indigo-50/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-700">
@@ -241,6 +255,10 @@ export function AuthLayout({
               </div>
 
               {children}
+
+              <p className="mt-8 text-center text-[11px] font-medium text-slate-400 lg:hidden">
+                HRMS Portal &middot; Secure Enterprise Workspace
+              </p>
             </div>
           </div>
         </section>

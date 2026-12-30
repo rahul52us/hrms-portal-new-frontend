@@ -419,14 +419,14 @@ const MultiFormCreator = observer(() => {
       </Box>
 
       {/* Drawer for Form Details */}
-      <Drawer isOpen={isOpen} onClose={onClose} placement="right" size="md">
-        <DrawerOverlay bg="rgba(0,0,0,0.2)" />
-        <DrawerContent bg={cardBg} borderLeftRadius="lg" style={{minWidth:'80vw'}}>
-          <DrawerCloseButton mt={4} size="lg" color={textColor} />
-          <DrawerHeader fontSize="2xl" fontWeight="bold" py={6} px={6} color={textColor}>
+      <Drawer isOpen={isOpen} onClose={onClose} placement="bottom" autoFocus={false} size="full">
+        <DrawerOverlay bg="blackAlpha.600" backdropFilter="blur(4px)" />
+        <DrawerContent bg={cardBg} borderRadius="0" h="100dvh" minH="100dvh" maxH="100dvh" display="flex" flexDirection="column" overflow="hidden">
+          <DrawerCloseButton mt={3} size="lg" color={textColor} />
+          <DrawerHeader fontSize={{ base: "xl", md: "2xl" }} fontWeight="bold" py={{ base: 4, md: 6 }} px={{ base: 4, md: 6 }} color={textColor} flexShrink={0}>
             {selectedForm?.name}
           </DrawerHeader>
-          <DrawerBody p={6}>
+          <DrawerBody p={{ base: 4, md: 6 }} flex="1 1 auto" minH={0} overflowY="auto">
             {selectedForm && (
               <VStack spacing={6} align="stretch">
                 <Text fontSize="lg" fontWeight="semibold" color={textColor}>

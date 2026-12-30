@@ -191,10 +191,10 @@ const DepartmentClosureDrawer = ({
   };
 
   return (
-    <Drawer isOpen={isOpen} placement="right" size="full" onClose={onClose}>
-      <DrawerOverlay />
-      <DrawerContent bg={surface}>
-        <DrawerCloseButton />
+    <Drawer isOpen={isOpen} placement="bottom" size="full" onClose={onClose}>
+      <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+      <DrawerContent bg={surface} borderRadius="0" h={{ base: "100dvh", md: "100vh" }} maxH={{ base: "100dvh", md: "100vh" }} display="flex" flexDirection="column" overflow="hidden">
+        <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
         <DrawerHeader borderBottomWidth="1px" borderColor={borderColor} pr={12}>
           <Text>Transfer Employees</Text>
           <Text fontSize="sm" color={muted} fontWeight="500" mt={1}>

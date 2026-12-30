@@ -101,14 +101,58 @@ export default function OnboardingAutomationPanel({ accountKey }: { accountKey: 
       action={<HStack flexWrap="wrap"><IconButton aria-label="Refresh reminder checks" title="Refresh reminder checks" size="xs" h="32px" w="32px" borderRadius="full" variant="outline" borderColor={t.borderColor} isLoading={jobsLoading} icon={<FiRefreshCw />} onClick={() => setJobReload((n) => n + 1)} /><Button size="xs" h="32px" px={3.5} borderRadius="full" leftIcon={<FiPlay />} colorScheme="blue" isLoading={running} title={dirty ? "Save or reload settings before running" : "Run with saved settings"} isDisabled={!settings?.enabled || saving || dirty} onClick={run}>Run reminder check</Button></HStack>}
     >
       {jobsError && <Alert status="error" borderRadius="14px" mb={3}><AlertIcon />{jobsError}</Alert>}
-      <TableContainer borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" mb={3}><Table size="sm"><Thead bg={t.tableHeadBg}><Tr><Th>Started</Th><Th>Source</Th><Th>Status</Th><Th isNumeric>Checklists</Th><Th isNumeric>Notifications</Th><Th isNumeric>HR alerts</Th><Th>Details</Th><Th /></Tr></Thead><Tbody>
-        {!jobs.data.length && <Tr><Td colSpan={8}>{jobsLoading ? "Loading reminder checks..." : "No reminder checks yet."}</Td></Tr>}
-        {jobs.data.map((job) => <Tr key={job._id} _hover={{ bg: t.hoverSurfaceBg }}><Td>{date(job.createdAt)}</Td><Td>{job.source}</Td><Td><Badge borderRadius="full" px={2.5} colorScheme={job.status === "failed" ? "red" : job.status === "complete" ? "green" : "blue"}>{job.status}</Badge></Td><Td isNumeric>{job.metrics.checklists}</Td><Td isNumeric>{job.metrics.notifications}</Td><Td isNumeric>{job.metrics.escalations}</Td><Td whiteSpace="normal" minW="180px" maxW="320px"><Text fontSize="xs">{job.error || `${job.metrics.ownerIssues} owner/reviewer issues | ${job.metrics.skipped} inactive/moved employees skipped`}</Text></Td><Td>{job.active && job.status === "failed" && <Button size="xs" borderRadius="full" variant="outline" isLoading={retrying === job._id} isDisabled={!settings?.enabled} onClick={() => retry(job._id)}>Retry</Button>}</Td></Tr>)}
-      </Tbody></Table></TableContainer><Pager page={jobPage} pages={jobs.pagination.totalPages} onChange={setJobPage} />
+      <Box display={{ base: "none", lg: "block" }}>
+        <TableContainer borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" mb={3}><Table size="sm"><Thead bg={t.tableHeadBg}><Tr><Th>Started</Th><Th>Source</Th><Th>Status</Th><Th isNumeric>Checklists</Th><Th isNumeric>Notifications</Th><Th isNumeric>HR alerts</Th><Th>Details</Th><Th /></Tr></Thead><Tbody>
+          {!jobs.data.length && <Tr><Td colSpan={8} py={6} textAlign="center" color={t.mutedColor}>{jobsLoading ? "Loading reminder checks..." : "No reminder checks yet."}</Td></Tr>}
+          {jobs.data.map((job) => <Tr key={job._id} _hover={{ bg: t.hoverSurfaceBg }}><Td>{date(job.createdAt)}</Td><Td>{job.source}</Td><Td><Badge borderRadius="full" px={2.5} colorScheme={job.status === "failed" ? "red" : job.status === "complete" ? "green" : "blue"}>{job.status}</Badge></Td><Td isNumeric>{job.metrics.checklists}</Td><Td isNumeric>{job.metrics.notifications}</Td><Td isNumeric>{job.metrics.escalations}</Td><Td whiteSpace="normal" minW="180px" maxW="320px"><Text fontSize="xs">{job.error || `${job.metrics.ownerIssues} owner/reviewer issues | ${job.metrics.skipped} inactive/moved employees skipped`}</Text></Td><Td>{job.active && job.status === "failed" && <Button size="xs" borderRadius="full" variant="outline" isLoading={retrying === job._id} isDisabled={!settings?.enabled} onClick={() => retry(job._id)}>Retry</Button>}</Td></Tr>)}
+        </Tbody></Table></TableContainer>
+      </Box>
+      <Stack display={{ base: "flex", lg: "none" }} spacing={2.5} mb={3}>
+        {!jobs.data.length ? (
+          <Box py={7} px={4} textAlign="center" borderWidth="1px" borderStyle="dashed" borderColor={t.borderColor} borderRadius="14px" bg={t.subtleSurfaceBg}>
+            <Text fontSize="sm" fontWeight="600" color={t.mutedColor}>{jobsLoading ? "Loading reminder checks..." : "No reminder checks yet."}</Text>
+          </Box>
+        ) : jobs.data.map((job) => (
+          <Box key={job._id} p={3.5} borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" bg={t.subtleSurfaceBg}>
+            <HStack justify="space-between" align="center" gap={2}>
+              <Text fontWeight="700" fontSize="xs" color={t.headingColor}>{job.source}</Text>
+              <Badge borderRadius="full" px={2} colorScheme={job.status === "failed" ? "red" : job.status === "complete" ? "green" : "blue"}>{job.status}</Badge>
+            </HStack>
+            <Text fontSize="11px" color={t.mutedColor} mt={0.5}>{date(job.createdAt)}</Text>
+            <SimpleGrid columns={3} spacing={2} mt={2.5} pt={2} borderTopWidth="1px" borderColor={t.subtleBorderColor}>
+              <Box><Text fontSize="10px" fontWeight="700" color={t.mutedColor}>LISTS</Text><Text fontSize="xs" fontWeight="700">{job.metrics.checklists}</Text></Box>
+              <Box><Text fontSize="10px" fontWeight="700" color={t.mutedColor}>NOTIF.</Text><Text fontSize="xs" fontWeight="700">{job.metrics.notifications}</Text></Box>
+              <Box><Text fontSize="10px" fontWeight="700" color={t.mutedColor}>ALERTS</Text><Text fontSize="xs" fontWeight="700">{job.metrics.escalations}</Text></Box>
+            </SimpleGrid>
+            <Text fontSize="xs" color={t.mutedColor} mt={2}>{job.error || `${job.metrics.ownerIssues} owner/reviewer issues | ${job.metrics.skipped} inactive/moved employees skipped`}</Text>
+            {job.active && job.status === "failed" && <Button mt={2} size="xs" borderRadius="full" variant="outline" isLoading={retrying === job._id} isDisabled={!settings?.enabled} onClick={() => retry(job._id)}>Retry</Button>}
+          </Box>
+        ))}
+      </Stack>
+      <Pager page={jobPage} pages={jobs.pagination.totalPages} onChange={setJobPage} />
     </V2SectionCard>
     <V2SectionCard title="Settings history" subtitle="Audit trail of reminder configuration changes.">
       {auditError && <Alert status="error" borderRadius="14px" mb={3}><AlertIcon />{auditError}</Alert>}
-      <TableContainer borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" mb={3}><Table size="sm"><Thead bg={t.tableHeadBg}><Tr><Th>Changed</Th><Th>Changed by</Th><Th>Revision</Th><Th>Reason</Th></Tr></Thead><Tbody>{!audit.data.length && <Tr><Td colSpan={4}>{auditLoading ? "Loading settings history..." : "No settings changes yet."}</Td></Tr>}{audit.data.map((entry) => <Tr key={entry._id} _hover={{ bg: t.hoverSurfaceBg }}><Td>{date(entry.createdAt)}</Td><Td>{entry.actorName}</Td><Td>{entry.after.revision}</Td><Td whiteSpace="normal" maxW="500px">{entry.reason}</Td></Tr>)}</Tbody></Table></TableContainer><Pager page={auditPage} pages={audit.pagination.totalPages} onChange={setAuditPage} />
+      <Box display={{ base: "none", lg: "block" }}>
+        <TableContainer borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" mb={3}><Table size="sm"><Thead bg={t.tableHeadBg}><Tr><Th>Changed</Th><Th>Changed by</Th><Th>Revision</Th><Th>Reason</Th></Tr></Thead><Tbody>{!audit.data.length && <Tr><Td colSpan={4} py={6} textAlign="center" color={t.mutedColor}>{auditLoading ? "Loading settings history..." : "No settings changes yet."}</Td></Tr>}{audit.data.map((entry) => <Tr key={entry._id} _hover={{ bg: t.hoverSurfaceBg }}><Td>{date(entry.createdAt)}</Td><Td>{entry.actorName}</Td><Td>{entry.after.revision}</Td><Td whiteSpace="normal" maxW="500px">{entry.reason}</Td></Tr>)}</Tbody></Table></TableContainer>
+      </Box>
+      <Stack display={{ base: "flex", lg: "none" }} spacing={2.5} mb={3}>
+        {!audit.data.length ? (
+          <Box py={7} px={4} textAlign="center" borderWidth="1px" borderStyle="dashed" borderColor={t.borderColor} borderRadius="14px" bg={t.subtleSurfaceBg}>
+            <Text fontSize="sm" fontWeight="600" color={t.mutedColor}>{auditLoading ? "Loading settings history..." : "No settings changes yet."}</Text>
+          </Box>
+        ) : audit.data.map((entry) => (
+          <Box key={entry._id} p={3.5} borderWidth="1px" borderColor={t.borderColor} borderRadius="14px" bg={t.subtleSurfaceBg}>
+            <HStack justify="space-between" align="center" gap={2}>
+              <Text fontWeight="700" fontSize="xs" color={t.headingColor}>{entry.actorName}</Text>
+              <Badge borderRadius="full" px={2} fontSize="10px">v{entry.after.revision}</Badge>
+            </HStack>
+            <Text fontSize="11px" color={t.mutedColor} mt={0.5}>{date(entry.createdAt)}</Text>
+            <Text fontSize="xs" color={t.bodyColor} mt={1} wordBreak="break-word">{entry.reason}</Text>
+          </Box>
+        ))}
+      </Stack>
+      <Pager page={auditPage} pages={audit.pagination.totalPages} onChange={setAuditPage} />
     </V2SectionCard>
   </Stack>;
 }

@@ -349,8 +349,8 @@ export default function PayrollOneTimeInputsPanel({ companyId, run, onRunChanged
         <Flex p={4} borderTopWidth="1px" borderColor={border} justify="space-between" align="center"><Text fontSize="sm" color={muted}>{total} matching input{total === 1 ? "" : "s"}</Text><HStack><Button size="sm" variant="outline" isDisabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</Button><Text fontSize="sm">{page} / {totalPages}</Text><Button size="sm" variant="outline" isDisabled={page >= totalPages || loading} onClick={() => setPage((value) => value + 1)}>Next</Button></HStack></Flex>
       </Box>
 
-      <Modal isOpen={createDialog.isOpen} onClose={createDialog.onClose} isCentered size="xl">
-        <ModalOverlay /><ModalContent><ModalHeader>Add one-time payroll input</ModalHeader><ModalCloseButton />
+      <Modal isOpen={createDialog.isOpen} onClose={createDialog.onClose} isCentered motionPreset="slideInBottom" scrollBehavior="inside" size="xl">
+        <ModalOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" /><ModalContent className="apk-bottom-sheet" borderRadius="18px"><ModalHeader>Add one-time payroll input</ModalHeader><ModalCloseButton />
           <ModalBody><Stack spacing={4}>
             <FormControl><FormLabel>Find employee</FormLabel><Input value={employeeSearch} placeholder="Search the payroll run by employee name or code" onChange={(event) => { setEmployeeSearch(event.target.value); setEmployeeId(""); }} /><FormHelperText>Only employees imported into this payroll run can be selected.</FormHelperText></FormControl>
             <FormControl isRequired><FormLabel>Employee</FormLabel><Select value={employeeId} isDisabled={employeeOptionsLoading} onChange={(event) => setEmployeeId(event.target.value)}><option value="">Select employee</option>{employeeOptions.map((employee) => <option key={employee.employee} value={employee.employee}>{employee.employeeNameSnapshot} ({employee.employeeCodeSnapshot})</option>)}</Select></FormControl>
@@ -367,8 +367,8 @@ export default function PayrollOneTimeInputsPanel({ companyId, run, onRunChanged
         </ModalContent>
       </Modal>
 
-      <Modal isOpen={cancelDialog.isOpen} onClose={cancelDialog.onClose} isCentered>
-        <ModalOverlay /><ModalContent><ModalHeader>Cancel one-time input</ModalHeader><ModalCloseButton />
+      <Modal isOpen={cancelDialog.isOpen} onClose={cancelDialog.onClose} isCentered motionPreset="slideInBottom" scrollBehavior="inside">
+        <ModalOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" /><ModalContent className="apk-bottom-sheet" borderRadius="18px"><ModalHeader>Cancel one-time input</ModalHeader><ModalCloseButton />
           <ModalBody><Stack spacing={4}><Text>This reverses the amount from the draft run totals and keeps the original entry in audit history.</Text>{selectedInput ? <Box bg={subtle} borderRadius="md" p={3}><Text fontWeight="700">{selectedInput.employeeNameSnapshot} | {inputLabel(selectedInput.inputType)}</Text><Text fontSize="sm">{selectedInput.componentNameSnapshot} | {formatMoney(selectedInput.amountMinor, selectedInput.currency, selectedInput.currencyMinorUnits)}</Text></Box> : null}<FormControl isRequired><FormLabel>Cancellation reason</FormLabel><Textarea value={cancellationReason} maxLength={500} onChange={(event) => setCancellationReason(event.target.value)} /></FormControl></Stack></ModalBody>
           <ModalFooter gap={3}><Button variant="ghost" onClick={cancelDialog.onClose}>Keep input</Button><Button colorScheme="red" isLoading={submitting} isDisabled={cancellationReason.trim().length < 3} onClick={() => void cancelInput()}>Cancel input</Button></ModalFooter>
         </ModalContent>

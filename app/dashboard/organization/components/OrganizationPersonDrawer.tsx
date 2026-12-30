@@ -28,6 +28,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import { PrivateAvatar as Avatar } from "@/app/component/common/PrivateImage";
+import { MobileSheetHandle, useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
 import { useEffect, useState } from "react";
 
 type Props = {
@@ -85,6 +86,8 @@ const OrganizationPersonDrawer = ({
 }: Props) => {
   const { userStore } = stores;
   const toast = useToast();
+  const { drawerPlacement, drawerContentProps, sheetFooterProps, sheetBodyProps } =
+    useMobileBottomSheet();
   const [selectedManager, setSelectedManager] = useState<any>(null);
   const [isSaving, setIsSaving] = useState(false);
   const borderColor = useColorModeValue("gray.200", "gray.700");
@@ -139,15 +142,16 @@ const OrganizationPersonDrawer = ({
   };
 
   return (
-    <Drawer isOpen={isOpen} placement="right" size="md" onClose={onClose}>
-      <DrawerOverlay />
-      <DrawerContent>
-        <DrawerCloseButton />
-        <DrawerHeader borderBottomWidth="1px" borderColor={borderColor}>
+    <Drawer isOpen={isOpen} placement={drawerPlacement} size="md" onClose={onClose}>
+      <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+      <DrawerContent {...drawerContentProps}>
+        <MobileSheetHandle />
+        <DrawerCloseButton top={{ base: 3.5, md: 3 }} right={{ base: 3.5, md: 3 }} />
+        <DrawerHeader borderBottomWidth="1px" borderColor={borderColor} pt={{ base: 2, md: 4 }}>
           Employee hierarchy
         </DrawerHeader>
 
-        <DrawerBody py={5}>
+        <DrawerBody py={5} {...sheetBodyProps}>
           {node ? (
             <Stack spacing={6}>
               <HStack align="flex-start" spacing={4}>
@@ -329,7 +333,7 @@ const OrganizationPersonDrawer = ({
           ) : null}
         </DrawerBody>
 
-        <DrawerFooter borderTopWidth="1px" borderColor={borderColor}>
+        <DrawerFooter borderTopWidth="1px" borderColor={borderColor} {...sheetFooterProps}>
           <Button variant="ghost" onClick={onClose}>
             Close
           </Button>

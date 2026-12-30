@@ -109,7 +109,8 @@ const AddDepartmentModal = ({
       <ModalOverlay backdropFilter="blur(8px)" bg="blackAlpha.400" />
 
       <ModalContent
-        mx={{ base: 3, sm: 4 }}
+        className="apk-bottom-sheet"
+        mx={{ base: 0, sm: 4 }}
         borderRadius="18px"
         borderWidth="1px"
         borderColor={t.borderColor}

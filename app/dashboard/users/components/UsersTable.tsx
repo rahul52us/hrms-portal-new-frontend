@@ -12,6 +12,11 @@ import {
   Input,
   InputGroup,
   InputLeftElement,
+  Menu,
+  MenuButton,
+  MenuDivider,
+  MenuItem,
+  MenuList,
   Spinner,
   Stack,
   Table,
@@ -36,6 +41,7 @@ import {
   FiList,
   FiMail,
   FiMapPin,
+  FiMoreVertical,
   FiSearch,
   FiShield,
   FiTable,
@@ -724,72 +730,97 @@ const UsersTable = observer(({
                   </HStack>
 
                   <Flex
-                    align="center"
-                    gap={1.5}
+                    align={{ base: "stretch", md: "center" }}
+                    direction={{ base: "column", md: "row" }}
+                    gap={2}
                     flexShrink={0}
-                    wrap="wrap"
                     w={{ base: "full", md: "auto" }}
-                    justify={{ base: "flex-start", md: "flex-end" }}
+                    pt={{ base: 2, md: 0 }}
+                    borderTopWidth={{ base: "1px", md: "0" }}
+                    borderColor={t.subtleBorderColor}
                   >
-                    <Badge
-                      colorScheme={statusMeta.colorScheme}
-                      variant="subtle"
-                      borderRadius="full"
-                      px={2.5}
-                      py={0.5}
-                      fontSize="10px"
-                      fontWeight="700"
-                      display="inline-flex"
-                      alignItems="center"
-                      gap={1}
-                    >
-                      <Box w="5px" h="5px" borderRadius="full" bg={statusMeta.dotColor} />
-                      {statusMeta.label}
-                    </Badge>
-                    <Badge
-                      variant="subtle"
-                      colorScheme={user.passwordStatus === "SET" ? "blue" : "orange"}
-                      borderRadius="full"
-                      px={2}
-                      py={0.5}
-                      fontSize="10px"
-                    >
-                      {user.passwordStatus === "SET" ? "Password" : "Setup"}
-                    </Badge>
-                    <Button size="xs" h="28px" borderRadius="full" variant="outline" borderColor={t.borderColor} onClick={() => onProfileDetails(user)}>
-                      Profile
-                    </Button>
-                    <Button size="xs" h="28px" borderRadius="full" variant="outline" borderColor={t.borderColor} onClick={() => onView(user)}>
-                      View
-                    </Button>
-                    {canEdit && !restricted ? (
-                      <Button size="xs" h="28px" borderRadius="full" variant="outline" colorScheme="blue" onClick={() => onEdit(user)}>
-                        Edit
-                      </Button>
-                    ) : null}
-                    {onChangeManager && !restricted ? (
-                      <Button size="xs" h="28px" borderRadius="full" variant="outline" colorScheme="orange" onClick={() => onChangeManager(user)}>
-                        Manager
-                      </Button>
-                    ) : null}
-                    {canToggleStatus ? (
-                      <Button
-                        size="xs"
-                        h="28px"
+                    <HStack spacing={1.5} flexWrap="wrap">
+                      <Badge
+                        colorScheme={statusMeta.colorScheme}
+                        variant="subtle"
                         borderRadius="full"
-                        colorScheme={statusMeta.label !== "Inactive" ? "orange" : "green"}
-                        variant={statusMeta.label !== "Inactive" ? "outline" : "solid"}
-                        isLoading={statusUpdatingId === user._id}
-                        onClick={() => onToggleStatus?.(user)}
+                        px={2.5}
+                        py={0.5}
+                        fontSize="10px"
+                        fontWeight="700"
+                        display="inline-flex"
+                        alignItems="center"
+                        gap={1}
                       >
-                        {statusMeta.label !== "Inactive" ? "Deactivate" : "Activate"}
+                        <Box w="5px" h="5px" borderRadius="full" bg={statusMeta.dotColor} />
+                        {statusMeta.label}
+                      </Badge>
+                      <Badge
+                        variant="subtle"
+                        colorScheme={user.passwordStatus === "SET" ? "blue" : "orange"}
+                        borderRadius="full"
+                        px={2}
+                        py={0.5}
+                        fontSize="10px"
+                      >
+                        {user.passwordStatus === "SET" ? "Password" : "Setup"}
+                      </Badge>
+                    </HStack>
+                    <Flex align="center" gap={1.5} justify={{ base: "flex-end", md: "flex-end" }} flexWrap="nowrap">
+                      <Button size="xs" h="30px" px={3} borderRadius="full" variant="outline" borderColor={t.borderColor} flex={{ base: 1, md: "0 0 auto" }} onClick={() => onProfileDetails(user)}>
+                        Profile
                       </Button>
-                    ) : null}
-                    {canDelete && !restricted ? (
-                      <Button size="xs" h="28px" borderRadius="full" variant="outline" colorScheme="red" onClick={() => onDelete?.(user)}>
-                        Delete
+                      <Button size="xs" h="30px" px={3} borderRadius="full" variant="outline" borderColor={t.borderColor} flex={{ base: 1, md: "0 0 auto" }} onClick={() => onView(user)}>
+                        View
                       </Button>
-                    ) : null}
+                      {(canEdit && !restricted) || (onChangeManager && !restricted) || canToggleStatus || (canDelete && !restricted) ? (
+                        <Menu placement="bottom-end" isLazy>
+                          <MenuButton
+                            as={IconButton}
+                            aria-label="More employee actions"
+                            icon={<FiMoreVertical />}
+                            size="xs"
+                            h="30px"
+                            w="30px"
+                            minW="30px"
+                            borderRadius="full"
+                            variant="outline"
+                            borderColor={t.borderColor}
+                            flexShrink={0}
+                          />
+                          <MenuList borderRadius="14px" borderColor={t.borderColor} fontSize="sm" minW="180px" zIndex={1400}>
+                            {canEdit && !restricted ? (
+                              <MenuItem icon={<FiEdit2 />} onClick={() => onEdit(user)}>
+                                Edit employee
+                              </MenuItem>
+                            ) : null}
+                            {onChangeManager && !restricted ? (
+                              <MenuItem icon={<FiUserCheck />} onClick={() => onChangeManager(user)}>
+                                Change manager
+                              </MenuItem>
+                            ) : null}
+                            {canToggleStatus ? (
+                              <MenuItem
+                                icon={<FiShield />}
+                                isDisabled={statusUpdatingId === user._id}
+                                color={statusMeta.label !== "Inactive" ? "orange.500" : "green.500"}
+                                onClick={() => onToggleStatus?.(user)}
+                              >
+                                {statusMeta.label !== "Inactive" ? "Deactivate" : "Activate"}
+                              </MenuItem>
+                            ) : null}
+                            {canDelete && !restricted ? (
+                              <>
+                                <MenuDivider />
+                                <MenuItem icon={<FiTrash2 />} color="red.500" onClick={() => onDelete?.(user)}>
+                                  Delete employee
+                                </MenuItem>
+                              </>
+                            ) : null}
+                          </MenuList>
+                        </Menu>
+                      ) : null}
+                    </Flex>
                   </Flex>
                 </Flex>
               );

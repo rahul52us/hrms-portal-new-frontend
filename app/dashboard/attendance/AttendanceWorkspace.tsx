@@ -464,10 +464,11 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
               <Button size="sm" h="34px" borderRadius="full" borderColor={border} variant="outline" onClick={() => setAttendanceDate(dateKey(new Date()))}>Today</Button>
             </HStack>
             {canView ? (
-              <HStack spacing={2} flexWrap="wrap">
+              <Flex gap={2} flexWrap="wrap" w={{ base: "full", md: "auto" }}>
                 <Button
                   size="sm"
-                  h="34px"
+                  h={{ base: "36px", md: "34px" }}
+                  flex={{ base: "1 1 calc(50% - 4px)", sm: "0 0 auto" }}
                   borderRadius="full"
                   leftIcon={<FiLock />}
                   colorScheme={periodLocked ? "red" : "gray"}
@@ -477,14 +478,25 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
                   {periodView?.period.status === "locked" ? "Cycle locked" : "Cycle open"}
                 </Button>
                 {canProcess ? (
-                  <Button size="sm" h="34px" borderRadius="full" leftIcon={<FiPlay />} colorScheme="blue" variant="outline" isDisabled={periodLocked} onClick={() => setProcessorOpen(true)}>
+                  <Button
+                    size="sm"
+                    h={{ base: "36px", md: "34px" }}
+                    flex={{ base: "1 1 calc(50% - 4px)", sm: "0 0 auto" }}
+                    borderRadius="full"
+                    leftIcon={<FiPlay />}
+                    colorScheme="blue"
+                    variant="outline"
+                    isDisabled={periodLocked}
+                    onClick={() => setProcessorOpen(true)}
+                  >
                     Process day
                   </Button>
                 ) : null}
                 {canAdjust || canFinalize || canReopen ? (
                   <Button
                     size="sm"
-                    h="34px"
+                    h={{ base: "36px", md: "34px" }}
+                    flex={{ base: "1 1 calc(50% - 4px)", sm: "0 0 auto" }}
                     borderRadius="full"
                     leftIcon={<FiEdit3 />}
                     colorScheme="blue"
@@ -496,11 +508,23 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
                   </Button>
                 ) : null}
                 {canImport ? (
-                  <Button size="sm" h="34px" borderRadius="full" px={4} leftIcon={<FiUpload />} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} isDisabled={periodLocked} onClick={() => setImportOpen(true)}>
+                  <Button
+                    size="sm"
+                    h={{ base: "36px", md: "34px" }}
+                    flex={{ base: "1 1 calc(50% - 4px)", sm: "0 0 auto" }}
+                    borderRadius="full"
+                    px={4}
+                    leftIcon={<FiUpload />}
+                    bg={t.accentHex}
+                    color="white"
+                    _hover={{ opacity: 0.92 }}
+                    isDisabled={periodLocked}
+                    onClick={() => setImportOpen(true)}
+                  >
                     Import attendance
                   </Button>
                 ) : null}
-              </HStack>
+              </Flex>
             ) : null}
           </Flex>
         </Flex>

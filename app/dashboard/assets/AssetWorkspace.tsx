@@ -1,9 +1,9 @@
 "use client";
-import { Alert, AlertIcon, Box, Button, Checkbox, Flex, HStack, Input, InputGroup, InputLeftElement, Menu, MenuButton, MenuItem, MenuList, Select, SimpleGrid, Skeleton, Stack, Tab, TabList, TabPanel, TabPanels, Table, TableContainer, Tbody, Td, Text, Th, Thead, Tr, Tabs, Badge } from "@chakra-ui/react";
+import { Alert, AlertIcon, Box, Button, Checkbox, Flex, HStack, IconButton, Input, InputGroup, InputLeftElement, Menu, MenuButton, MenuDivider, MenuItem, MenuList, Select, Skeleton, Stack, Tab, TabList, TabPanel, TabPanels, Table, TableContainer, Tbody, Td, Text, Th, Thead, Tr, Tabs, Badge } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { FiBox, FiDownload, FiLayers, FiList, FiMaximize, FiPlus, FiPrinter, FiRefreshCw, FiSearch, FiUpload } from "react-icons/fi";
+import { FiBox, FiDownload, FiLayers, FiList, FiMaximize, FiMoreVertical, FiPlus, FiPrinter, FiRefreshCw, FiSearch, FiSliders, FiUpload } from "react-icons/fi";
 import stores from "@/app/store/stores";
 import PermissionGate from "@/app/component/common/PermissionGate";
 import Pagination from "@/app/component/common/pagination/Pagination";
@@ -38,6 +38,8 @@ function Inventory({ canManage, canImport, canExport, onOpen, onImport, onCatego
   const [exporting, setExporting] = useState(false), [downloadError, setDownloadError] = useState("");
   const [selection, setSelection] = useState<Record<string, AssetLabelSelection>>({}), [labels, setLabels] = useState<AssetLabelSelection[] | null>(null), [scanning, setScanning] = useState(false);
   const [exportsView, setExportsView] = useState<{ create: boolean } | null>(null);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const activeFilterCount = (status !== "all" ? 1 : 0) + (category ? 1 : 0) + (location ? 1 : 0);
   useEffect(() => { setSelection({}); }, [query, status, category?.value, location?.value]);
   useEffect(() => { const timer = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 300); return () => clearTimeout(timer); }, [search]);
   useEffect(() => {
@@ -54,16 +56,35 @@ function Inventory({ canManage, canImport, canExport, onOpen, onImport, onCatego
   const selectedCount = Object.keys(selection).length, visibleSelected = rows.data.filter(unit => Boolean(selection[unit._id])).length;
   return <Box bg={t.surfaceBg} borderWidth="1px" borderColor={t.borderColor} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden" minW={0}>
     <Box p={{ base: 3.5, md: 4 }} borderBottomWidth="1px" borderColor={t.borderColor}>
-      <Flex justify="space-between" align={{ base: "stretch", lg: "center" }} direction={{ base: "column", lg: "row" }} gap={3} mb={3}>
-        <HStack spacing={2.5} flexWrap="wrap">
-          <Text fontSize="sm" fontWeight="700" color={t.headingColor}>{rows.pagination.total} matching assets</Text>
-          {selectedCount > 0 && (
-            <HStack spacing={1.5} px={2.5} py={0.5} borderRadius="full" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.borderColor}>
-              <Text fontSize="xs" fontWeight="600" color={t.accentHex}>{selectedCount}/100 selected</Text>
-              <Button size="xs" variant="ghost" borderRadius="full" onClick={() => setSelection({})}>Clear</Button>
-            </HStack>
+      <Flex justify="space-between" align={{ base: "stretch", lg: "center" }} direction={{ base: "column", lg: "row" }} gap={2.5} mb={3}>
+        <Flex justify="space-between" align="center" gap={2} flexWrap="wrap">
+          <HStack spacing={2} flexWrap="wrap" minW={0}>
+            <Text fontSize="sm" fontWeight="700" color={t.headingColor}>{rows.pagination.total} matching assets</Text>
+            {selectedCount > 0 && (
+              <HStack spacing={1.5} px={2.5} py={0.5} borderRadius="full" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.borderColor}>
+                <Text fontSize="xs" fontWeight="600" color={t.accentHex}>{selectedCount}/100 selected</Text>
+                <Button size="xs" variant="ghost" borderRadius="full" onClick={() => setSelection({})}>Clear</Button>
+              </HStack>
+            )}
+          </HStack>
+          {canManage && (
+            <Button
+              display={{ base: "inline-flex", md: "none" }}
+              size="sm"
+              h="34px"
+              px={3.5}
+              borderRadius="full"
+              bg={t.accentHex}
+              color="white"
+              _hover={{ opacity: 0.92 }}
+              leftIcon={<FiPlus />}
+              flexShrink={0}
+              onClick={() => onOpen()}
+            >
+              Add asset
+            </Button>
           )}
-        </HStack>
+        </Flex>
         <Flex gap={2} flexWrap="wrap" display={{ base: "none", md: "flex" }} align="center">
           <HStack display={{ base: "none", lg: "flex" }} p={1} bg={t.subtleSurfaceBg} borderRadius="full" borderWidth="1px" borderColor={t.borderColor} spacing={0.5}>
             <Button size="xs" borderRadius="full" leftIcon={<FiList />} variant="ghost" fontWeight={viewMode === "table" ? "700" : "600"} bg={viewMode === "table" ? t.pillBg : "transparent"} color={viewMode === "table" ? t.pillColor : t.mutedColor} _hover={{ bg: viewMode === "table" ? t.pillBg : t.hoverSurfaceBg }} _active={{ bg: t.pillBg }} onClick={() => setViewMode("table")}>Table</Button>
@@ -76,23 +97,77 @@ function Inventory({ canManage, canImport, canExport, onOpen, onImport, onCatego
           <Button size="sm" h="34px" variant="outline" borderRadius="full" borderColor={t.borderColor} onClick={onCategories}>Categories</Button>
           {canManage && <Button size="sm" h="34px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={() => onOpen()}>Register asset</Button>}
         </Flex>
-        <SimpleGrid columns={2} gap={2} display={{ base: "grid", md: "none" }} w="full">
-          <Button size="sm" h="34px" w="full" variant="outline" borderRadius="full" borderColor={t.borderColor} leftIcon={<FiMaximize />} onClick={() => setScanning(true)}>Scan</Button>
-          {canExport && <Button size="sm" h="34px" w="full" variant="outline" borderRadius="full" borderColor={t.borderColor} leftIcon={<FiPrinter />} isDisabled={!selectedCount || loading || search.trim() !== query || Boolean(error)} onClick={() => setLabels(Object.values(selection))}>Labels{selectedCount ? ` (${selectedCount})` : ""}</Button>}
-          {canExport && <Menu><MenuButton as={Button} size="sm" h="34px" w="full" variant="outline" borderRadius="full" borderColor={t.borderColor} leftIcon={<FiDownload />} isLoading={exporting} isDisabled={loading || exporting || Boolean(error) || search.trim() !== query}>Export</MenuButton><MenuList borderRadius="14px" borderColor={t.borderColor}><MenuItem onClick={() => void download("xlsx")}>Excel (.xlsx)</MenuItem><MenuItem onClick={() => void download("csv")}>CSV (.csv)</MenuItem><MenuItem onClick={() => setExportsView({ create: true })}>Background CSV</MenuItem><MenuItem onClick={() => setExportsView({ create: false })}>My export history</MenuItem></MenuList></Menu>}
-          <Button size="sm" h="34px" w="full" variant="outline" borderRadius="full" borderColor={t.borderColor} leftIcon={canImport ? <FiUpload /> : undefined} onClick={onImport}>{canImport ? "Import CSV" : "Imports"}</Button>
-          <Button size="sm" h="34px" w="full" variant="outline" borderRadius="full" borderColor={t.borderColor} onClick={onCategories}>Categories</Button>
-          {canManage && <Button size="sm" h="34px" w="full" borderRadius="full" bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={() => onOpen()}>Register asset</Button>}
-        </SimpleGrid>
+        <Flex gap={2} align="center" display={{ base: "flex", md: "none" }} w="full">
+          <Button size="sm" h="36px" flex={1} variant="outline" borderRadius="full" borderColor={t.borderColor} leftIcon={<FiMaximize />} onClick={() => setScanning(true)}>
+            Scan
+          </Button>
+          <Button
+            size="sm"
+            h="36px"
+            flex={1}
+            variant={showMobileFilters || activeFilterCount > 0 ? "solid" : "outline"}
+            colorScheme={showMobileFilters || activeFilterCount > 0 ? "blue" : "gray"}
+            borderRadius="full"
+            borderColor={t.borderColor}
+            leftIcon={<FiSliders />}
+            onClick={() => setShowMobileFilters((v) => !v)}
+          >
+            Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
+          </Button>
+          <Menu placement="bottom-end" isLazy>
+            <MenuButton
+              as={IconButton}
+              aria-label="More asset actions"
+              icon={<FiMoreVertical />}
+              size="sm"
+              h="36px"
+              w="36px"
+              minW="36px"
+              variant="outline"
+              borderRadius="full"
+              borderColor={t.borderColor}
+            />
+            <MenuList borderRadius="14px" borderColor={t.borderColor} fontSize="sm" zIndex={1400}>
+              {canExport && (
+                <MenuItem icon={<FiPrinter />} isDisabled={!selectedCount || loading || search.trim() !== query || Boolean(error)} onClick={() => setLabels(Object.values(selection))}>
+                  Print labels{selectedCount ? ` (${selectedCount})` : ""}
+                </MenuItem>
+              )}
+              {canExport && (
+                <>
+                  <MenuItem icon={<FiDownload />} isDisabled={loading || exporting || Boolean(error) || search.trim() !== query} onClick={() => void download("xlsx")}>
+                    Export Excel (.xlsx)
+                  </MenuItem>
+                  <MenuItem icon={<FiDownload />} isDisabled={loading || exporting || Boolean(error) || search.trim() !== query} onClick={() => void download("csv")}>
+                    Export CSV (.csv)
+                  </MenuItem>
+                  <MenuItem icon={<FiDownload />} onClick={() => setExportsView({ create: true })}>
+                    Background CSV export
+                  </MenuItem>
+                  <MenuItem icon={<FiList />} onClick={() => setExportsView({ create: false })}>
+                    My export history
+                  </MenuItem>
+                  <MenuDivider />
+                </>
+              )}
+              <MenuItem icon={canImport ? <FiUpload /> : <FiList />} onClick={onImport}>
+                {canImport ? "Import CSV" : "Import history"}
+              </MenuItem>
+              <MenuItem icon={<FiLayers />} onClick={onCategories}>
+                Manage categories
+              </MenuItem>
+            </MenuList>
+          </Menu>
+        </Flex>
       </Flex>
       <Box display="grid" gridTemplateColumns={{ base: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", xl: "minmax(220px, 2fr) repeat(3, minmax(0, 1fr))" }} gap={2.5}>
         <InputGroup size="sm" gridColumn={{ base: "1 / -1", sm: "1 / -1", xl: "auto" }}>
-          <InputLeftElement pointerEvents="none" color={t.mutedColor} h="34px"><FiSearch /></InputLeftElement>
-          <Input aria-label="Search assets" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={t.borderColor} placeholder="Search name, tag, serial..." value={search} onChange={(event) => setSearch(event.target.value)} />
+          <InputLeftElement pointerEvents="none" color={t.mutedColor} h="36px"><FiSearch /></InputLeftElement>
+          <Input aria-label="Search assets" h="36px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={t.borderColor} placeholder="Search name, tag, serial..." value={search} onChange={(event) => setSearch(event.target.value)} />
         </InputGroup>
-        <Select aria-label="Asset status" size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={t.borderColor} value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="all">All statuses</option>{["available", "issued", "maintenance", "retired", "written_off", "disposed"].map((value) => <option key={value} value={value}>{statusLabel(value)}</option>)}</Select>
-        <Box minW={0}><AssetCategorySelect key={`category-filter:${reload}`} inputId="asset-category-filter" includeArchived clearable value={category} onChange={(value) => { setCategory(value); setPage(1); }} /></Box>
-        <Box minW={0} gridColumn={{ base: "auto", sm: "1 / -1", xl: "auto" }}><AssetLookup kind="locations" inputId="asset-inventory-filter" value={location} onChange={(value) => { setLocation(value); setPage(1); }} /></Box>
+        <Select display={{ base: showMobileFilters ? "block" : "none", md: "block" }} aria-label="Asset status" size="sm" h="36px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={t.borderColor} value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="all">All statuses</option>{["available", "issued", "maintenance", "retired", "written_off", "disposed"].map((value) => <option key={value} value={value}>{statusLabel(value)}</option>)}</Select>
+        <Box display={{ base: showMobileFilters ? "block" : "none", md: "block" }} minW={0}><AssetCategorySelect key={`category-filter:${reload}`} inputId="asset-category-filter" includeArchived clearable value={category} onChange={(value) => { setCategory(value); setPage(1); }} /></Box>
+        <Box display={{ base: showMobileFilters ? "block" : "none", md: "block" }} minW={0} gridColumn={{ base: "auto", sm: "1 / -1", xl: "auto" }}><AssetLookup kind="locations" inputId="asset-inventory-filter" value={location} onChange={(value) => { setLocation(value); setPage(1); }} /></Box>
       </Box>
     </Box>
     {(error || downloadError) && <Stack p={3.5} spacing={2}>{error && <Alert status="error" borderRadius="12px"><AlertIcon />{error}</Alert>}{downloadError && <Alert status="error" borderRadius="12px"><AlertIcon />{downloadError}</Alert>}</Stack>}
@@ -118,7 +193,7 @@ function Inventory({ canManage, canImport, canExport, onOpen, onImport, onCatego
                   <Text fontSize="xs" color={t.mutedColor} mt={0.5}>{asset.locationName || "No location"} {asset.holder ? `· Custodian: ${asset.holder.name} (${asset.holder.code})` : "· Unissued"}</Text>
                 </Box>
               </HStack>
-              <Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} flexShrink={0} onClick={() => onOpen(asset._id)}>Open</Button>
+              <Button size="xs" h="30px" px={3.5} variant="outline" borderRadius="full" borderColor={t.borderColor} bg={t.surfaceBg} alignSelf={{ base: "flex-end", sm: "center" }} flexShrink={0} onClick={() => onOpen(asset._id)}>Open</Button>
             </Flex>
           ))}
         </Stack>

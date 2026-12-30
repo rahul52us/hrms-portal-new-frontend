@@ -60,10 +60,53 @@
 
   button,
   a,
-  [role="button"] {
+  [role="button"],
+  [role="tab"],
+  [role="tablist"],
+  nav,
+  header,
+  aside,
+  .chakra-badge {
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
+}
+
+/* Android & touch devices: prevent accidental long-press Copy/Share selection on app UI */
+@media (pointer: coarse), (max-width: 1024px) {
+  html,
+  body {
+    -webkit-user-select: none !important;
+    -moz-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none !important;
+  }
+
+  img,
+  svg,
+  a {
+    -webkit-user-drag: none;
+  }
+}
+
+/* Always preserve text selection & copy inside editable controls, code, and explicit opt-ins */
+input,
+textarea,
+select,
+[contenteditable="true"],
+[contenteditable=""],
+pre,
+code,
+.selectable-text,
+.allow-select,
+[data-selectable="true"] {
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
 }
 
 select,
@@ -107,4 +150,72 @@ select::-ms-expand {
 
 [role="tabpanel"] {
   cursor: default;
+}
+
+@media (max-width: 767px) {
+  .chakra-tabs__tablist {
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
+    padding-right: 24px !important;
+  }
+
+  .chakra-modal__content-container:has(> .apk-bottom-sheet) {
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+
+  .apk-bottom-sheet {
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .apk-bottom-sheet > .chakra-modal__header {
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .apk-bottom-sheet > .chakra-modal__body {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+  }
+
+  .apk-bottom-sheet > .chakra-modal__footer {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px) !important;
+    flex-shrink: 0 !important;
+  }
+
+  .apk-bottom-sheet > .chakra-modal__close-btn {
+    top: max(env(safe-area-inset-top, 0px), 12px) !important;
+    right: 14px !important;
+  }
+
+  [role="dialog"] .chakra-modal__close-btn {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 9999px !important;
+  }
+
+  [role="dialog"] .chakra-modal__close-btn svg {
+    width: 15px !important;
+    height: 15px !important;
+  }
+
+  #chakra-toast-manager-bottom,
+  #chakra-toast-manager-bottom-left,
+  #chakra-toast-manager-bottom-right {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+  }
 }

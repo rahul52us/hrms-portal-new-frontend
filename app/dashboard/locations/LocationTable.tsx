@@ -146,10 +146,12 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
   return (
     <Box>
       {companyId && locationStore.locations.length > 0 && (
-        <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={{ base: 2.5, md: 3.5 }} mb={{ base: 3, md: 3.5 }}>
+        <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={{ base: 2.5, md: 3.5 }} mb={{ base: 3, md: 3.5 }}>
           <V2StatCard label="Total Locations" value={locationStore.pagination?.total || locationStore.locations.length} detail="Registered work sites" icon={FiMapPin} accent="blue" />
           <V2StatCard label="Active in View" value={activeCount} detail={`Out of ${locationStore.locations.length} shown`} icon={FiCheckCircle} accent="green" />
-          <V2StatCard label="Page" value={`${page} / ${totalPages}`} detail="Directory navigation" icon={FiFileText} accent="purple" />
+          <Box gridColumn={{ base: "span 2", sm: "auto" }} minW={0}>
+            <V2StatCard label="Page" value={`${page} / ${totalPages}`} detail="Directory navigation" icon={FiFileText} accent="purple" />
+          </Box>
         </SimpleGrid>
       )}
 
@@ -422,9 +424,9 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
         onSaved={handleSaved}
       />
 
-      <Modal isOpen={isDeleteOpen} onClose={onDeleteClose} isCentered scrollBehavior="inside" size={{ base: "xs", md: "md" }}>
-        <ModalOverlay backdropFilter="blur(8px)" bg="blackAlpha.300" />
-        <ModalContent mx={4} maxH="calc(100dvh - 32px)" borderRadius="2xl" bg={cardBg}>
+      <Modal isOpen={isDeleteOpen} onClose={onDeleteClose} isCentered motionPreset="slideInBottom" scrollBehavior="inside" size={{ base: "full", md: "md" }}>
+        <ModalOverlay backdropFilter="blur(8px)" bg="blackAlpha.400" />
+        <ModalContent className="apk-bottom-sheet" mx={{ base: 0, md: 4 }} maxH="calc(100dvh - 32px)" borderRadius="2xl" bg={cardBg}>
           <ModalHeader>
             <HStack>
               <Icon as={FiTrash2} color="red.500" />

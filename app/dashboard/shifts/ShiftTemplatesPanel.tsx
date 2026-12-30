@@ -99,10 +99,12 @@ const ShiftTemplatesPanel = observer(function ShiftTemplatesPanel({ companyId, c
 
   const publishedCount = items.filter((item) => Boolean(item.latestPublishedVersion)).length;
   return <Stack spacing={{ base: 3, md: 3.5 }}>
-    <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={{ base: 2.5, md: 3.5 }}>
+    <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={{ base: 2.5, md: 3.5 }}>
       <V2StatCard label="Matching Templates" value={loading ? "..." : pagination.total} detail="Scoped shift templates" icon={FiClock} accent="blue" />
       <V2StatCard label="Published in View" value={loading ? "..." : publishedCount} detail={`Out of ${items.length} shown`} icon={FiCheckCircle} accent="green" />
-      <V2StatCard label="Page" value={`${query.page} / ${pagination.totalPages}`} detail="Schedule directory page" icon={FiFileText} accent="purple" />
+      <Box gridColumn={{ base: "span 2", sm: "auto" }} minW={0}>
+        <V2StatCard label="Page" value={`${query.page} / ${pagination.totalPages}`} detail="Schedule directory page" icon={FiFileText} accent="purple" />
+      </Box>
     </SimpleGrid>
 
     <Box bg={t.surfaceBg} borderWidth="1px" borderColor={t.borderColor} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden" minW={0}>

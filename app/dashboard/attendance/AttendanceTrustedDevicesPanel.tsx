@@ -178,9 +178,9 @@ export default function AttendanceTrustedDevicesPanel() {
         </HStack>
       </Flex>
 
-      <Modal isOpen={decision.isOpen} onClose={decision.onClose} isCentered>
-        <ModalOverlay />
-        <ModalContent bg={t.surfaceBg} borderWidth="1px" borderColor={border} borderRadius="18px">
+      <Modal isOpen={decision.isOpen} onClose={decision.onClose} isCentered motionPreset="slideInBottom" scrollBehavior="inside">
+        <ModalOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+        <ModalContent className="apk-bottom-sheet" bg={t.surfaceBg} borderWidth="1px" borderColor={border} borderRadius="18px">
           <ModalHeader>{nextStatus === "trusted" ? "Trust browser" : "Revoke browser"}</ModalHeader>
           <ModalCloseButton />
           <ModalBody>

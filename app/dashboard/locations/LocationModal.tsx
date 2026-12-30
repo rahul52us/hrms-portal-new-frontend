@@ -138,9 +138,9 @@ const LocationModal = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} isCentered scrollBehavior="inside" size={{ base: "xs", md: "xl" }}>
+    <Modal isOpen={isOpen} onClose={onClose} isCentered motionPreset="slideInBottom" scrollBehavior="inside" size={{ base: "full", md: "xl" }}>
       <ModalOverlay backdropFilter="blur(8px)" bg="blackAlpha.400" />
-      <ModalContent mx={4} maxH="calc(100dvh - 32px)" bg={t.surfaceBg} borderWidth="1px" borderColor={t.borderColor} borderRadius="18px" overflow="hidden">
+      <ModalContent className="apk-bottom-sheet" mx={{ base: 0, md: 4 }} maxH="calc(100dvh - 32px)" bg={t.surfaceBg} borderWidth="1px" borderColor={t.borderColor} borderRadius="18px" overflow="hidden">
         <ModalHeader borderBottomWidth="1px" borderColor={t.borderColor}>
           <HStack spacing={3} pr={8}>
             <Box

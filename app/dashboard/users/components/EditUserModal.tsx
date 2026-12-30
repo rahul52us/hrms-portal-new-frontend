@@ -65,9 +65,9 @@ const EditUserModal = ({ isOpen, onClose, user, onSuccess }: EditUserModalProps)
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="lg">
+    <Modal isOpen={isOpen} onClose={onClose} size="lg" motionPreset="slideInBottom" scrollBehavior="inside">
       <ModalOverlay backdropFilter="blur(4px)" />
-      <ModalContent rounded="2xl" mx={4}>
+      <ModalContent className="apk-bottom-sheet" rounded="2xl" mx={{ base: 0, md: 4 }}>
         <ModalHeader borderBottomWidth="1px" borderColor={borderColor}>
           Edit User
         </ModalHeader>
@@ -75,7 +75,7 @@ const EditUserModal = ({ isOpen, onClose, user, onSuccess }: EditUserModalProps)
 
         <ModalBody py={6}>
           <VStack spacing={4} align="stretch">
-            <HStack gap={4}>
+            <HStack gap={4} flexDirection={{ base: "column", sm: "row" }} align="stretch">
               <CustomInput
                 label="Full Name *"
                 name="edit-name"

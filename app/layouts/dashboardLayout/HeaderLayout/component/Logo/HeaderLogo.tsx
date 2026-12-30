@@ -4,11 +4,15 @@ import { Box, Flex, IconButton, Text, useColorModeValue, useTheme } from "@chakr
 import { observer } from "mobx-react-lite";
 import { usePathname } from "next/navigation";
 import { BiLeftArrowAlt, BiRightArrowAlt } from "react-icons/bi";
+import { FiMenu } from "react-icons/fi";
 import stores from "../../../../../store/stores";
 import SearchBar from "../HeaderNavbar/SearchBar/SearchBar";
 
 const ROUTE_LABELS: Record<string, string> = {
+  "/employee": "My Dashboard",
   "/dashboard": "Platform Overview",
+  "/dashboard/company-settings": "Company Settings",
+  "/dashboard/remote-work": "Remote Work",
   "/dashboard/companies": "Companies Directory",
   "/dashboard/admins": "Companies Directory",
   "/dashboard/permissions": "Permissions Matrix",
@@ -47,7 +51,8 @@ const formatRouteFallback = (pathname?: string | null) => {
 };
 
 const HeaderLogo = observer(() => {
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  const pathname = rawPathname ? rawPathname.replace(/\/+$/, "") || "/" : null;
   const theme = useTheme();
   const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
   const brandDotColor = brandScale[500] || "#2563EB";
@@ -61,13 +66,32 @@ const HeaderLogo = observer(() => {
   const contextBorder = useColorModeValue("gray.200", "whiteAlpha.150");
 
   const {
-    layout: { fullScreenMode, openDashSidebarFun, isCallapse },
+    layout: { fullScreenMode, openDashSidebarFun, isCallapse, setOpenMobileSideDrawer },
   } = stores;
   const routeLabel =
     (pathname && ROUTE_LABELS[pathname]) || formatRouteFallback(pathname);
 
   return (
-    <Flex width="100%" minW={0} alignItems="center" gap={{ base: 2, md: 3 }}>
+    <Flex width="100%" minW={0} alignItems="center" gap={{ base: 2.5, md: 3 }}>
+      <IconButton
+        display={{ base: "inline-flex", xl: "none" }}
+        aria-label="Open navigation"
+        icon={<FiMenu size={20} />}
+        onClick={() => setOpenMobileSideDrawer(true)}
+        isRound
+        bg={toggleBg}
+        color={toggleColor}
+        border="1px solid"
+        borderColor={toggleBorder}
+        w="40px"
+        h="40px"
+        minW="40px"
+        flexShrink={0}
+        _hover={{ bg: toggleHoverBg, color: toggleHoverColor }}
+        _active={{ transform: "scale(0.95)" }}
+        transition="all 0.18s ease"
+      />
+
       <Flex display={{ base: "none", xl: "flex" }} alignItems="center" flexShrink={0}>
         {/* Sidebar collapse/expand toggle */}
         <IconButton
@@ -121,6 +145,19 @@ const HeaderLogo = observer(() => {
         />
       </Flex>
 
+      <Text
+        display={{ base: "block", lg: "none" }}
+        fontSize={{ base: "15px", sm: "16px" }}
+        fontWeight="800"
+        letterSpacing="-0.02em"
+        color={contextColor}
+        noOfLines={1}
+        minW={0}
+        flex={{ base: "1", md: "0 1 auto" }}
+      >
+        {routeLabel}
+      </Text>
+
       <Box
         display={{ base: "none", lg: "flex" }}
         alignItems="center"
@@ -139,7 +176,9 @@ const HeaderLogo = observer(() => {
         </Text>
       </Box>
 
-      <SearchBar />
+      <Box display={{ base: "none", md: "block" }} flex="1" minW={0} maxW="360px">
+        <SearchBar />
+      </Box>
     </Flex>
   );
 });
