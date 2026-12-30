@@ -27,6 +27,11 @@ export default function CalendarGrid({ anchor, mode, days, category, timesheets,
       id: `${day.date}:${kind}:${entries.length}`, title, start: day.date, allDay: true, backgroundColor: color, borderColor: color, textColor,
       extendedProps: { date: day.date, order: entries.length, category: kind === "pending_leave" ? "leave" : kind === "pending_wfh" ? "wfh" : kind },
     });
+    if (category === "all" && day.shift) {
+      const { start, end } = day.shift;
+      add(`${start} - ${end}${end < start ? " +1" : ""}`, "all",
+        isDark ? "#134E4A" : "#CCFBF1", isDark ? "#CCFBF1" : "#115E59");
+    }
     const timesheet = timesheets?.get(day.date);
     if (timesheet && (category === "all" || category === "timesheet")) {
       const warning = timesheet.shortHours || ["missing", "returned", "rejected", "setup_incomplete"].includes(timesheet.state);

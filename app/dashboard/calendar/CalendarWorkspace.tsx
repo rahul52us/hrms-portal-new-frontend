@@ -265,6 +265,12 @@ function CalendarWorkspace() {
           {shownDays.length ? shownDays.map((day) => <Flex key={day.date} as="button" aria-label={`Open planner day ${day.date}`} textAlign="left" w="full" p={3.5} gap={4} align="start" onClick={() => onDay(day.date)} bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={border} _hover={{ borderColor: t.accentHex, bg: t.hoverSurfaceBg }} borderRadius="14px">
             <Box w="85px" flexShrink={0}><Text fontWeight="800" fontSize="sm" color={t.headingColor}>{format(parseISO(day.date), "EEE, d")}</Text><Text fontSize="xs" color={muted}>{format(parseISO(day.date), "MMM yyyy")}</Text></Box>
             <HStack flexWrap="wrap" gap={2} minW={0}>
+              {category === "all" && day.shift && (
+                <Text fontSize="xs" fontWeight="600">
+                  {day.shift.name || "Shift"}: {day.shift.start} - {day.shift.end}
+                  {day.shift.end < day.shift.start ? " (next day)" : ""}
+                </Text>
+              )}
               {category === "all" && !day.onLeave && !day.wfh && !day.pendingLeave && !day.pendingWfh && !day.weeklyOff && !day.holidays.length && scope !== "mine" ? <Text fontSize="xs" color={muted}>{day.employees} {day.employees === 1 ? "employee" : "employees"}</Text> : null}
               {scope === "mine" && (category === "all" || category === "timesheet") && timesheetDays.get(day.date) ? <Badge borderRadius="full" px={2.5} colorScheme={timesheetColors[timesheetDays.get(day.date)!.state]} textTransform="none">{timesheetLabels[timesheetDays.get(day.date)!.state]} | {formatMinutes(timesheetDays.get(day.date)!.loggedMinutes)}{timesheetDays.get(day.date)!.shortHours ? " | Short hours" : ""}{timesheetDays.get(day.date)!.hrExemption ? " | HR exemption" : ""}</Badge> : null}
               {(category === "all" || category === "leave") && day.onLeave > 0 && <Badge borderRadius="full" px={2.5} colorScheme="blue">{day.onLeave} on leave</Badge>}

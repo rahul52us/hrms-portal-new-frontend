@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, AlertDescription, AlertIcon, Box, Stack } from "@chakra-ui/react";
+import { Alert, AlertDescription, AlertIcon, Box, Stack, Tab, TabList, TabPanel, TabPanels, Tabs } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
 import { FiClock } from "react-icons/fi";
 import PermissionGate from "@/app/component/common/PermissionGate";
@@ -10,6 +10,7 @@ import { normalizeRole } from "@/app/config/utils/roleAccess";
 import stores from "@/app/store/stores";
 import { policyReadContextKey } from "@/app/store/workforcePolicyStore/workforcePolicyStore";
 import ShiftTemplatesPanel from "./ShiftTemplatesPanel";
+import RosterPlanner from "./RosterPlanner";
 
 export default observer(function ShiftsWorkspace() {
   const { auth, companyStore } = stores;
@@ -23,11 +24,31 @@ export default observer(function ShiftsWorkspace() {
         <V2PageHeader
           icon={FiClock}
           eyebrow="WORKFORCE SCHEDULING"
-          titlePrefix="Shift"
-          titleHighlight="Templates"
-          subtitle="Configure reusable working hours, break rules, weekend patterns, and timezone schedules."
+          titlePrefix="Shifts &"
+          titleHighlight="Roster"
+          subtitle="Manage shift templates and plan employee schedules."
         />
-        {companyId ? <ShiftTemplatesPanel key={`${policyReadContextKey(auth.user, auth.role)}:${companyId}`} companyId={companyId} canManage={canManage} /> : <Alert status="warning" borderRadius="14px"><AlertIcon /><AlertDescription>A company account is required to view shifts.</AlertDescription></Alert>}
+        {companyId ? (
+          <Tabs isLazy key={`${policyReadContextKey(auth.user, auth.role)}:${companyId}:${canManage}`} minW={0}>
+            <TabList>
+              <Tab fontSize="sm">Shift templates</Tab>
+              <Tab fontSize="sm">Roster planner</Tab>
+            </TabList>
+            <TabPanels>
+              <TabPanel px={0}>
+                <ShiftTemplatesPanel companyId={companyId} canManage={canManage} />
+              </TabPanel>
+              <TabPanel px={0}>
+                <RosterPlanner companyId={companyId} />
+              </TabPanel>
+            </TabPanels>
+          </Tabs>
+        ) : (
+          <Alert status="warning" borderRadius="14px">
+            <AlertIcon />
+            <AlertDescription>A company account is required to view shifts.</AlertDescription>
+          </Alert>
+        )}
       </Stack>
     </Box>
   </PermissionGate>;

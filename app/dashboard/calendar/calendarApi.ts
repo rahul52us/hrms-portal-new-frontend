@@ -10,12 +10,14 @@ export type CalendarEvent = {
   employee: { id: string; name: string; code: string };
 };
 export type CalendarDay = {
+  shift?: { name?: string; start: string; end: string; timezone: string };
   date: string; employees: number; onLeave: number; wfh: number; pendingLeave: number; pendingWfh: number;
   weeklyOff: number; holiday: number; optionalHoliday: number; unconfigured: number;
   holidays: Array<{ name: string; type: string; isHalfDay: boolean; employees: number }>;
   events: CalendarEvent[];
 };
 export type CalendarRow = {
+  shiftName?: string;
   date: string; employee: { id: string; name: string; code: string }; department: string; team: string; officeLocation: string;
   dayType: string; holiday: { name: string; type: string; isHalfDay: boolean; description: string } | null;
   schedule: { isWorkingDay: boolean | null; startTime: string | null; endTime: string | null; defaultWorkMode?: "office" | "remote" };
