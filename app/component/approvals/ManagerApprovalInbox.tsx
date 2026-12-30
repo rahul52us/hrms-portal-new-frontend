@@ -62,6 +62,7 @@ import { listTimesheetSubmissions, TimesheetSubmission } from "@/app/dashboard/c
 import { formatMinutes } from "@/app/dashboard/calendar/timesheetUi.utils";
 import TimesheetReviewDrawer from "@/app/dashboard/calendar/TimesheetReviewDrawer";
 import TimesheetApprovalQueue from "@/app/dashboard/calendar/TimesheetApprovalQueue";
+import ShiftRequestsDrawer, { fetchShiftRequests } from "@/app/dashboard/shifts/ShiftRequestsDrawer";
 import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import { MobileSheetHandle, useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
 
@@ -226,6 +227,8 @@ export default function ManagerApprovalInbox() {
   const [timesheets, setTimesheets] = useState<TimesheetSubmission[]>([]), [timesheetTotal, setTimesheetTotal] = useState(0);
   const [timesheetReview, setTimesheetReview] = useState(""), [timesheetQueue, setTimesheetQueue] = useState(false);
   const [total, setTotal] = useState(0);
+  const [shiftTotal, setShiftTotal] = useState(0);
+  const [shiftQueue, setShiftQueue] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [selected, setSelected] = useState<ApprovalItem | null>(null);
@@ -234,7 +237,7 @@ export default function ManagerApprovalInbox() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [leaveResult, cancellationResult, encashmentResult, remoteWorkResult, compOffResult, regularizationResult, overtimeResult, timesheetResult] = await Promise.all([
+      const [leaveResult, cancellationResult, encashmentResult, remoteWorkResult, compOffResult, regularizationResult, overtimeResult, timesheetResult, shiftResult] = await Promise.all([
         fetchLeaveRequests({ scope: "approvals", status: "submitted", page: 1, limit: 20 }),
         fetchLeaveCancellationRequests({ scope: "approvals", status: "submitted", page: 1, limit: 20 }),
         fetchLeaveEncashmentRequests({ scope: "approvals", status: "submitted", page: 1, limit: 20 }),
@@ -243,6 +246,7 @@ export default function ManagerApprovalInbox() {
         fetchAttendanceRegularizationRequests({ scope: "approvals", status: "submitted", page: 1, limit: 20 }),
         fetchAttendanceOvertimeReviews({ scope: "approvals", status: "pending", page: 1, limit: 20 }),
         listTimesheetSubmissions({ scope: "approvals", page: 1, limit: 20 }),
+        fetchShiftRequests("approvals", 1).catch(() => null),
       ]);
       setLeaveRequests(leaveResult.items || []);
       setLeaveCancellations(cancellationResult.items || []);
@@ -252,6 +256,7 @@ export default function ManagerApprovalInbox() {
       setRegularizationRequests(regularizationResult.items || []);
       setOvertimeReviews(overtimeResult.items || []);
       setTimesheets(timesheetResult.data); setTimesheetTotal(timesheetResult.pagination.total);
+      if (shiftResult) setShiftTotal(shiftResult.total);
       setTotal(
         Number(leaveResult.pagination?.total || 0) +
         Number(cancellationResult.pagination?.total || 0) +
@@ -338,11 +343,11 @@ export default function ManagerApprovalInbox() {
     }
   };
 
-  if (loading && !timesheetReview && !timesheetQueue) {
+  if (loading && !timesheetReview && !timesheetQueue && !shiftQueue) {
     return null;
   }
 
-  if (!items.length && !timesheetReview && !timesheetQueue) {
+  if (!items.length && !timesheetReview && !timesheetQueue && !shiftTotal && !shiftQueue) {
     return null;
   }
 
@@ -360,11 +365,16 @@ export default function ManagerApprovalInbox() {
           <Box>
             <HStack>
               <Heading size="sm" color={t.headingColor}>Needs your approval</Heading>
-              <Badge colorScheme="orange" borderRadius="full" px={2.5} fontSize="11px">{total}</Badge>
+              <Badge colorScheme="orange" borderRadius="full" px={2.5} fontSize="11px">{total + shiftTotal}</Badge>
             </HStack>
-            <Text mt={0.5} fontSize="xs" color={muted}>Leave, WFH, comp-off, attendance, overtime, and timesheets assigned to you.</Text>
+            <Text mt={0.5} fontSize="xs" color={muted}>Leave, WFH, comp-off, attendance, shifts, overtime and timesheets assigned to you.</Text>
           </Box>
           <HStack flexWrap="wrap" spacing={2}>
+            {shiftTotal > 0 && (
+              <Button size="xs" h="32px" borderRadius="full" variant="outline" borderColor={border} onClick={() => setShiftQueue(true)}>
+                Shift approvals ({shiftTotal})
+              </Button>
+            )}
             {timesheetTotal ? (
               <Button size="xs" h="32px" borderRadius="full" variant="outline" borderColor={border} onClick={() => setTimesheetQueue(true)}>
                 Timesheet approvals ({timesheetTotal})
@@ -475,6 +485,7 @@ export default function ManagerApprovalInbox() {
         </DrawerContent>
       </Drawer>
       {timesheetReview ? <TimesheetReviewDrawer submissionId={timesheetReview} onClose={() => setTimesheetReview("")} onChanged={() => { void load(); }} /> : null}
+      {shiftQueue && <ShiftRequestsDrawer initialView="approvals" onClose={() => setShiftQueue(false)} onChanged={() => { void load(); }} />}
       {timesheetQueue ? <TimesheetApprovalQueue onClose={() => setTimesheetQueue(false)} onChanged={() => { void load(); }} /> : null}
     </>
   );

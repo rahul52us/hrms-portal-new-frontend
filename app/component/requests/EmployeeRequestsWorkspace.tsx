@@ -2,6 +2,7 @@
 
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import DocumentDownloadButton from "@/app/component/common/DocumentDownloadButton";
+import ShiftRequestsDrawer, { ShiftView } from "@/app/dashboard/shifts/ShiftRequestsDrawer";
 import { useWorkspaceV2Tokens, V2PageHeader } from "@/app/component/common/WorkspaceV2Primitives";
 import { MobileSheetHandle, useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
 import { useLeaveRequestSetup } from "@/app/component/leave/useLeaveRequestSetup";
@@ -202,6 +203,20 @@ function requestDetail(item: UnifiedRequest) {
 }
 
 export default function EmployeeRequestsWorkspace() {
+  const [shiftView, setShiftView] = useState<{ view: ShiftView; date?: string }>();
+
+  // Calendar selects a day; approval notifications open the appropriate inbox.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const view = url.searchParams.get("shifts");
+    if (view !== "mine" && view !== "new" && view !== "approvals") return;
+    const date = url.searchParams.get("shiftDate") || "";
+    setShiftView({ view, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined });
+    url.searchParams.delete("shifts");
+    url.searchParams.delete("shiftDate");
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
+
   const toast = useToast();
   const {
     isOpen: isRequestDrawerOpen,
@@ -791,9 +806,11 @@ export default function EmployeeRequestsWorkspace() {
           eyebrow="SELF-SERVICE REQUESTS"
           titlePrefix="My"
           titleHighlight="Requests"
-          subtitle="Apply and track leave, work-from-home, comp-off, attendance, and encashment requests."
+          subtitle="Track leave, work-from-home, comp-off, attendance, shift and encashment requests."
           actions={
-            <HStack spacing={2} w={{ base: "full", sm: "auto" }}>
+            <HStack spacing={2} flexWrap="wrap" w={{ base: "full", sm: "auto" }}>
+              <Button size="sm" h="36px" borderRadius="full" variant="outline" borderColor={border}
+                onClick={() => setShiftView({ view: "mine" })}>Shift requests</Button>
               <Button size="sm" h="36px" flex={{ base: 1, sm: "0 0 auto" }} variant="outline" borderRadius="full" borderColor={border} bg={surface} leftIcon={<FiRefreshCw />} onClick={() => { void load(); }} isLoading={loading}>Refresh</Button>
               <Button size="sm" h="36px" flex={{ base: 1, sm: "0 0 auto" }} borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={() => openRequest()} isDisabled={balancesLoading}>New request</Button>
             </HStack>
@@ -957,6 +974,7 @@ export default function EmployeeRequestsWorkspace() {
         </Tabs>
       </Stack>
 
+      {shiftView && <ShiftRequestsDrawer initialView={shiftView.view} date={shiftView.date} onClose={() => setShiftView(undefined)} />}
       <Drawer isOpen={isRequestDrawerOpen} placement={drawerPlacement} size="lg" autoFocus={false} onClose={closeRequestDrawer}>
         <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
         <DrawerContent {...drawerContentProps}>

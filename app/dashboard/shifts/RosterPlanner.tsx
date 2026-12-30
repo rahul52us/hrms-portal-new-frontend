@@ -13,6 +13,7 @@ import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitiv
 import { Cell, Employee, Entry, Period, Roster, cellKey, copyWeek, hours, periodDays, preview, target } from "./roster";
 import RosterGrid from "./RosterGrid";
 import RosterHistory from "./RosterHistory";
+import RosterRotations from "./RosterRotations";
 
 type Action = "draft" | "validate" | "publish" | "discard";
 type Review = { action: "publish" | "discard" | "draft"; entries: Entry[]; title: string };
@@ -34,6 +35,8 @@ export default function RosterPlanner({ companyId }: { companyId: string }) {
   const [choice, setChoice] = useState("");
   const [copied, setCopied] = useState<Employee | null>(null);
   const [history, setHistory] = useState<Cell | null>(null);
+  const [rotationsOpen, setRotationsOpen] = useState(false);
+  const [rotationId, setRotationId] = useState("");
   const [review, setReview] = useState<Review | null>(null);
   const [reason, setReason] = useState("");
 
@@ -215,6 +218,9 @@ export default function RosterPlanner({ companyId }: { companyId: string }) {
                   isDisabled={saving || !editable || !choice}>
                   Save draft
                 </Button>
+                <Button size="sm" variant="outline" isDisabled={saving} onClick={() => setRotationsOpen(true)}>
+                  Rotations
+                </Button>
                 <Button size="sm" variant="outline" isDisabled={!drafts.length || saving}
                   onClick={() => setSelection(new Set(drafts.map(cellKey)))}>
                   Select drafts ({drafts.length})
@@ -269,6 +275,19 @@ export default function RosterPlanner({ companyId }: { companyId: string }) {
       )}
 
       {history && <RosterHistory companyId={companyId} cell={history} onClose={() => setHistory(null)} />}
+      {rotationsOpen && data?.canManage && (
+        <RosterRotations
+          companyId={companyId} selected={selected} options={data.options} start={fromDate} end={toDate}
+          initialRotationId={rotationId}
+          onGoToStart={(id, date) => {
+            setRotationId(id);
+            setRotationsOpen(false);
+            setAnchor(parseISO(date));
+          }}
+          onClose={() => setRotationsOpen(false)}
+          onGenerated={() => { setRotationsOpen(false); setReload(value => value + 1); }}
+        />
+      )}
       {review && (
         <Modal isOpen onClose={() => !saving && setReview(null)} scrollBehavior="inside">
           <ModalOverlay />
@@ -278,6 +297,8 @@ export default function RosterPlanner({ companyId }: { companyId: string }) {
               <Text mb={3} fontSize="sm">
                 {review.entries.length} employee dates.
                 {review.action === "publish" && " Employees will receive a notification."}
+                {review.action === "publish" && !!data?.minimumRestMinutes &&
+                  " Minimum rest: " + (data.minimumRestMinutes / 60) + " hours."}
                 {review.action === "discard" && " Published shifts will not change."}
                 {review.action === "draft" && " Only editable dates with a source shift are copied. Existing drafts on these dates will be replaced."}
               </Text>

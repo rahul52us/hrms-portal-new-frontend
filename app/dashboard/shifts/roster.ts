@@ -4,6 +4,7 @@ export type Shift = {
   kind: "shift" | "off" | "default";
   name: string;
   scheduleId?: string;
+  versionId?: string;
   versionNumber?: number;
   start?: string;
   end?: string;
@@ -27,6 +28,7 @@ export type Roster = {
   employees: Employee[];
   options: { id: string; name: string; code: string }[];
   canManage: boolean;
+  minimumRestMinutes: number;
   total: number;
   page: number;
   pages: number;

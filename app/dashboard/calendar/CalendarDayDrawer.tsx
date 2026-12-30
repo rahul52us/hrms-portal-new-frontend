@@ -86,6 +86,12 @@ export default function CalendarDayDrawer({ date, params, initialCategory, initi
         {canApplyForSelf ? (
           <HStack flexWrap="wrap">
             <Button onClick={() => navigate(() => router.push(`/dashboard/requests?applyDate=${date || ""}`))} size="sm" variant="outline" leftIcon={<FiPlus />}>New request</Button>
+            {date && date >= localToday() && (
+              <Button size="sm" variant="outline"
+                onClick={() => navigate(() => router.push(`/dashboard/requests?shifts=new&shiftDate=${date}`))}>
+                Change or swap shift
+              </Button>
+            )}
             {date && date <= localToday() ? (
               <Button onClick={() => navigate(() => router.push(`/dashboard/requests?applyDate=${date}&requestType=attendance_correction`))} size="sm" colorScheme="blue" leftIcon={<FiEdit3 />}>Correct attendance</Button>
             ) : null}
