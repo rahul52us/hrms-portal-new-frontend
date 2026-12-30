@@ -26,6 +26,8 @@ import {
   V2PageHeader,
   useSuperadminV2Tokens,
 } from "@/app/component/superadmin/SuperadminV2Primitives";
+import MobileThemeScreen from "@/app/component/superadmin/mobile/MobileThemeScreen";
+import { useIsNativeMobileApp } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 const ProfileSettings = observer(() => {
   const {
@@ -34,6 +36,7 @@ const ProfileSettings = observer(() => {
   } = stores;
   const { colorMode, toggleColorMode } = useColorMode();
   const isSuperadmin = String(user?.role || "").trim().toLowerCase() === "superadmin";
+  const isMobileApp = useIsNativeMobileApp();
   const t = useSuperadminV2Tokens();
 
   const surfaceBg = useColorModeValue(isSuperadmin ? "#FFFFFF" : "white", isSuperadmin ? "#0F172A" : "#131A26");
@@ -43,6 +46,10 @@ const ProfileSettings = observer(() => {
   const mutedColor = useColorModeValue(isSuperadmin ? "#64748B" : "gray.500", isSuperadmin ? "#94A3B8" : "gray.400");
   const activeHex = String(themeConfig?.colors?.custom?.light?.primary || "#1E90FF").toUpperCase();
   const previewSidebarBg = createTintedDarkGradient(activeHex, colorMode === "dark");
+
+  if (isMobileApp) {
+    return <MobileThemeScreen />;
+  }
 
   return (
     <Box w="full" maxW={isSuperadmin ? "1520px" : "1500px"} mx="auto" minW={0}>

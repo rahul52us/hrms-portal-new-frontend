@@ -43,6 +43,8 @@ import {
 } from "../../component/common/WorkspaceV2Primitives";
 import { FiUsers, FiCheckCircle, FiClock, FiShield } from "react-icons/fi";
 import { creationOnboardingPayload, CreationOnboardingSelection } from "../onboarding/CreationOnboardingFields";
+import MobileEmployeesScreen from "../../component/hradmin/mobile/MobileEmployeesScreen";
+import { useIsHrAdminMobile } from "../../component/superadmin/mobile/useSuperadminMobile";
 
 type UsersViewProps = {
   scopedCompanyId?: string;
@@ -287,6 +289,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
   const setupBoxTextColor = useColorModeValue("orange.900", "orange.100");
   const setupBoxBorder = useColorModeValue("orange.200", "rgba(234, 88, 12, 0.35)");
   const t = useWorkspaceV2Tokens();
+  const isHrMobileApp = useIsHrAdminMobile();
   const role = normalizeRole(auth.role || auth.user?.role);
   const canViewUsers = hasPermission(auth.user, PERMISSION_KEYS.VIEW_USERS);
   const canCreateUsers = hasPermission(auth.user, PERMISSION_KEYS.CREATE_USERS);
@@ -1467,6 +1470,39 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
       fallbackHref="/dashboard/profile"
     >
     <Box w="full" minW={0}>
+      {isHrMobileApp && !embedded ? (
+        <MobileEmployeesScreen
+          stats={userStore.employeeStats}
+          users={userStore.users}
+          loading={Boolean(userStore.loading)}
+          pagination={userStore.pagination}
+          search={search}
+          setSearch={setSearch}
+          page={page}
+          setPage={setPage}
+          listTabs={listTabs}
+          listTab={listTab}
+          setListTab={handleListTabChange}
+          officeLocationOptions={officeLocationOptions}
+          locationFilter={locationFilter}
+          setLocationFilter={setLocationFilter}
+          onResetFilters={clearIssueFilter}
+          formatRoleLabel={formatRoleLabel}
+          canOpenCreate={canOpenCreate}
+          canOpenBulk={canOpenBulk}
+          canEdit={canEditUsers}
+          canDelete={canDeleteUsers}
+          canToggleStatus={isSuperadmin}
+          onOpenCreate={openCreate}
+          onOpenBulk={openBulkUpload}
+          onView={openView}
+          onProfileDetails={openProfileDetails}
+          onEdit={openEdit}
+          onDelete={openDelete}
+          onToggleStatus={handleOpenStatusDialog}
+          onChangeManager={openChangeManager}
+        />
+      ) : (
       <VStack
         align="stretch"
         spacing={{ base: 3, md: 3.5 }}
@@ -1616,6 +1652,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
 />
 
       </VStack>
+      )}
 
 <UserDrawer
   isOpen={isUserDrawerOpen}

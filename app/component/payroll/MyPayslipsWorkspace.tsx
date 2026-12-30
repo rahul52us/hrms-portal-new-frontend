@@ -150,13 +150,13 @@ export default function MyPayslipsWorkspace() {
             <Text fontWeight="800" fontSize="sm" color={t.headingColor}>Payslip history</Text>
             <Text fontSize="xs" color={muted}>Filter by payroll month or download PDF statements</Text>
           </Box>
-          <Flex align={{ base: "stretch", sm: "end" }} direction={{ base: "column", sm: "row" }} gap={2.5}>
-            <FormControl isInvalid={invalidPeriod} maxW={{ base: "100%", sm: "220px" }}>
+          <Flex align="end" direction="row" gap={2} w={{ base: "full", sm: "auto" }}>
+            <FormControl isInvalid={invalidPeriod} flex="1" maxW={{ base: "none", sm: "220px" }}>
               <FormLabel mb={1} fontSize="xs" fontWeight="700" color={muted}>Payroll month</FormLabel>
               <Input
                 size="sm"
-                h="34px"
-                borderRadius="full"
+                h="38px"
+                borderRadius="14px"
                 type="month"
                 value={periodKey}
                 max="9999-12"
@@ -171,10 +171,12 @@ export default function MyPayslipsWorkspace() {
             </FormControl>
             <Button
               size="sm"
-              h="34px"
-              borderRadius="full"
+              h="38px"
+              px={3.5}
+              borderRadius="14px"
               borderColor={border}
               variant="outline"
+              flexShrink={0}
               isDisabled={!periodKey || loading}
               onClick={() => {
                 setPeriodKey("");

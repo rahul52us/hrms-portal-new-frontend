@@ -56,6 +56,8 @@ import {
   V2StatCard,
   useSuperadminV2Tokens,
 } from "@/app/component/superadmin/SuperadminV2Primitives";
+import MobileCompaniesScreen from "@/app/component/superadmin/mobile/MobileCompaniesScreen";
+import { useIsSuperadminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 const DirectoryPage = observer(() => {
   const router = useRouter();
@@ -63,6 +65,7 @@ const DirectoryPage = observer(() => {
   const toast = useToast();
   const role = String(stores.auth.role || stores.auth.user?.role || "").toLowerCase();
   const selectedCompanyId = searchParams.get("company") || "";
+  const isMobileApp = useIsSuperadminMobile();
 
   const t = useSuperadminV2Tokens();
   const tableRowHoverBg = useColorModeValue("blue.50", "whiteAlpha.50");
@@ -234,6 +237,29 @@ const DirectoryPage = observer(() => {
         onBack={closeCompanyWorkspace}
         onCompanyRefresh={refreshCompanies}
       />
+    );
+  }
+
+  if (isMobileApp) {
+    return (
+      <PermissionGate
+        allowed={role === "superadmin"}
+        title="Companies module is restricted"
+        description="Only Super Admins can access company management."
+        fallbackHref="/dashboard"
+      >
+        <MobileCompaniesScreen
+          companies={companies.data || []}
+          loading={Boolean(companies.loading)}
+          creating={loading}
+          totals={totals}
+          isDrawerOpen={isCompanyDrawerOpen}
+          onOpenDrawer={() => setIsCompanyDrawerOpen(true)}
+          onCloseDrawer={() => setIsCompanyDrawerOpen(false)}
+          onCreateCompany={handleCreateCompany}
+          onOpenCompany={openCompanyWorkspace}
+        />
+      </PermissionGate>
     );
   }
 

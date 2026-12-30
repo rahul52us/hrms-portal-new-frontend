@@ -65,6 +65,8 @@ import {
   V2StatCard,
   useSuperadminV2Tokens,
 } from "@/app/component/superadmin/SuperadminV2Primitives";
+import MobileCompanyWorkspace from "@/app/component/superadmin/mobile/MobileCompanyWorkspace";
+import { useIsSuperadminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 const createMemberForm = (companyId: string, role = "admin") => ({
   code: "",
@@ -162,6 +164,7 @@ const CompanyAdminWorkspace = ({
 }) => {
   const router = useRouter();
   const toast = useToast();
+  const isMobileApp = useIsSuperadminMobile();
   const t = useSuperadminV2Tokens();
 
   const dialogOptionBg = useColorModeValue("white", "gray.800");
@@ -563,8 +566,61 @@ const CompanyAdminWorkspace = ({
     }
   };
 
+  const openEditAdmin = (entry: any) =>
+    setDrawerState({
+      type: "admin-edit",
+      isOpen: true,
+      data: {
+        ...createMemberForm(company._id, "admin"),
+        id: entry._id,
+        code: entry.code || "",
+        name: entry.name || "",
+        username: entry.username || "",
+        pic: entry.pic
+          ? { ...entry.pic, file: null, isAdd: 0, isDeleted: 0, url: entry.pic.url || "" }
+          : { file: null, isAdd: 0, isDeleted: 0, url: "" },
+        expectedPhotoUrl: entry.pic?.url || "",
+        mobileNumber: entry.mobileNumber || "",
+        department: entry.department || "",
+        city: entry.city || "",
+        state: entry.state || "",
+        designation: entry.designation || "",
+        joiningDate: entry.joiningDate ? String(entry.joiningDate).slice(0, 10) : "",
+        dateOfBirth: entry.dateOfBirth ? String(entry.dateOfBirth).slice(0, 10) : "",
+        gender: typeof entry.gender === "number" ? entry.gender : "",
+        role: entry.role || "admin",
+        companyId: company._id,
+      },
+    });
+
   return (
     <Box w="full" minW={0}>
+      {isMobileApp ? (
+        <MobileCompanyWorkspace
+          company={company}
+          loading={loading}
+          adminRefreshKey={adminRefreshKey}
+          setupNotice={setupNotice}
+          onDismissSetupNotice={() => setSetupNotice(null)}
+          onCopySetupLink={copySetupLink}
+          onBack={onBack}
+          onEditCompany={() => setIsEditCompanyOpen(true)}
+          onToggleStatus={openStatusDialog}
+          onDeleteCompany={() => setIsDeleteCompanyOpen(true)}
+          onAddAdmin={() =>
+            setDrawerState({
+              type: "admin-add",
+              isOpen: true,
+              data: createMemberForm(company._id, "admin"),
+            })
+          }
+          onEditAdmin={openEditAdmin}
+          onDeleteAdmin={(entry: any) =>
+            setDrawerState({ type: "delete", isOpen: true, data: entry })
+          }
+          onOpenFullEmployees={openUsersManagement}
+        />
+      ) : (
       <Box maxW="1520px" mx="auto" w="full">
         <VStack spacing={{ base: 3, md: 3.5 }} align="stretch">
           {isCompanyInactive ? (
@@ -1014,6 +1070,7 @@ const CompanyAdminWorkspace = ({
           </Box>
         </VStack>
       </Box>
+      )}
 
       {/* Drawers and Modals */}
       <UserDrawer

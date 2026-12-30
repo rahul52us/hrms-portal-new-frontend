@@ -48,6 +48,8 @@ import {
   useSuperadminV2Tokens,
 } from "@/app/component/superadmin/SuperadminV2Primitives";
 import stores from "@/app/store/stores";
+import MobilePlatformHome from "@/app/component/superadmin/mobile/MobilePlatformHome";
+import { useIsSuperadminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -59,6 +61,7 @@ export default observer(function PlatformDashboard() {
     fetchScopedSummary,
   } = stores.dashboardStore;
 
+  const isMobileApp = useIsSuperadminMobile();
   const t = useSuperadminV2Tokens();
   const codePillBg = useColorModeValue("gray.100", "whiteAlpha.100");
   const segTrackBg = useColorModeValue("gray.100", "whiteAlpha.100");
@@ -182,6 +185,10 @@ export default observer(function PlatformDashboard() {
     { label: "Setup Pending", count: pendingEmployeesCount, color: "#F59E0B" },
     { label: "Other / Inactive", count: inactiveEmployeesCount, color: "#94A3B8" },
   ];
+
+  if (isMobileApp) {
+    return <MobilePlatformHome />;
+  }
 
   return (
     <Box w="full" minW={0}>

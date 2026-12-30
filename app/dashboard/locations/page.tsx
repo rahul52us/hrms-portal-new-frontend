@@ -13,9 +13,11 @@ import { useEffect } from "react";
 import { FiMapPin } from "react-icons/fi";
 import LocationTable from "./LocationTable";
 import { useWorkspaceV2Tokens, V2PageHeader } from "@/app/component/common/WorkspaceV2Primitives";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 const LocationsPage = observer(() => {
   const t = useWorkspaceV2Tokens();
+  const isHrMobile = useIsHrAdminMobile();
   const { auth, companyStore, locationStore } = stores;
 
   const role = String(auth.role || auth.user?.role || "").toLowerCase();
@@ -50,7 +52,8 @@ const LocationsPage = observer(() => {
       fallbackHref="/dashboard/profile"
     >
       <Box w="full" minW={0}>
-        <Stack spacing={{ base: 3, md: 3.5 }} maxW="1520px" mx="auto">
+        <Stack spacing={{ base: 0, md: 3.5 }} maxW="1520px" mx="auto">
+          {!isHrMobile && (
           <V2PageHeader
             icon={FiMapPin}
             eyebrow="WORKPLACE SITES"
@@ -73,6 +76,7 @@ const LocationsPage = observer(() => {
               </Badge>
             }
           />
+          )}
 
           <LocationTable
             key={companyId || "no-company"}

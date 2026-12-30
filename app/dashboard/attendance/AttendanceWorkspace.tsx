@@ -62,6 +62,8 @@ import AttendanceBulkActionDrawer from "./AttendanceBulkActionDrawer";
 import AttendanceImportDrawer from "./AttendanceImportDrawer";
 import AttendanceProcessorDrawer from "./AttendanceProcessorDrawer";
 import AttendancePeriodDrawer from "./AttendancePeriodDrawer";
+import MobileAttendanceScreen from "@/app/component/hradmin/mobile/MobileAttendanceScreen";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 import {
   AttendancePeriodView,
   AttendanceOverviewOptions,
@@ -228,6 +230,7 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
   const canImport = hasPermission(stores.auth.user, PERMISSION_KEYS.IMPORT_ATTENDANCE);
   const normalizedRole = String(stores.auth.user?.role || "").toLowerCase().replace(/[-\s]/g, "");
   const canProcess = canAdjust && ["admin", "hradmin", "headhr"].includes(normalizedRole);
+  const isHrMobile = useIsHrAdminMobile();
   const t = useWorkspaceV2Tokens();
   const surface = t.surfaceBg;
   const border = t.borderColor;
@@ -450,6 +453,43 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
       title="Attendance access required"
       description="Your role does not have permission to view organization attendance."
     >
+      {isHrMobile ? (
+        <MobileAttendanceScreen
+          attendanceDate={attendanceDate}
+          displayDateLabel={displayDate(attendanceDate)}
+          onMoveDate={(offset) => setAttendanceDate((value) => moveDate(value, offset))}
+          onToday={() => setAttendanceDate(dateKey(new Date()))}
+          summary={summary}
+          items={items}
+          loading={loading}
+          pagination={pagination}
+          page={page}
+          setPage={setPage}
+          filters={filters}
+          setFilter={setFilter}
+          resetFilters={() => {
+            setFilters(emptyFilters);
+            setPage(1);
+          }}
+          options={options}
+          hasFilters={hasFilters}
+          periodView={periodView}
+          periodLocked={Boolean(periodLocked)}
+          canAdjust={canAdjust}
+          canFinalize={canFinalize}
+          canReopen={canReopen}
+          canProcess={canProcess}
+          canImport={canImport}
+          selectedEmployeeIds={selectedEmployeeIds}
+          toggleEmployee={toggleEmployee}
+          onSelectRow={setSelectedRow}
+          onOpenPeriod={() => setPeriodOpen(true)}
+          onOpenProcessor={() => setProcessorOpen(true)}
+          onOpenBulk={() => setBulkOpen(true)}
+          onOpenImport={() => setImportOpen(true)}
+          onRefresh={refresh}
+        />
+      ) : (
       <Stack maxW="1520px" mx="auto" spacing={{ base: 3, md: 3.5 }}>
         <Flex bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 3.5, md: 4 }} boxShadow={t.cardShadow} justify="space-between" align={{ base: "stretch", lg: "center" }} gap={3} direction={{ base: "column", lg: "row" }}>
           <Box>
@@ -659,6 +699,7 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
           </Flex>
         </Box>
       </Stack>
+      )}
       <AttendanceDayDrawer row={selectedRow} periodLocked={periodLocked} onClose={() => setSelectedRow(null)} onChanged={refresh} />
       <AttendanceBulkActionDrawer
         isOpen={bulkOpen}

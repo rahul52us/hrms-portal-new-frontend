@@ -808,12 +808,12 @@ export default function EmployeeRequestsWorkspace() {
           titleHighlight="Requests"
           subtitle="Track leave, work-from-home, comp-off, attendance, shift and encashment requests."
           actions={
-            <HStack spacing={2} flexWrap="wrap" w={{ base: "full", sm: "auto" }}>
-              <Button size="sm" h="36px" borderRadius="full" variant="outline" borderColor={border}
+            <Flex gap={2} wrap="wrap" w={{ base: "full", sm: "auto" }} minW={0}>
+              <Button size="sm" h="38px" borderRadius="full" variant="outline" borderColor={border} bg={surface} px={3.5} whiteSpace="nowrap" flex={{ base: "1 1 auto", sm: "0 0 auto" }}
                 onClick={() => setShiftView({ view: "mine" })}>Shift requests</Button>
-              <Button size="sm" h="36px" flex={{ base: 1, sm: "0 0 auto" }} variant="outline" borderRadius="full" borderColor={border} bg={surface} leftIcon={<FiRefreshCw />} onClick={() => { void load(); }} isLoading={loading}>Refresh</Button>
-              <Button size="sm" h="36px" flex={{ base: 1, sm: "0 0 auto" }} borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={() => openRequest()} isDisabled={balancesLoading}>New request</Button>
-            </HStack>
+              <Button size="sm" h="38px" variant="outline" borderRadius="full" borderColor={border} bg={surface} px={3.5} whiteSpace="nowrap" leftIcon={<FiRefreshCw />} onClick={() => { void load(); }} isLoading={loading} flex={{ base: "0 0 auto", sm: "0 0 auto" }}>Refresh</Button>
+              <Button size="sm" h="38px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} whiteSpace="nowrap" leftIcon={<FiPlus />} onClick={() => openRequest()} isDisabled={balancesLoading} flex={{ base: "1 1 100%", sm: "0 0 auto" }}>New request</Button>
+            </Flex>
           }
         />
 

@@ -14,6 +14,9 @@ import { headerHeight, mediumSidebarWidth, sidebarWidth } from '../../component/
 import ThemeChangeContainer from '../../component/common/ThemeChangeContainer/ThemeChangeContainer';
 import PageLoader from '../../component/common/Loader/PageLoader';
 import MobileBottomNav from './component/MobileBottomNav';
+import SuperadminMobileShell from '../../component/superadmin/mobile/SuperadminMobileShell';
+import HrAdminMobileShell from '../../component/hradmin/mobile/HrAdminMobileShell';
+import { useIsMobileAppViewport } from '../../component/superadmin/mobile/useSuperadminMobile';
 
 
 const DashboardLayout = observer(({ children }: { children: React.ReactNode }) => {
@@ -24,6 +27,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
     themeStore: { themeConfig },
   } = stores;
   const [hasMounted, setHasMounted] = useState(false);
+  const isMobileAppViewport = useIsMobileAppViewport();
   const router = useRouter();
   const pathname = usePathname();
   const theme = useTheme();
@@ -36,6 +40,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
   };
 
   const isSuperadmin = String(user?.role || '').trim().toLowerCase() === 'superadmin';
+  const isHrAdmin = String(user?.role || '').trim().toLowerCase() === 'hradmin';
   const customDarkBg = themeConfig.colors?.custom?.dark?.primary;
   const pageBgColor = useColorModeValue(
     "#F1F5F9",
@@ -83,6 +88,11 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
   }
 
   return user ? (
+    isSuperadmin && isMobileAppViewport ? (
+      <SuperadminMobileShell>{children}</SuperadminMobileShell>
+    ) : isHrAdmin && isMobileAppViewport ? (
+      <HrAdminMobileShell>{children}</HrAdminMobileShell>
+    ) : (
     <Box bg={pageBgColor} minH="100dvh">
       <MainContainer>
         <Box ref={sidebarRef}>
@@ -116,6 +126,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
       <MobileBottomNav />
       <ThemeChangeContainer />
     </Box>
+    )
   ) : (
     <PageLoader loading={true}>
       <Spinner />

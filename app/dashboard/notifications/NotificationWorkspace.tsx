@@ -78,6 +78,8 @@ import {
   V2PageHeader,
   useSuperadminV2Tokens,
 } from "@/app/component/superadmin/SuperadminV2Primitives";
+import MobileNotificationsScreen from "@/app/component/superadmin/mobile/MobileNotificationsScreen";
+import { useIsSuperadminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 type NotificationType = "announcement" | "custom";
 
@@ -155,6 +157,7 @@ const NotificationWorkspace = observer(({
   currentUser?: any;
 }) => {
   const toast = useToast();
+  const isMobileApp = useIsSuperadminMobile();
   const confirmDialog = useDisclosure();
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const t = useSuperadminV2Tokens();
@@ -525,6 +528,89 @@ const NotificationWorkspace = observer(({
           <AlertDescription>Only Super Admin users can send company notifications.</AlertDescription>
         </Box>
       </Alert>
+    );
+  }
+
+  if (isMobileApp) {
+    return (
+      <>
+        <MobileNotificationsScreen
+          companyOptions={companyOptions}
+          selectedCompanyId={selectedCompanyId}
+          setSelectedCompanyId={setSelectedCompanyId}
+          selectedCompany={selectedCompany}
+          platformBrandName={platformBrandName}
+          filterOptions={filterOptions}
+          filters={filters}
+          updateFilter={updateFilter}
+          resetFilters={() => setFilters(defaultFilters)}
+          search={search}
+          setSearch={setSearch}
+          users={users}
+          filteredUsers={filteredUsers}
+          isLoadingUsers={isLoadingUsers}
+          recipientMode={recipientMode}
+          setRecipientMode={setRecipientMode}
+          selectedUserIds={selectedUserIds}
+          toggleUser={toggleUser}
+          selectAllFiltered={selectAllFiltered}
+          clearSelection={clearSelection}
+          recipientCount={recipientCount}
+          notificationType={notificationType}
+          selectType={selectType}
+          subject={subject}
+          setSubject={setSubject}
+          message={message}
+          setMessage={setMessage}
+          ctaText={ctaText}
+          setCtaText={setCtaText}
+          ctaUrl={ctaUrl}
+          setCtaUrl={setCtaUrl}
+          priority={priority}
+          setPriority={setPriority}
+          sampleUser={sampleUser}
+          previewSubject={previewSubject}
+          previewMessage={previewMessage}
+          openConfirm={openConfirm}
+        />
+        <AlertDialog
+          isOpen={confirmDialog.isOpen}
+          leastDestructiveRef={cancelRef}
+          onClose={confirmDialog.onClose}
+          isCentered
+        >
+          <AlertDialogOverlay bg="blackAlpha.600" backdropFilter="blur(6px)" />
+          <AlertDialogContent borderRadius="3xl" overflow="hidden" mx={4}>
+            <Box px={6} py={5} bg={dialogHeaderBg} borderBottomWidth="1px" borderColor={borderColor}>
+              <HStack>
+                <Flex w="44px" h="44px" borderRadius="xl" bg={dialogIconBg} color="blue.500" align="center" justify="center" flexShrink={0}>
+                  <FiShield size={22} />
+                </Flex>
+                <Box>
+                  <AlertDialogHeader p={0}>Send notification?</AlertDialogHeader>
+                  <Text fontSize="sm" color={mutedText}>This email will be delivered to selected recipients.</Text>
+                </Box>
+              </HStack>
+            </Box>
+            <AlertDialogBody py={5} bg={surfaceBg}>
+              <VStack align="stretch" spacing={2} fontSize="sm">
+                <HStack justify="space-between"><Text color={mutedText}>Company</Text><Text fontWeight="800">{selectedCompany?.company_name}</Text></HStack>
+                <HStack justify="space-between"><Text color={mutedText}>Type</Text><Text fontWeight="800">{formatLabel(notificationType)}</Text></HStack>
+                <HStack justify="space-between"><Text color={mutedText}>Recipients</Text><Text fontWeight="800">{recipientCount}</Text></HStack>
+                <HStack justify="space-between" align="start" gap={4}><Text color={mutedText}>Subject</Text><Text fontWeight="800" textAlign="right" wordBreak="break-word">{previewSubject}</Text></HStack>
+              </VStack>
+            </AlertDialogBody>
+            <AlertDialogFooter bg={dialogFooterBg} borderTopWidth="1px" borderColor={borderColor}>
+              <Button ref={cancelRef} variant="ghost" onClick={confirmDialog.onClose}>
+                Cancel
+              </Button>
+              <Button ml={3} colorScheme="blue" leftIcon={<FiSend />} onClick={sendNotification} isLoading={isSending}>
+                Confirm send
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </>
     );
   }
 

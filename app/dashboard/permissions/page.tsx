@@ -55,6 +55,8 @@ import {
   V2PageHeader,
   useSuperadminV2Tokens,
 } from "@/app/component/superadmin/SuperadminV2Primitives";
+import MobilePermissionsScreen from "@/app/component/superadmin/mobile/MobilePermissionsScreen";
+import { useIsNativeMobileApp } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 function buildPermissionDraft(
   catalog: any[],
@@ -103,6 +105,7 @@ const getCategoryStyle = (category: string) => {
 
 const PermissionsPage = observer(() => {
   const toast = useToast();
+  const isMobileApp = useIsNativeMobileApp();
   const { auth, companyStore, userStore } = stores;
 
   const role = String(auth.role || auth.user?.role || "").toLowerCase();
@@ -1220,6 +1223,51 @@ const PermissionsPage = observer(() => {
       })}
     </VStack>
   );
+
+  if (isMobileApp) {
+    return (
+      <PermissionGate
+        allowed={canManagePermissions}
+        title="Permissions access is disabled"
+        description="You do not have permission to manage access roles or user permission overrides."
+        fallbackHref="/dashboard/profile"
+      >
+        <MobilePermissionsScreen
+          canEditRoleDefaults={canEditRoleDefaults}
+          loading={Boolean(userStore.permissionLoading)}
+          saving={Boolean(userStore.permissionSaving)}
+          roles={roles}
+          assignmentRoles={assignmentRoles}
+          roleLabels={roleLabels as Map<string, string>}
+          selectedRole={selectedRole}
+          setSelectedRole={setSelectedRole}
+          roleDraft={roleDraft}
+          onRoleToggle={handleRoleToggle}
+          onSaveRole={saveRolePermissions}
+          roleGroupedCatalog={roleGroupedCatalog}
+          assignmentUsers={assignmentUsers}
+          selectedAssignmentUserId={selectedAssignmentUserId}
+          setSelectedAssignmentUserId={setSelectedAssignmentUserId}
+          selectedAssignmentUser={selectedAssignmentUser}
+          assignmentRole={assignmentRole}
+          setAssignmentRole={setAssignmentRole}
+          assignmentSearch={assignmentSearch}
+          setAssignmentSearch={setAssignmentSearch}
+          onSearchAssignmentUsers={() => void searchAssignmentUsers()}
+          onSaveRoleAssignment={saveRoleAssignment}
+          configurableUsers={configurableUsers}
+          selectedUserId={selectedUserId}
+          setSelectedUserId={setSelectedUserId}
+          selectedUser={selectedUser}
+          userGroupedCatalog={userGroupedCatalog}
+          userDraft={userDraft}
+          userEffectiveDraft={userEffectiveDraft}
+          onUserOverride={handleUserOverride}
+          onSaveUserOverrides={saveUserPermissions}
+        />
+      </PermissionGate>
+    );
+  }
 
   return (
     <PermissionGate

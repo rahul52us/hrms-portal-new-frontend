@@ -3,6 +3,8 @@
 import PermissionGate from "@/app/component/common/PermissionGate";
 import { formatPolicyDate } from "@/app/config/utils/policyDates";
 import { useWorkspaceV2Tokens, V2PageHeader, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
+import { HrMobileKpiStrip } from "@/app/component/hradmin/mobile/HrModuleMobilePrimitives";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
 import { departmentStore } from "@/app/store/departmentStore/departmentStore";
 import { locationStore } from "@/app/store/locationStore/locationStore";
@@ -141,6 +143,7 @@ const WorkforcePoliciesWorkspace = observer(() => {
   const assignmentDisclosure = useDisclosure();
 
   const t = useWorkspaceV2Tokens();
+  const isHrMobile = useIsHrAdminMobile();
   const [viewMode, setViewMode] = useState<"table" | "compact">("table");
   const surface = t.surfaceBg;
   const borderColor = t.borderColor;
@@ -429,12 +432,23 @@ const WorkforcePoliciesWorkspace = observer(() => {
             }
           />
 
+          {isHrMobile ? (
+            <HrMobileKpiStrip
+              items={[
+                { label: "Policies", value: workforcePolicyStore.catalogState.attendancePolicies.loaded ? workforcePolicyStore.attendancePolicies.length : "--" },
+                { label: "Shifts", value: scheduleTotal ?? "--", color: "purple.500" },
+                { label: "Flows", value: workforcePolicyStore.catalogState.approvalWorkflows.loaded ? workforcePolicyStore.approvalWorkflows.length : "--", color: "teal.500" },
+                { label: "Active", value: workforcePolicyStore.assignmentsLoaded ? activeAssignments : "--", color: "orange.500" },
+              ]}
+            />
+          ) : (
           <SimpleGrid columns={{ base: 2, md: 4 }} spacing={{ base: 2.5, md: 3.5 }} w="full">
             <V2StatCard label="Attendance Policies" value={workforcePolicyStore.catalogState.attendancePolicies.loaded ? workforcePolicyStore.attendancePolicies.length : "--"} detail="Configured rulesets" icon={FiClock} accent="blue" />
             <V2StatCard label="Matching Shifts" value={scheduleTotal ?? "--"} detail="Work schedules" icon={FiBriefcase} accent="purple" />
             <V2StatCard label="Approval Flows" value={workforcePolicyStore.catalogState.approvalWorkflows.loaded ? workforcePolicyStore.approvalWorkflows.length : "--"} detail="Multi-level routes" icon={FiCheckSquare} accent="teal" />
             <V2StatCard label="Active on Page" value={workforcePolicyStore.assignmentsLoaded ? activeAssignments : "--"} detail="Scoped assignments" icon={FiLink} accent="orange" />
           </SimpleGrid>
+          )}
 
           {!companyId ? (
             <Alert status="warning" borderRadius="14px"><AlertIcon /><AlertDescription>Select a company before managing workforce policies.</AlertDescription></Alert>

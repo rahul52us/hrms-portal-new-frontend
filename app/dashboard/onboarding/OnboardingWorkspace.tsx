@@ -91,9 +91,11 @@ export default observer(function OnboardingWorkspace() {
 
   if (!ready) {
     return (
-      <Stack spacing={3.5} maxW="1520px" mx="auto">
-        <Skeleton h="82px" borderRadius="18px" />
-        <Skeleton h="220px" borderRadius="18px" />
+      <Stack spacing={3} maxW="1520px" mx="auto">
+        <Skeleton h="48px" borderRadius="16px" />
+        <Skeleton h="72px" borderRadius="18px" />
+        <Skeleton h="72px" borderRadius="18px" />
+        <Skeleton h="72px" borderRadius="18px" />
       </Stack>
     );
   }
@@ -156,7 +158,14 @@ export default observer(function OnboardingWorkspace() {
           )}
 
           {!options ? (
-            !error && <Skeleton h="240px" borderRadius="18px" />
+            !error && (
+              <Stack spacing={2.5}>
+                <Skeleton h="44px" borderRadius="16px" />
+                <Skeleton h="74px" borderRadius="18px" />
+                <Skeleton h="74px" borderRadius="18px" />
+                <Skeleton h="74px" borderRadius="18px" />
+              </Stack>
+            )
           ) : (
             <Tabs index={tab} onChange={setTab} isLazy variant="unstyled">
               <Box

@@ -2,6 +2,8 @@
 
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import { useWorkspaceV2Tokens, V2PageHeader } from "@/app/component/common/WorkspaceV2Primitives";
+import { HrMobileKpiStrip } from "@/app/component/hradmin/mobile/HrModuleMobilePrimitives";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 import stores from "@/app/store/stores";
 import { Alert, AlertDescription, AlertIcon, Badge, Box, Button, Checkbox, Flex, FormControl, FormLabel, HStack, Icon, IconButton, Input, Select, SimpleGrid, Skeleton, Stack, Text, Tooltip, useBreakpointValue } from "@chakra-ui/react";
 import { addDays, addMonths, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
@@ -28,6 +30,7 @@ const monthRange = (date: string) => ({ fromDate: `${date.slice(0, 7)}-01`, toDa
 function CalendarWorkspace() {
   const workDate = useSearchParams().get("workDate");
   const t = useWorkspaceV2Tokens();
+  const isHrMobile = useIsHrAdminMobile();
   const surface = t.surfaceBg;
   const border = t.borderColor;
   const muted = t.mutedColor;
@@ -161,28 +164,41 @@ function CalendarWorkspace() {
       />
 
       {scope === "mine" ? (
-        <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={{ base: 2.5, md: 3.5 }}>
+        isHrMobile ? (
+          <HrMobileKpiStrip
+            items={[
+              { label: "Today", value: plannerLoading ? "--:--" : formatMinutes(ownPlanner?.totals.todayMinutes) },
+              { label: "This Week", value: plannerLoading ? "--:--" : formatMinutes(ownPlanner?.totals.weekMinutes), color: "purple.500" },
+              { label: "This Month", value: plannerLoading ? "--:--" : formatMinutes(ownPlanner?.totals.monthMinutes), color: "teal.500" },
+            ]}
+          />
+        ) : (
+        <SimpleGrid columns={3} spacing={{ base: 2, md: 3.5 }}>
           {[
-            { label: "Today Logged", detail: "Current day entries", icon: FiClock, iconBg: "blue.500", testId: "planner-today-total", minutes: ownPlanner?.totals.todayMinutes },
-            { label: "This Week Logged", detail: "Weekly timesheet total", icon: FiCalendar, iconBg: "purple.500", testId: "planner-week-total", minutes: ownPlanner?.totals.weekMinutes },
-            { label: "This Month Logged", detail: "Period logged hours", icon: FiLayers, iconBg: "teal.500", testId: "planner-month-total", minutes: ownPlanner?.totals.monthMinutes },
+            { label: "Today", fullLabel: "Today Logged", detail: "Current day entries", icon: FiClock, iconBg: "blue.500", testId: "planner-today-total", minutes: ownPlanner?.totals.todayMinutes },
+            { label: "Week", fullLabel: "This Week Logged", detail: "Weekly timesheet total", icon: FiCalendar, iconBg: "purple.500", testId: "planner-week-total", minutes: ownPlanner?.totals.weekMinutes },
+            { label: "Month", fullLabel: "This Month Logged", detail: "Period logged hours", icon: FiLayers, iconBg: "teal.500", testId: "planner-month-total", minutes: ownPlanner?.totals.monthMinutes },
           ].map((stat) => (
-            <Box key={stat.label} bg={surface} borderWidth="1px" borderColor={border} borderRadius="16px" p={{ base: 3.5, md: 4 }} boxShadow={t.cardShadow}>
-              <Flex justify="space-between" align="start" gap={3}>
-                <Box minW={0}>
-                  <Text fontSize="11px" fontWeight="700" color={muted} textTransform="uppercase" letterSpacing="0.06em">{stat.label}</Text>
-                  <Text mt={1.5} fontSize={{ base: "xl", md: "2xl" }} fontWeight="800" color={t.headingColor} lineHeight="1.1" sx={{ fontVariantNumeric: "tabular-nums" }} data-testid={stat.testId}>
+            <Box key={stat.label} bg={surface} borderWidth="1px" borderColor={border} borderRadius={{ base: "18px", md: "16px" }} p={{ base: 3, md: 4 }} boxShadow={t.cardShadow} minW={0}>
+              <Flex justify="space-between" align={{ base: "center", sm: "start" }} gap={2} direction={{ base: "column-reverse", sm: "row" }}>
+                <Box minW={0} w="full" textAlign={{ base: "center", sm: "left" }}>
+                  <Text fontSize={{ base: "10px", sm: "11px" }} fontWeight="700" color={muted} textTransform="uppercase" letterSpacing="0.06em" noOfLines={1}>
+                    <Box as="span" display={{ base: "inline", sm: "none" }}>{stat.label}</Box>
+                    <Box as="span" display={{ base: "none", sm: "inline" }}>{stat.fullLabel}</Box>
+                  </Text>
+                  <Text mt={{ base: 0.5, sm: 1.5 }} fontSize={{ base: "16px", sm: "xl", md: "2xl" }} fontWeight="800" color={t.headingColor} lineHeight="1.1" sx={{ fontVariantNumeric: "tabular-nums" }} data-testid={stat.testId}>
                     {plannerLoading ? "--:--" : formatMinutes(stat.minutes)}
                   </Text>
-                  <Text mt={1.5} fontSize="xs" color={muted}>{stat.detail}</Text>
+                  <Text display={{ base: "none", sm: "block" }} mt={1.5} fontSize="xs" color={muted}>{stat.detail}</Text>
                 </Box>
-                <Flex boxSize="38px" borderRadius="12px" bg={stat.iconBg} color="white" align="center" justify="center" flexShrink={0}>
-                  <Icon as={stat.icon} boxSize={4} />
+                <Flex boxSize={{ base: "28px", sm: "38px" }} borderRadius={{ base: "9px", sm: "12px" }} bg={stat.iconBg} color="white" align="center" justify="center" flexShrink={0}>
+                  <Icon as={stat.icon} boxSize={{ base: 3.5, sm: 4 }} />
                 </Flex>
               </Flex>
             </Box>
           ))}
         </SimpleGrid>
+        )
       ) : null}
 
       <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" p={{ base: 3.5, md: 4 }} boxShadow={t.cardShadow}>

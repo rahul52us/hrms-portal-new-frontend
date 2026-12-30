@@ -39,6 +39,8 @@ import StatutoryDetailsForm from "../users/components/ProfileTabs/StatutoryDetai
 import DocumentsForm from "../users/components/ProfileTabs/DocumentsForm";
 import CompensationProfilePanel, { CompensationProfileData } from "./CompensationProfilePanel";
 import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
+import MobileProfileScreen from "@/app/component/superadmin/mobile/MobileProfileScreen";
+import { useIsNativeMobileApp } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 const ProfilePage: React.FC = observer(() => {
   const { userStore, auth } = stores;
@@ -54,6 +56,7 @@ const ProfilePage: React.FC = observer(() => {
 
 
   const showCompensation = String(user?.role || "").trim().toLowerCase() !== "superadmin";
+  const isMobileApp = useIsNativeMobileApp();
   const t = useWorkspaceV2Tokens();
 
   useEffect(() => {
@@ -180,6 +183,21 @@ const ProfilePage: React.FC = observer(() => {
   const fullName = user?.name || "User";
   const roleLabel = user?.role ? formatRoleLabel(user.role) : "Employee";
   const designation = user?.designation || "";
+
+  if (isMobileApp) {
+    return (
+      <MobileProfileScreen
+        user={user}
+        profileData={profileData}
+        loading={loading}
+        saving={saving}
+        onSavePersonal={handleSavePersonalDetails}
+        onSaveFamily={handleSaveFamilyContacts}
+        onSaveSkills={handleSaveSkills}
+        onSaveStatutory={handleSaveStatutory}
+      />
+    );
+  }
 
   return (
     <Box w="full" maxW="1520px" mx="auto" minW={0}>

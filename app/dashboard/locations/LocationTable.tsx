@@ -5,6 +5,9 @@ import stores from "@/app/store/stores";
 import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import { useWorkspaceV2Tokens, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
+import { HrMobileKpiStrip } from "@/app/component/hradmin/mobile/HrModuleMobilePrimitives";
+import MobileLocationsScreen from "@/app/component/hradmin/mobile/MobileLocationsScreen";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 import { AddIcon } from "@chakra-ui/icons";
 import {
   Alert,
@@ -66,6 +69,7 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
   } = useDisclosure();
 
   const t = useWorkspaceV2Tokens();
+  const isHrMobile = useIsHrAdminMobile();
   const [viewMode, setViewMode] = useState<"table" | "compact">("table");
   const [selectedLocation, setSelectedLocation] = useState<OfficeLocationItem | null>(null);
   const [deleteLocation, setDeleteLocation] = useState<OfficeLocationItem | null>(null);
@@ -145,14 +149,44 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
 
   return (
     <Box>
+      {isHrMobile ? (
+        <MobileLocationsScreen
+          locations={locationStore.locations}
+          loading={Boolean(locationStore.isLoading)}
+          totalCount={locationStore.pagination?.total || locationStore.locations.length}
+          activeCount={activeCount}
+          page={page}
+          totalPages={totalPages}
+          setPage={setPage}
+          search={search}
+          setSearch={setSearch}
+          canManage={canManageLocations}
+          onRefresh={() => {
+            if (companyId) locationStore.fetchLocations(companyId, page, limit, search).catch(() => undefined);
+          }}
+          onAdd={openCreate}
+          onEdit={openEdit}
+          onDelete={openDelete}
+        />
+      ) : (
+      <>
       {companyId && locationStore.locations.length > 0 && (
-        <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={{ base: 2.5, md: 3.5 }} mb={{ base: 3, md: 3.5 }}>
-          <V2StatCard label="Total Locations" value={locationStore.pagination?.total || locationStore.locations.length} detail="Registered work sites" icon={FiMapPin} accent="blue" />
-          <V2StatCard label="Active in View" value={activeCount} detail={`Out of ${locationStore.locations.length} shown`} icon={FiCheckCircle} accent="green" />
-          <Box gridColumn={{ base: "span 2", sm: "auto" }} minW={0}>
-            <V2StatCard label="Page" value={`${page} / ${totalPages}`} detail="Directory navigation" icon={FiFileText} accent="purple" />
-          </Box>
+        isHrMobile ? (
+          <HrMobileKpiStrip
+            mb={3}
+            items={[
+              { label: "Locations", value: locationStore.pagination?.total || locationStore.locations.length },
+              { label: "Active", value: activeCount, color: "green.500" },
+              { label: "Page", value: `${page}/${totalPages}`, color: "purple.500" },
+            ]}
+          />
+        ) : (
+        <SimpleGrid columns={3} spacing={{ base: 2, md: 3.5 }} mb={{ base: 3, md: 3.5 }}>
+          <V2StatCard label="Locations" value={locationStore.pagination?.total || locationStore.locations.length} detail="Registered work sites" icon={FiMapPin} accent="blue" />
+          <V2StatCard label="Active" value={activeCount} detail={`Out of ${locationStore.locations.length} shown`} icon={FiCheckCircle} accent="green" />
+          <V2StatCard label="Page" value={`${page} / ${totalPages}`} detail="Directory navigation" icon={FiFileText} accent="purple" />
         </SimpleGrid>
+        )
       )}
 
       <Box
@@ -411,6 +445,8 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
           </>
         )}
       </Box>
+      </>
+      )}
 
       <LocationModal
         isOpen={isOpen}
