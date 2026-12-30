@@ -77,12 +77,20 @@ const mobileBackendUrl = getMobileBackendUrl();
 function findJdk21Home() {
   const candidates = [
     process.env.JAVA_HOME,
+    'C:\\Program Files\\Android\\Android Studio\\jbr',
     'd:\\personal\\dental\\jdk21\\jdk-21.0.6+7',
   ].filter(Boolean);
 
   for (const dir of candidates) {
-    if (existsSync(dir) && /jdk[-_]?21/i.test(dir)) {
-      return dir;
+    if (existsSync(dir) && (/jdk[-_]?21/i.test(dir) || existsSync(resolve(dir, 'release')))) {
+      if (existsSync(resolve(dir, 'release'))) {
+        const release = readFileSync(resolve(dir, 'release'), 'utf8');
+        if (/JAVA_VERSION="21\./.test(release)) {
+          return dir;
+        }
+      } else {
+        return dir;
+      }
     }
   }
 
