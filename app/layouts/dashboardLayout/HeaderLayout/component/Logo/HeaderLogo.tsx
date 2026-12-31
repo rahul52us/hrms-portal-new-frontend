@@ -18,7 +18,7 @@ const ROUTE_LABELS: Record<string, string> = {
   "/dashboard/permissions": "Permissions Matrix",
   "/dashboard/notifications": "Notifications Studio",
   "/dashboard/profile": "Theme Studio",
-  "/dashboard/user-profile": "Account Profile",
+  "/dashboard/user-profile": "My Profile",
   "/dashboard/hr": "HR Dashboard",
   "/dashboard/users": "Employee Directory",
   "/dashboard/timesheets": "Timesheets",

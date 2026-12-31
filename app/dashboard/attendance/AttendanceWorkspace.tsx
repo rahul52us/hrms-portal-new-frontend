@@ -257,6 +257,7 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
   const [periodOpen, setPeriodOpen] = useState(false);
   const [periodView, setPeriodView] = useState<AttendancePeriodView | null>(null);
   const filterDisclosure = useDisclosure();
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const filtersVisible =
     useBreakpointValue({ base: filterDisclosure.isOpen, lg: true }) ?? false;
 
@@ -607,56 +608,74 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
             </HStack>
           </Flex>
           <Collapse in={filtersVisible} animateOpacity>
-          <SimpleGrid columns={{ base: 1, sm: 2, lg: 3, xl: 4 }} spacing={2.5} p={{ base: 3.5, md: 4 }} borderBottomWidth="1px" borderColor={border}>
-            <InputGroup size="sm">
-              <InputLeftElement pointerEvents="none" h="34px" color={muted}><FiSearch /></InputLeftElement>
-              <Input h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Search employees" value={filters.search} onChange={(event) => setFilter("search", event.target.value)} placeholder="Employee name or code" />
-            </InputGroup>
-            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Department" value={filters.departmentId} onChange={(event) => setFilter("departmentId", event.target.value)} isDisabled={optionsLoading}>
-              <option value="">All departments</option>
-              {options.departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
-            </Select>
-            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Team" value={filters.teamId} onChange={(event) => setFilter("teamId", event.target.value)} isDisabled={!selectedDepartment || optionsLoading}>
-              <option value="">All teams</option>
-              {(selectedDepartment?.teams || []).map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
-            </Select>
-            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Office location" value={filters.officeLocationId} onChange={(event) => setFilter("officeLocationId", event.target.value)} isDisabled={optionsLoading}>
-              <option value="">All locations</option>
-              {options.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
-            </Select>
-            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Reporting manager" value={filters.managerId} onChange={(event) => setFilter("managerId", event.target.value)} isDisabled={optionsLoading}>
-              <option value="">All managers</option>
-              {options.managers.map((manager) => <option key={manager.id} value={manager.id}>{manager.name}{manager.code ? ` (${manager.code})` : ""}</option>)}
-            </Select>
-            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Attendance status" value={filters.status} onChange={(event) => setFilter("status", event.target.value)}>
-              <option value="all">All statuses</option>
-              <option value="not_marked">Not marked</option>
-              <option value="pending">Punched in</option>
-              <option value="present">Present</option>
-              <option value="half_day">Half day</option>
-              <option value="absent">Absent</option>
-              <option value="incomplete">Incomplete</option>
-              <option value="leave">Leave</option>
-              <option value="holiday">Holiday</option>
-              <option value="weekly_off">Weekly off</option>
-            </Select>
-            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Work mode" value={filters.workMode} onChange={(event) => setFilter("workMode", event.target.value)}>
-              <option value="all">All work modes</option>
-              <option value="office">Office</option>
-              <option value="remote">Remote</option>
-              <option value="hybrid">Hybrid</option>
-              <option value="field">Field</option>
-            </Select>
-            <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Exception type" value={filters.exception} onChange={(event) => setFilter("exception", event.target.value)}>
-              <option value="all">All exception types</option>
-              <option value="missing_punch">Missing punch</option>
-              <option value="late_arrival">Late arrival</option>
-              <option value="early_exit">Early exit</option>
-              <option value="absence">Absence</option>
-              <option value="overtime">Overtime</option>
-              <option value="setup_gap">Setup gap</option>
-            </Select>
-          </SimpleGrid>
+          <Box p={{ base: 3.5, md: 3.5 }} borderBottomWidth="1px" borderColor={border}>
+            <SimpleGrid columns={{ base: 1, sm: 2, lg: 5 }} spacing={2.5} alignItems="center">
+              <InputGroup size="sm">
+                <InputLeftElement pointerEvents="none" h="34px" color={muted}><FiSearch /></InputLeftElement>
+                <Input h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Search employees" value={filters.search} onChange={(event) => setFilter("search", event.target.value)} placeholder="Employee name or code" />
+              </InputGroup>
+              <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Department" value={filters.departmentId} onChange={(event) => setFilter("departmentId", event.target.value)} isDisabled={optionsLoading}>
+                <option value="">All departments</option>
+                {options.departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
+              </Select>
+              <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Office location" value={filters.officeLocationId} onChange={(event) => setFilter("officeLocationId", event.target.value)} isDisabled={optionsLoading}>
+                <option value="">All locations</option>
+                {options.locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
+              </Select>
+              <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Attendance status" value={filters.status} onChange={(event) => setFilter("status", event.target.value)}>
+                <option value="all">All statuses</option>
+                <option value="not_marked">Not marked</option>
+                <option value="pending">Punched in</option>
+                <option value="present">Present</option>
+                <option value="half_day">Half day</option>
+                <option value="absent">Absent</option>
+                <option value="incomplete">Incomplete</option>
+                <option value="leave">Leave</option>
+                <option value="holiday">Holiday</option>
+                <option value="weekly_off">Weekly off</option>
+              </Select>
+              <Button
+                size="sm"
+                h="34px"
+                borderRadius="full"
+                variant={showMoreFilters ? "solid" : "outline"}
+                colorScheme={showMoreFilters ? "blue" : "gray"}
+                borderColor={border}
+                fontWeight="600"
+                onClick={() => setShowMoreFilters((prev) => !prev)}
+              >
+                {showMoreFilters ? "Hide extra filters" : "More filters"}
+              </Button>
+            </SimpleGrid>
+            <Collapse in={showMoreFilters} animateOpacity>
+              <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={2.5} mt={2.5}>
+                <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Team" value={filters.teamId} onChange={(event) => setFilter("teamId", event.target.value)} isDisabled={!selectedDepartment || optionsLoading}>
+                  <option value="">All teams</option>
+                  {(selectedDepartment?.teams || []).map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+                </Select>
+                <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Reporting manager" value={filters.managerId} onChange={(event) => setFilter("managerId", event.target.value)} isDisabled={optionsLoading}>
+                  <option value="">All managers</option>
+                  {options.managers.map((manager) => <option key={manager.id} value={manager.id}>{manager.name}{manager.code ? ` (${manager.code})` : ""}</option>)}
+                </Select>
+                <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Work mode" value={filters.workMode} onChange={(event) => setFilter("workMode", event.target.value)}>
+                  <option value="all">All work modes</option>
+                  <option value="office">Office</option>
+                  <option value="remote">Remote</option>
+                  <option value="hybrid">Hybrid</option>
+                  <option value="field">Field</option>
+                </Select>
+                <Select size="sm" h="34px" borderRadius="full" bg={t.subtleSurfaceBg} borderColor={border} aria-label="Exception type" value={filters.exception} onChange={(event) => setFilter("exception", event.target.value)}>
+                  <option value="all">All exception types</option>
+                  <option value="missing_punch">Missing punch</option>
+                  <option value="late_arrival">Late arrival</option>
+                  <option value="early_exit">Early exit</option>
+                  <option value="absence">Absence</option>
+                  <option value="overtime">Overtime</option>
+                  <option value="setup_gap">Setup gap</option>
+                </Select>
+              </SimpleGrid>
+            </Collapse>
+          </Box>
           </Collapse>
 
           {(error || historyWarnings) ? <Stack p={3.5} spacing={2}>
@@ -668,25 +687,46 @@ const AttendanceWorkspace = observer(function AttendanceWorkspace() {
             <Box py={14} px={4} textAlign="center"><Icon as={FiCalendar} boxSize={7} color={muted} /><Text mt={3} fontWeight="700" color={t.headingColor}>No attendance rows match these filters.</Text><Text fontSize="sm" color={muted}>Try another date or clear the active filters.</Text></Box>
           ) : <>
             <Box display={{ base: "none", lg: "block" }} minW={0}>
-              <TableContainer w="full" maxW="100%" overflowX="auto">
-                <Table size="sm" minW="980px" sx={{ "th, td": { px: 2.5 } }}>
+              <TableContainer
+                w="full"
+                maxW="100%"
+                overflowX="auto"
+                sx={{
+                  scrollbarWidth: "thin",
+                  "&::-webkit-scrollbar": { height: "8px" },
+                  "&::-webkit-scrollbar-thumb": { background: "rgba(100,116,139,0.35)", borderRadius: "9999px" },
+                }}
+              >
+                <Table size="sm" minW="860px" sx={{ "th, td": { px: 2 } }}>
                   <Thead bg={t.tableHeadBg}><Tr>
                     {(canAdjust || canFinalize || canReopen) && !periodLocked ? (
-                      <Th w="44px"><Checkbox isChecked={allPageSelected} isIndeterminate={selectedRows.length > 0 && !allPageSelected} onChange={togglePage} aria-label="Select employees on this page" /></Th>
+                      <Th w="38px"><Checkbox isChecked={allPageSelected} isIndeterminate={selectedRows.length > 0 && !allPageSelected} onChange={togglePage} aria-label="Select employees on this page" /></Th>
                     ) : null}
-                    <Th>Employee</Th><Th>Organization</Th><Th>Shift</Th><Th>Setup</Th><Th>First in</Th><Th>Final out</Th><Th>Worked</Th><Th>Late / Early</Th><Th>Mode</Th><Th>Status</Th>
+                    <Th>Employee</Th><Th>Organization</Th><Th>Shift</Th><Th>Setup</Th><Th>In</Th><Th>Out</Th><Th>Worked</Th><Th>Late / Early</Th><Th>Mode</Th><Th>Status</Th>
                   </Tr></Thead>
                   <Tbody>{items.map((row) => <Tr key={row.employee.id} cursor="pointer" _hover={{ bg: rowHover }} onClick={() => setSelectedRow(row)}>
                     {(canAdjust || canFinalize || canReopen) && !periodLocked ? (
                       <Td onClick={(event) => event.stopPropagation()}><Checkbox isChecked={selectedEmployeeIds.has(row.employee.id)} onChange={() => toggleEmployee(row.employee.id)} aria-label={`Select ${row.employee.name}`} /></Td>
                     ) : null}
                     <Td><EmployeeIdentity row={row} /></Td>
-                    <Td><Text fontSize="sm" fontWeight="600">{row.organization.department || "Not assigned"}</Text><Text fontSize="xs" color={muted}>{[row.organization.team, row.organization.officeLocation].filter(Boolean).join(" | ")}</Text></Td>
-                    <Td><Text fontSize="sm">{row.schedule.startTime && row.schedule.endTime ? `${row.schedule.startTime} - ${row.schedule.endTime}` : "Not configured"}</Text><Text fontSize="xs" color={muted}>{row.timezone}</Text></Td>
-                    <Td>{row.setupGaps?.length ? <Text fontSize="xs" fontWeight="650" color="red.500">Missing {row.setupGaps.map(titleCase).join(", ")}</Text> : <Badge borderRadius="full" px={2} colorScheme="green" variant="subtle">Complete</Badge>}</Td>
-                    <Td fontSize="xs">{formatTime(row.firstIn, row.timezone)}</Td><Td fontSize="xs">{formatTime(row.lastOut, row.timezone)}</Td><Td fontWeight="600">{formatMinutes(row.workedMinutes)}</Td>
-                    <Td fontSize="xs"><Text fontSize="sm">{formatMinutes(row.lateMinutes)} / {formatMinutes(row.earlyExitMinutes)}</Text>{row.overtimeMinutes ? <Text fontSize="xs" color="green.500">OT {formatMinutes(row.overtimeMinutes)}</Text> : null}{row.overtimeApprovalRequired && row.overtimeApprovalStatus !== "not_required" ? <Badge mt={1} borderRadius="full" px={2} colorScheme={row.overtimeApprovalStatus === "approved" ? "green" : row.overtimeApprovalStatus === "rejected" ? "red" : "orange"}>{titleCase(row.overtimeApprovalStatus)}</Badge> : null}</Td>
-                    <Td><Badge borderRadius="full" px={2} variant="outline">{titleCase(row.workMode)}</Badge></Td><Td><Badge borderRadius="full" px={2.5} colorScheme={statusColor(row.status)}>{titleCase(row.status)}</Badge></Td>
+                    <Td><Text fontSize="xs" fontWeight="600" noOfLines={1}>{row.organization.department || "Not assigned"}</Text><Text fontSize="11px" color={muted} noOfLines={1}>{[row.organization.team, row.organization.officeLocation].filter(Boolean).join(" · ")}</Text></Td>
+                    <Td><Text fontSize="xs" whiteSpace="nowrap">{row.schedule.startTime && row.schedule.endTime ? `${row.schedule.startTime} - ${row.schedule.endTime}` : "Not configured"}</Text><Text fontSize="11px" color={muted}>{row.timezone}</Text></Td>
+                    <Td>
+                      {row.setupGaps?.length ? (
+                        <Tooltip label={`Missing ${row.setupGaps.map(titleCase).join(", ")}`} hasArrow>
+                          <Badge borderRadius="full" px={2.5} py={0.5} colorScheme="red" variant="subtle" fontSize="10px" cursor="help" whiteSpace="nowrap">
+                            Setup Incomplete
+                          </Badge>
+                        </Tooltip>
+                      ) : (
+                        <Badge borderRadius="full" px={2} py={0.5} colorScheme="green" variant="subtle" fontSize="10px" whiteSpace="nowrap">
+                          Complete
+                        </Badge>
+                      )}
+                    </Td>
+                    <Td fontSize="xs" whiteSpace="nowrap">{formatTime(row.firstIn, row.timezone)}</Td><Td fontSize="xs" whiteSpace="nowrap">{formatTime(row.lastOut, row.timezone)}</Td><Td fontSize="xs" fontWeight="600" whiteSpace="nowrap">{formatMinutes(row.workedMinutes)}</Td>
+                    <Td fontSize="xs" whiteSpace="nowrap"><Text fontSize="xs">{formatMinutes(row.lateMinutes)} / {formatMinutes(row.earlyExitMinutes)}</Text>{row.overtimeMinutes ? <Text fontSize="11px" color="green.500">OT {formatMinutes(row.overtimeMinutes)}</Text> : null}{row.overtimeApprovalRequired && row.overtimeApprovalStatus !== "not_required" ? <Badge mt={1} borderRadius="full" px={2} colorScheme={row.overtimeApprovalStatus === "approved" ? "green" : row.overtimeApprovalStatus === "rejected" ? "red" : "orange"}>{titleCase(row.overtimeApprovalStatus)}</Badge> : null}</Td>
+                    <Td><Badge borderRadius="full" px={2} fontSize="10px" variant="outline" whiteSpace="nowrap">{titleCase(row.workMode)}</Badge></Td><Td><Badge borderRadius="full" px={2.5} fontSize="10px" colorScheme={statusColor(row.status)} whiteSpace="nowrap">{titleCase(row.status)}</Badge></Td>
                   </Tr>)}</Tbody>
                 </Table>
               </TableContainer>

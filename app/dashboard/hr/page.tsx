@@ -612,7 +612,7 @@ const HrDashboardPage = observer(() => {
                             {managersCount.toLocaleString()}
                           </Text>
                           <Text fontSize="sm" fontWeight="600" color={t.mutedColor}>
-                            Managers
+                            {managersCount === 1 ? "Manager" : "Managers"}
                           </Text>
                         </HStack>
                       </Box>

@@ -320,6 +320,23 @@ export default function EmployeeRequestsWorkspace() {
       } catch (error: any) {
         if (!isCurrent() || background) return;
         const message = getApiErrorMessage(error?.response?.data || error, `Could not load ${key}`);
+        const isMissingPolicy =
+          (key === "leave balances" || key === "encashment eligibility") &&
+          /no\s+(effective\s+)?leave\s+policy/i.test(message);
+        if (isMissingPolicy) {
+          if (key === "leave balances") {
+            setEligible([]);
+            setEligibleError("Leave policy not assigned yet. Contact HR.");
+          } else {
+            setEncashmentEligibility([]);
+          }
+          setReadErrors((previous) => {
+            const next = { ...previous };
+            delete next[key];
+            return next;
+          });
+          return;
+        }
         setReadErrors((previous) => ({ ...previous, [key]: message }));
         if (key === "leave balances") setEligibleError(message);
         if (!errorReported) { toast({ title: message, status: "error" }); errorReported = true; }
@@ -824,7 +841,12 @@ export default function EmployeeRequestsWorkspace() {
           {balancesLoading && !eligible.length ? (
             <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3}><Skeleton h="112px" borderRadius="14px" /><Skeleton h="112px" borderRadius="14px" /><Skeleton h="112px" borderRadius="14px" /></SimpleGrid>
           ) : eligible.length === 0 ? (
-            <Alert status="warning" borderRadius="12px"><AlertIcon /><AlertDescription>{eligibleError || "No effective leave policy is assigned for today."}</AlertDescription></Alert>
+            <Alert status="info" borderRadius="12px" variant="subtle">
+              <AlertIcon />
+              <AlertDescription fontSize="sm">
+                {eligibleError || "Leave policy not assigned yet. Contact HR."}
+              </AlertDescription>
+            </Alert>
           ) : (
             <SimpleGrid columns={{ base: 2, xl: 4 }} spacing={{ base: 2.5, md: 3 }}>
               {eligible.map((item) => {

@@ -1014,9 +1014,23 @@ const SidebarLayout: React.FC<SidebarProps> = observer(
             minH={0}
             overflowY="auto"
             overflowX="hidden"
-            className="customScrollBar"
             pt={isSuperadmin ? 3 : 2}
-            pb={3}
+            pb={4}
+            sx={{
+              scrollbarWidth: "thin",
+              scrollbarColor: "rgba(255,255,255,0.28) transparent",
+              "&::-webkit-scrollbar": { width: "5px" },
+              "&::-webkit-scrollbar-track": { background: "transparent" },
+              "&::-webkit-scrollbar-thumb": {
+                background: "rgba(255,255,255,0.28)",
+                borderRadius: "9999px",
+              },
+              "&::-webkit-scrollbar-thumb:hover": {
+                background: "rgba(255,255,255,0.45)",
+              },
+              maskImage: "linear-gradient(to bottom, black 0%, black 92%, transparent 100%)",
+              WebkitMaskImage: "linear-gradient(to bottom, black 0%, black 92%, transparent 100%)",
+            }}
           >
             {isSuperadmin && !isCollapsed && (
               <Text

@@ -367,7 +367,7 @@ const LeaveManagementWorkspace = observer(function LeaveManagementWorkspace() {
             actions={
               <HStack spacing={2} flexWrap="wrap">
                 <Badge px={3} py={1} borderRadius="full" bg={pageBg} borderWidth="1px" borderColor={borderColor} color={t.pillColor} fontSize="xs" fontWeight="700">
-                  {activeScopeLabel} Active Scope
+                  {activeScopeLabel === "--" ? 0 : activeScopeLabel} Active Scope
                 </Badge>
                 <Button size="sm" h="34px" variant="outline" borderRadius="full" borderColor={borderColor} bg={surface} leftIcon={<FiRefreshCw />} onClick={() => { void refresh().catch(() => undefined); }}>
                   Refresh
@@ -380,27 +380,27 @@ const LeaveManagementWorkspace = observer(function LeaveManagementWorkspace() {
               items={[
                 {
                   label: "Leave Types",
-                  value: canReadConfiguration && workforcePolicyStore.catalogState.leaveTypes.loaded ? workforcePolicyStore.leaveTypes.filter((item) => item.status === "active").length : "--",
+                  value: canReadConfiguration && workforcePolicyStore.catalogState.leaveTypes.loaded ? workforcePolicyStore.leaveTypes.filter((item) => item.status === "active").length : 0,
                   color: t.headingColor,
                 },
                 {
                   label: "Policies",
-                  value: canReadConfiguration && workforcePolicyStore.catalogState.leavePolicies.loaded ? workforcePolicyStore.leavePolicies.filter((item) => item.status === "active").length : "--",
+                  value: canReadConfiguration && workforcePolicyStore.catalogState.leavePolicies.loaded ? workforcePolicyStore.leavePolicies.filter((item) => item.status === "active").length : 0,
                   color: t.accentHex,
                 },
                 {
                   label: "Scope",
-                  value: activeScopeLabel,
+                  value: activeScopeLabel === "--" ? 0 : activeScopeLabel,
                   color: "teal.500",
                 },
               ]}
             />
           ) : (
             <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={{ base: 2.5, md: 3.5 }} w="full">
-              <V2StatCard label="Leave Types" value={canReadConfiguration && workforcePolicyStore.catalogState.leaveTypes.loaded ? workforcePolicyStore.leaveTypes.filter((item) => item.status === "active").length : "--"} detail="Active categories" icon={FiTag} accent="blue" />
-              <V2StatCard label="Leave Policies" value={canReadConfiguration && workforcePolicyStore.catalogState.leavePolicies.loaded ? workforcePolicyStore.leavePolicies.filter((item) => item.status === "active").length : "--"} detail="Configured rulesets" icon={FiCalendar} accent="purple" />
+              <V2StatCard label="Leave Types" value={canReadConfiguration && workforcePolicyStore.catalogState.leaveTypes.loaded ? workforcePolicyStore.leaveTypes.filter((item) => item.status === "active").length : 0} detail="Active categories" icon={FiTag} accent="blue" />
+              <V2StatCard label="Leave Policies" value={canReadConfiguration && workforcePolicyStore.catalogState.leavePolicies.loaded ? workforcePolicyStore.leavePolicies.filter((item) => item.status === "active").length : 0} detail="Configured rulesets" icon={FiCalendar} accent="purple" />
               <Box gridColumn={{ base: "span 2", sm: "auto" }} minW={0}>
-                <V2StatCard label="Active Scope" value={activeScopeLabel} detail="Scoped assignments" icon={FiLink} accent="teal" />
+                <V2StatCard label="Active Scope" value={activeScopeLabel === "--" ? 0 : activeScopeLabel} detail="Scoped assignments" icon={FiLink} accent="teal" />
               </Box>
             </SimpleGrid>
           )}

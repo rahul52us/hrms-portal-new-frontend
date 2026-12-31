@@ -322,15 +322,15 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
                             </VStack>
                           </Td>
                           <Td maxW="320px" whiteSpace="normal">
-                            <Text fontSize="sm" noOfLines={2}>{location.address || "--"}</Text>
+                            <Text fontSize="sm" noOfLines={2} color={location.address ? undefined : t.mutedColor}>{location.address || "Not added"}</Text>
                             <Text fontSize="xs" color={t.mutedColor}>
                               {location.pinCode || ""}
                             </Text>
                           </Td>
                           <Td whiteSpace="normal">
-                            <Text fontWeight="600" fontSize="sm">{location.city || "--"}</Text>
+                            <Text fontWeight="600" fontSize="sm" color={location.city ? undefined : t.mutedColor}>{location.city || "Not set"}</Text>
                             <Text fontSize="xs" color={t.mutedColor}>
-                              {[location.state, location.country].filter(Boolean).join(", ") || "--"}
+                              {[location.state, location.country].filter(Boolean).join(", ") || "—"}
                             </Text>
                             <Text fontSize="xs" color={t.mutedColor}>
                               {location.latitude !== null && location.latitude !== undefined && location.longitude !== null && location.longitude !== undefined

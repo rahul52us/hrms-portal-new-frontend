@@ -567,7 +567,7 @@ function Workspace() {
                 return (
                   <>
                     <Flex
-                      display={{ base: "flex", lg: "none" }}
+                      display="flex"
                       direction={{ base: "column", sm: "row" }}
                       gap={3}
                       align={{ base: "stretch", sm: "flex-end" }}
@@ -621,31 +621,10 @@ function Workspace() {
                     </Flex>
 
                     <SimpleGrid
-                      display={{ base: filtersOpen ? "grid" : "none", lg: "grid" }}
+                      display={filtersOpen ? "grid" : "none"}
                       columns={{ base: 1, sm: 2, lg: 3, xl: 4 }}
                       spacing={3.5}
                     >
-                      {scope !== "projects" ? (
-                        <FormControl minW={0} display={{ base: "none", lg: "block" }}>
-                          <FormLabel fontSize="xs" fontWeight="700" color={labelColor} mb={1.5}>
-                            Employee search
-                          </FormLabel>
-                          <InputGroup>
-                            <InputLeftElement pointerEvents="none" h="40px">
-                              <Icon as={FiSearch} color={muted} boxSize={4} />
-                            </InputLeftElement>
-                            <Input
-                              aria-label="Timesheet employee search desktop"
-                              placeholder="Name or employee code"
-                              h="40px"
-                              borderRadius="xl"
-                              value={search}
-                              onChange={(e) => setSearch(e.target.value)}
-                            />
-                          </InputGroup>
-                        </FormControl>
-                      ) : null}
-
                       {filterKinds
                         .filter(
                           (kind) =>

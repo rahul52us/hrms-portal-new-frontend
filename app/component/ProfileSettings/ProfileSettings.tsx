@@ -235,7 +235,7 @@ const ProfileSettings = observer(() => {
           onClose={() => setIsChangePasswordOpen(false)}
         />
 
-        <Grid templateColumns={{ base: "1fr", xl: isSuperadmin ? "1.2fr 0.8fr" : "1fr" }} gap={{ base: 3, md: 3.5 }} alignItems="start">
+        <Grid templateColumns={{ base: "1fr", xl: "1.2fr 0.8fr" }} gap={{ base: 3, md: 3.5 }} alignItems="start">
           <Box
             w="100%"
             p={{ base: 4, md: 5 }}
@@ -344,8 +344,8 @@ const ProfileSettings = observer(() => {
             </VStack>
           </Box>
 
-          {/* Live Portal Theme Preview Studio (Super Admin V2.0) */}
-          {isSuperadmin && (
+          {/* Live Portal Theme Preview Studio */}
+          {(
             <Box
               bg={surfaceBg}
               borderRadius="22px"

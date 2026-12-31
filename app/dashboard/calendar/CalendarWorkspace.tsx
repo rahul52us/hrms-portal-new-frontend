@@ -274,7 +274,17 @@ function CalendarWorkspace() {
       {plannerError && <Alert status="error" borderRadius="14px"><AlertIcon /><AlertDescription>{plannerError}</AlertDescription><Button ml="auto" size="xs" borderRadius="full" variant="outline" onClick={() => setRevision((r) => r + 1)}>Retry</Button></Alert>}
       {scope === "mine" ? <HStack fontSize="xs" color={muted} flexWrap="wrap" spacing={2} aria-label="Timesheet legend"><Text fontWeight="600">Timesheet:</Text><Badge borderRadius="full" px={2} colorScheme="blue">Draft</Badge><Badge borderRadius="full" px={2} colorScheme="red">Missing</Badge><Badge borderRadius="full" px={2} colorScheme="orange">Short hours</Badge><Badge borderRadius="full" px={2}>Not required</Badge></HStack> : null}
       {lookupError && scope !== "mine" && <Alert status="error" borderRadius="14px"><AlertIcon /><AlertDescription>{lookupError}</AlertDescription></Alert>}
-      {!loading && (diagnostics.currentAssignmentFallbackEmployees > 0 || diagnostics.missingHistoryEmployees > 0) && <Alert status="warning" borderRadius="14px"><AlertIcon /><AlertDescription fontSize="xs">Historical assignment data is incomplete for {diagnostics.currentAssignmentFallbackEmployees + diagnostics.missingHistoryEmployees} employees in this view.</AlertDescription></Alert>}
+      {!loading && (diagnostics.currentAssignmentFallbackEmployees > 0 || diagnostics.missingHistoryEmployees > 0) && (() => {
+        const incompleteCount = diagnostics.currentAssignmentFallbackEmployees + diagnostics.missingHistoryEmployees;
+        return (
+          <Alert status="warning" borderRadius="14px">
+            <AlertIcon />
+            <AlertDescription fontSize="xs">
+              Historical assignment data is incomplete for {incompleteCount} {incompleteCount === 1 ? "employee" : "employees"} in this view.
+            </AlertDescription>
+          </Alert>
+        );
+      })()}
 
       <Box bg={surface} borderWidth="1px" borderColor={border} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden" p={agenda ? { base: 3, md: 4 } : { base: 2, md: 3 }} minW={0}>
         {loading || plannerLoading ? <Skeleton h={{ base: "400px", md: "620px" }} borderRadius="14px" /> : !error && calendarReady && (agenda ? <Stack spacing={2.5}>

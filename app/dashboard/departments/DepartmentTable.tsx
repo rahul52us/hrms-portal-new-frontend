@@ -738,7 +738,7 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
                       {dept.employeeCount || 0}
                     </Button>
                     <Text fontSize="xs" color={t.mutedColor}>
-                      {dept.activeEmployeeCount || 0} active · {dept.managerCount || 0} mgrs
+                      {dept.activeEmployeeCount || 0} active · {dept.managerCount || 0} {(dept.managerCount || 0) === 1 ? "mgr" : "mgrs"}
                     </Text>
                   </HStack>
                 </Td>
