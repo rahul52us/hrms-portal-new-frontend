@@ -18,6 +18,7 @@ import {
   HStack,
   Icon,
   Input,
+  Select,
   SimpleGrid,
   Skeleton,
   Stack,
@@ -150,31 +151,72 @@ export default function MyPayslipsWorkspace() {
             <Text fontWeight="800" fontSize="sm" color={t.headingColor}>Payslip history</Text>
             <Text fontSize="xs" color={muted}>Filter by payroll month or download PDF statements</Text>
           </Box>
-          <Flex align={{ base: "stretch", sm: "end" }} direction={{ base: "column", sm: "row" }} gap={2.5}>
-            <FormControl isInvalid={invalidPeriod} maxW={{ base: "100%", sm: "220px" }}>
+          <Flex align="end" direction="row" gap={2} w={{ base: "full", sm: "auto" }} flexWrap="wrap">
+            <FormControl isInvalid={invalidPeriod} flex="1" minW="210px" maxW={{ base: "none", sm: "280px" }}>
               <FormLabel mb={1} fontSize="xs" fontWeight="700" color={muted}>Payroll month</FormLabel>
-              <Input
-                size="sm"
-                h="34px"
-                borderRadius="full"
-                type="month"
-                value={periodKey}
-                max="9999-12"
-                bg={t.subtleSurfaceBg}
-                borderColor={border}
-                onChange={(event) => {
-                  setPeriodKey(event.target.value);
-                  setPage(1);
-                }}
-              />
+              <HStack spacing={2}>
+                <Select
+                  size="sm"
+                  h="38px"
+                  borderRadius="14px"
+                  bg={t.subtleSurfaceBg}
+                  borderColor={border}
+                  aria-label="Payroll month"
+                  value={periodKey ? periodKey.split("-")[1] || "" : ""}
+                  onChange={(event) => {
+                    const nextMonth = event.target.value;
+                    if (!nextMonth) {
+                      setPeriodKey("");
+                    } else {
+                      const yearPart = periodKey ? periodKey.split("-")[0] : String(new Date().getFullYear());
+                      setPeriodKey(`${yearPart}-${nextMonth}`);
+                    }
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Month</option>
+                  {[
+                    ["01", "Jan"], ["02", "Feb"], ["03", "Mar"], ["04", "Apr"],
+                    ["05", "May"], ["06", "Jun"], ["07", "Jul"], ["08", "Aug"],
+                    ["09", "Sep"], ["10", "Oct"], ["11", "Nov"], ["12", "Dec"],
+                  ].map(([val, label]) => (
+                    <option key={val} value={val}>{label}</option>
+                  ))}
+                </Select>
+                <Select
+                  size="sm"
+                  h="38px"
+                  w="105px"
+                  flexShrink={0}
+                  borderRadius="14px"
+                  bg={t.subtleSurfaceBg}
+                  borderColor={border}
+                  aria-label="Payroll year"
+                  value={periodKey ? periodKey.split("-")[0] || "" : String(new Date().getFullYear())}
+                  onChange={(event) => {
+                    const nextYear = event.target.value;
+                    if (periodKey) {
+                      const monthPart = periodKey.split("-")[1] || "01";
+                      setPeriodKey(`${nextYear}-${monthPart}`);
+                    }
+                    setPage(1);
+                  }}
+                >
+                  {Array.from({ length: 6 }, (_, idx) => String(new Date().getFullYear() - idx)).map((yr) => (
+                    <option key={yr} value={yr}>{yr}</option>
+                  ))}
+                </Select>
+              </HStack>
               <FormErrorMessage>Choose a valid payroll month (YYYY-MM).</FormErrorMessage>
             </FormControl>
             <Button
               size="sm"
-              h="34px"
-              borderRadius="full"
+              h="38px"
+              px={4}
+              borderRadius="14px"
               borderColor={border}
               variant="outline"
+              flexShrink={0}
               isDisabled={!periodKey || loading}
               onClick={() => {
                 setPeriodKey("");

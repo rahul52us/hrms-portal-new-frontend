@@ -221,6 +221,23 @@ const CompanySettingsPage = observer(() => {
             titlePrefix="Company"
             titleHighlight="Settings"
             subtitle="Manage your company profile, branding, and organization details."
+            actions={
+              canEdit && !loading && company ? (
+                <Button
+                  type="submit"
+                  form="company-form"
+                  size="sm"
+                  h="36px"
+                  px={5}
+                  borderRadius="full"
+                  colorScheme="blue"
+                  isLoading={saving}
+                  fontWeight="700"
+                >
+                  Save Changes
+                </Button>
+              ) : null
+            }
           />
 
           {loading ? (

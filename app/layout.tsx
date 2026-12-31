@@ -18,6 +18,8 @@ import Notification from "./component/common/Notification/Notification";
 import { Montserrat } from "next/font/google";
 import { getMetadataForPath, PageMetadata } from "./metadata";
 import EmotionRegistry from "./theme/EmotionRegistry";
+import NativeMobileProvider from "./providers/NativeMobileProvider";
+import RouteTracker from "./providers/RouteTracker";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -135,10 +137,15 @@ const RootLayout = observer(({ children }: { children: React.ReactNode }) => {
       <body className={`${lato.className} ${montserrat.className}`}>
         <EmotionRegistry>
         <ChakraProvider theme={activeTheme}>
-          <Notification />
-          <Suspense fallback={null}>
-            <LayoutComponent>{children}</LayoutComponent>
-          </Suspense>
+          <NativeMobileProvider>
+            <Suspense fallback={null}>
+              <RouteTracker />
+            </Suspense>
+            <Notification />
+            <Suspense fallback={null}>
+              <LayoutComponent>{children}</LayoutComponent>
+            </Suspense>
+          </NativeMobileProvider>
         </ChakraProvider>
         </EmotionRegistry>
       </body>

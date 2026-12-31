@@ -11,9 +11,13 @@ import ProjectPagination from "./ProjectPagination";
 import ProjectDrawer from "./ProjectDrawer";
 import PermissionGate from "@/app/component/common/PermissionGate";
 import { useWorkspaceV2Tokens, V2PageHeader, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
+import { HrMobileKpiStrip } from "@/app/component/hradmin/mobile/HrModuleMobilePrimitives";
+import MobileProjectsScreen from "@/app/component/hradmin/mobile/MobileProjectsScreen";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 export default observer(function ProjectsWorkspace() {
   const t = useWorkspaceV2Tokens();
+  const isHrMobile = useIsHrAdminMobile();
   const [options, setOptions] = useState<ProjectOptions | null>(null);
   const [scope, setScope] = useState<"all" | "managed" | "">("");
   const [status, setStatus] = useState("active");
@@ -59,6 +63,28 @@ export default observer(function ProjectsWorkspace() {
   if (!ready) return <Stack w="full" minW={0} spacing={3}><Skeleton h="84px" borderRadius="18px" /><Skeleton h="220px" borderRadius="18px" /></Stack>;
   const activeCount = rows.filter((project) => project.status === "active").length;
   return <PermissionGate allowed={canAccessWorkspace} title="Project management only" description="This workspace is available to project managers and authorized HR users." fallbackHref="/dashboard/calendar"><Box w="full" minW={0}><Stack spacing={{ base: 3, md: 3.5 }} w="full" minW={0} maxW="1520px" mx="auto">
+    {isHrMobile ? (
+      <MobileProjectsScreen
+        rows={rows}
+        loading={loading}
+        error={error}
+        pagination={pagination}
+        activeCount={activeCount}
+        search={search}
+        status={status}
+        scope={scope}
+        scopes={options?.scopes || []}
+        canCreate={Boolean(options?.canCreate)}
+        onSearchChange={setSearch}
+        onStatusChange={(nextStatus) => { setStatus(nextStatus); setPage(1); }}
+        onScopeChange={(nextScope) => { setScope(nextScope); setPage(1); }}
+        onPageChange={setPage}
+        onRefresh={() => setRevision((value) => value + 1)}
+        onCreate={() => setOpened({})}
+        onOpenProject={(id) => setOpened({ id })}
+      />
+    ) : (
+    <>
     <V2PageHeader
       icon={FiBriefcase}
       eyebrow="DELIVERY & WORKSTREAMS"
@@ -78,12 +104,23 @@ export default observer(function ProjectsWorkspace() {
         </HStack>
       }
     />
+    {isHrMobile ? (
+      <HrMobileKpiStrip
+        items={[
+          { label: "Total", value: pagination.total },
+          { label: "Showing", value: rows.length, color: "purple.500" },
+          { label: "Active", value: activeCount, color: "green.500" },
+          { label: "Page", value: `${pagination.page}/${pagination.totalPages}`, color: "orange.500" },
+        ]}
+      />
+    ) : (
     <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 2.5, md: 3.5 }}>
       <V2StatCard label="Total Projects" value={pagination.total} detail="Matching scope" icon={FiBriefcase} accent="blue" />
       <V2StatCard label="Showing" value={rows.length} detail="On current page" icon={FiLayers} accent="purple" />
       <V2StatCard label="Active in View" value={activeCount} detail="Live workstreams" icon={FiCheckCircle} accent="green" />
       <V2StatCard label="Page" value={`${pagination.page} / ${pagination.totalPages}`} detail="Directory index" icon={FiSliders} accent="orange" />
     </SimpleGrid>
+    )}
     {error && <Alert status="error" borderRadius="14px"><AlertIcon />{error}</Alert>}
     <Box borderWidth="1px" borderColor={t.borderColor} borderRadius="18px" bg={t.surfaceBg} boxShadow={t.cardShadow} overflow="hidden" minW={0} maxW="100%">
       <Flex px={{ base: 3.5, md: 4 }} py={3} borderBottomWidth="1px" borderColor={t.borderColor} gap={3} wrap="wrap" align="flex-end" justify="space-between">
@@ -189,6 +226,8 @@ export default observer(function ProjectsWorkspace() {
         <ProjectPagination value={pagination} loading={loading} onPage={setPage} />
       </>}
     </Box>
+    </>
+    )}
   </Stack>
     {options && <ProjectDrawer open={Boolean(opened)} projectId={opened?.id} options={options} onClose={() => setOpened(null)} onCreated={(id) => setOpened({ id })} onChanged={() => setRevision((value) => value + 1)} />}
   </Box></PermissionGate>;

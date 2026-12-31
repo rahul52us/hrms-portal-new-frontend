@@ -3,6 +3,7 @@
 import { Box, Flex, HStack, Text, IconButton, Icon, useColorModeValue, Heading, useTheme } from "@chakra-ui/react";
 import { FiArrowLeft } from "react-icons/fi";
 import { useRouter } from "next/navigation";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 export interface PageBannerProps {
   titlePrefix?: string;
@@ -32,6 +33,7 @@ export const PageBanner = ({
   children,
 }: PageBannerProps) => {
   const router = useRouter();
+  const isHrMobile = useIsHrAdminMobile();
   
   const handleBack = () => {
     if (onBack) {
@@ -56,6 +58,38 @@ export const PageBanner = ({
     `linear(to-r, ${colorScheme}.500, purple.600)`,
     `linear(to-r, ${colorScheme}.300, purple.400)`
   );
+
+  if (isHrMobile) {
+    if (!showBackButton && !statLabel && !children) return null;
+    return (
+      <Flex align="center" justify="space-between" gap={2} wrap="wrap" w="full" minW={0}>
+        <HStack spacing={2} minW={0}>
+          {showBackButton && (
+            <IconButton
+              aria-label="Go back"
+              icon={<FiArrowLeft />}
+              variant="outline"
+              size="sm"
+              w="36px"
+              h="36px"
+              minW="36px"
+              borderRadius="full"
+              bg={bg}
+              borderColor={borderColor}
+              onClick={handleBack}
+            />
+          )}
+          {statLabel && (
+            <HStack spacing={1.5} px={3} py={1.5} borderRadius="full" bg={statBg} color={statColor} fontSize="11.5px" fontWeight="800">
+              {statIcon && <Icon as={statIcon} boxSize="13px" />}
+              <Text>{statLabel}</Text>
+            </HStack>
+          )}
+        </HStack>
+        {children}
+      </Flex>
+    );
+  }
 
   return (
     <Box

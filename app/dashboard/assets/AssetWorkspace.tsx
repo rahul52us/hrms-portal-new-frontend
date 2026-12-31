@@ -91,10 +91,50 @@ function Inventory({ canManage, canImport, canExport, onOpen, onImport, onCatego
             <Button size="xs" borderRadius="full" leftIcon={<FiLayers />} variant="ghost" fontWeight={viewMode === "compact" ? "700" : "600"} bg={viewMode === "compact" ? t.pillBg : "transparent"} color={viewMode === "compact" ? t.pillColor : t.mutedColor} _hover={{ bg: viewMode === "compact" ? t.pillBg : t.hoverSurfaceBg }} _active={{ bg: t.pillBg }} onClick={() => setViewMode("compact")}>Compact</Button>
           </HStack>
           <Button size="sm" h="34px" variant="outline" borderRadius="full" borderColor={t.borderColor} leftIcon={<FiMaximize />} onClick={() => setScanning(true)}>Scan asset</Button>
-          {canExport && <Button size="sm" h="34px" variant="outline" borderRadius="full" borderColor={t.borderColor} leftIcon={<FiPrinter />} isDisabled={!selectedCount || loading || search.trim() !== query || Boolean(error)} onClick={() => setLabels(Object.values(selection))}>Labels{selectedCount ? ` (${selectedCount})` : ""}</Button>}
-          {canExport && <Menu><MenuButton as={Button} size="sm" h="34px" variant="outline" borderRadius="full" borderColor={t.borderColor} leftIcon={<FiDownload />} isLoading={exporting} isDisabled={loading || exporting || Boolean(error) || search.trim() !== query}>Export</MenuButton><MenuList borderRadius="14px" borderColor={t.borderColor}><MenuItem onClick={() => void download("xlsx")}>Excel (.xlsx)</MenuItem><MenuItem onClick={() => void download("csv")}>CSV (.csv)</MenuItem><MenuItem onClick={() => setExportsView({ create: true })}>Background CSV</MenuItem><MenuItem onClick={() => setExportsView({ create: false })}>My export history</MenuItem></MenuList></Menu>}
-          <Button size="sm" h="34px" variant="outline" borderRadius="full" borderColor={t.borderColor} leftIcon={canImport ? <FiUpload /> : undefined} onClick={onImport}>{canImport ? "Import CSV" : "Import history"}</Button>
-          <Button size="sm" h="34px" variant="outline" borderRadius="full" borderColor={t.borderColor} onClick={onCategories}>Categories</Button>
+          <Menu placement="bottom-end" isLazy>
+            <MenuButton
+              as={Button}
+              size="sm"
+              h="34px"
+              variant="outline"
+              borderRadius="full"
+              borderColor={t.borderColor}
+              leftIcon={<FiMoreVertical />}
+              isLoading={exporting}
+            >
+              More actions
+            </MenuButton>
+            <MenuList borderRadius="14px" borderColor={t.borderColor} fontSize="sm" zIndex={1400}>
+              {canExport && (
+                <MenuItem icon={<FiPrinter />} isDisabled={!selectedCount || loading || search.trim() !== query || Boolean(error)} onClick={() => setLabels(Object.values(selection))}>
+                  Print labels{selectedCount ? ` (${selectedCount})` : ""}
+                </MenuItem>
+              )}
+              {canExport && (
+                <>
+                  <MenuItem icon={<FiDownload />} isDisabled={loading || exporting || Boolean(error) || search.trim() !== query} onClick={() => void download("xlsx")}>
+                    Export Excel (.xlsx)
+                  </MenuItem>
+                  <MenuItem icon={<FiDownload />} isDisabled={loading || exporting || Boolean(error) || search.trim() !== query} onClick={() => void download("csv")}>
+                    Export CSV (.csv)
+                  </MenuItem>
+                  <MenuItem icon={<FiDownload />} onClick={() => setExportsView({ create: true })}>
+                    Background CSV export
+                  </MenuItem>
+                  <MenuItem icon={<FiList />} onClick={() => setExportsView({ create: false })}>
+                    My export history
+                  </MenuItem>
+                  <MenuDivider />
+                </>
+              )}
+              <MenuItem icon={canImport ? <FiUpload /> : <FiList />} onClick={onImport}>
+                {canImport ? "Import CSV" : "Import history"}
+              </MenuItem>
+              <MenuItem icon={<FiLayers />} onClick={onCategories}>
+                Manage categories
+              </MenuItem>
+            </MenuList>
+          </Menu>
           {canManage && <Button size="sm" h="34px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={() => onOpen()}>Register asset</Button>}
         </Flex>
         <Flex gap={2} align="center" display={{ base: "flex", md: "none" }} w="full">
@@ -173,11 +213,11 @@ function Inventory({ canManage, canImport, canExport, onOpen, onImport, onCatego
     {(error || downloadError) && <Stack p={3.5} spacing={2}>{error && <Alert status="error" borderRadius="12px"><AlertIcon />{error}</Alert>}{downloadError && <Alert status="error" borderRadius="12px"><AlertIcon />{downloadError}</Alert>}</Stack>}
     {viewMode === "table" && (
       <Box display={{ base: "none", lg: "block" }}>
-        <TableContainer overflowX="auto"><Table size="sm"><Thead bg={t.tableHeadBg}><Tr>{canExport && <Th w="40px"><Checkbox aria-label="Select current page for labels" isChecked={Boolean(rows.data.length && visibleSelected === rows.data.length)} isIndeterminate={visibleSelected > 0 && visibleSelected < rows.data.length} isDisabled={loading || !rows.data.length || Boolean(error)} onChange={(event) => select(rows.data, event.target.checked)} /></Th>}<Th>Asset</Th><Th>Serial number</Th><Th>Inventory location</Th><Th>Custodian</Th><Th>Status</Th><Th textAlign="right">Action</Th></Tr></Thead><Tbody>{!rows.data.length && <Tr><Td colSpan={canExport ? 7 : 6} py={8} textAlign="center" color={t.mutedColor}>{loading ? "Loading assets..." : "No assets found."}</Td></Tr>}{rows.data.map((asset) => <Tr key={asset._id} _hover={{ bg: t.hoverSurfaceBg }}>{canExport && <Td><Checkbox aria-label={`Select ${asset.tag} for labels`} isChecked={Boolean(selection[asset._id])} isDisabled={loading || Boolean(error) || !selection[asset._id] && selectedCount >= 100} onChange={(event) => select([asset], event.target.checked)} /></Td>}<Td whiteSpace="normal" minW="180px"><Text fontWeight="700" color={t.headingColor}>{asset.name}</Text><Text fontSize="xs" color={t.mutedColor}>{asset.tag} | {categoryLabel(asset.category, asset.categoryName)}</Text></Td><Td whiteSpace="normal" maxW="200px" overflowWrap="anywhere" fontSize="xs" color={t.mutedColor}>{asset.serialNumber || "Not recorded"}</Td><Td whiteSpace="normal" fontSize="sm">{asset.locationName || "Not assigned"}</Td><Td whiteSpace="normal">{asset.holder ? <><Text fontSize="sm" fontWeight="600">{asset.holder.name}</Text><Text fontSize="xs" color={t.mutedColor}>{asset.holder.code}</Text></> : <Text fontSize="xs" color={t.mutedColor}>Not issued</Text>}</Td><Td><Stack align="start" spacing={1}><Badge borderRadius="full" px={2} colorScheme={asset.status === "available" ? "green" : asset.status === "maintenance" ? "orange" : "blue"}>{statusLabel(asset.status)}</Badge>{asset.openIncident && <Badge borderRadius="full" px={2} colorScheme="red">Incident hold</Badge>}</Stack></Td><Td textAlign="right"><Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} onClick={() => onOpen(asset._id)}>Open</Button></Td></Tr>)}</Tbody></Table></TableContainer>
+        <TableContainer overflowX="auto"><Table size="sm"><Thead bg={t.tableHeadBg}><Tr>{canExport && <Th w="40px"><Checkbox aria-label="Select current page for labels" isChecked={Boolean(rows.data.length && visibleSelected === rows.data.length)} isIndeterminate={visibleSelected > 0 && visibleSelected < rows.data.length} isDisabled={loading || !rows.data.length || Boolean(error)} onChange={(event) => select(rows.data, event.target.checked)} /></Th>}<Th>Asset</Th><Th>Serial number</Th><Th>Inventory location</Th><Th>Custodian</Th><Th>Status</Th><Th textAlign="right">Action</Th></Tr></Thead><Tbody>{!rows.data.length && <Tr><Td colSpan={canExport ? 7 : 6} py={8} textAlign="center" color={t.mutedColor}>{loading ? "Loading assets..." : "No assets found. Click \"Register asset\" or use Import CSV under More actions to add inventory."}</Td></Tr>}{rows.data.map((asset) => <Tr key={asset._id} _hover={{ bg: t.hoverSurfaceBg }}>{canExport && <Td><Checkbox aria-label={`Select ${asset.tag} for labels`} isChecked={Boolean(selection[asset._id])} isDisabled={loading || Boolean(error) || !selection[asset._id] && selectedCount >= 100} onChange={(event) => select([asset], event.target.checked)} /></Td>}<Td whiteSpace="normal" minW="180px"><Text fontWeight="700" color={t.headingColor}>{asset.name}</Text><Text fontSize="xs" color={t.mutedColor}>{asset.tag} | {categoryLabel(asset.category, asset.categoryName)}</Text></Td><Td whiteSpace="normal" maxW="200px" overflowWrap="anywhere" fontSize="xs" color={t.mutedColor}>{asset.serialNumber || "Not recorded"}</Td><Td whiteSpace="normal" fontSize="sm">{asset.locationName || "Not assigned"}</Td><Td whiteSpace="normal">{asset.holder ? <><Text fontSize="sm" fontWeight="600">{asset.holder.name}</Text><Text fontSize="xs" color={t.mutedColor}>{asset.holder.code}</Text></> : <Text fontSize="xs" color={t.mutedColor}>Not issued</Text>}</Td><Td><Stack align="start" spacing={1}><Badge borderRadius="full" px={2} colorScheme={asset.status === "available" ? "green" : asset.status === "maintenance" ? "orange" : "blue"}>{statusLabel(asset.status)}</Badge>{asset.openIncident && <Badge borderRadius="full" px={2} colorScheme="red">Incident hold</Badge>}</Stack></Td><Td textAlign="right"><Button size="xs" variant="outline" borderRadius="full" borderColor={t.borderColor} onClick={() => onOpen(asset._id)}>Open</Button></Td></Tr>)}</Tbody></Table></TableContainer>
       </Box>
     )}
     <Box display={{ base: "block", lg: viewMode === "compact" ? "block" : "none" }} p={{ base: 3, md: 3.5 }}>
-      {!rows.data.length ? <Text fontSize="sm" color={t.mutedColor} textAlign="center" py={6}>{loading ? "Loading assets..." : "No assets found."}</Text> : (
+      {!rows.data.length ? <Text fontSize="sm" color={t.mutedColor} textAlign="center" py={6}>{loading ? "Loading assets..." : "No assets found. Click \"Register asset\" or use Import CSV under More actions to add inventory."}</Text> : (
         <Stack spacing={2.5}>
           {rows.data.map((asset) => (
             <Flex key={asset._id} p={3} borderRadius="14px" borderWidth="1px" borderColor={t.borderColor} borderLeftWidth="4px" borderLeftColor={asset.openIncident ? "red.400" : asset.status === "available" ? "green.400" : asset.status === "maintenance" ? "orange.400" : t.accentHex} bg={t.subtleSurfaceBg} justify="space-between" align={{ base: "start", sm: "center" }} direction={{ base: "column", sm: "row" }} gap={2.5}>

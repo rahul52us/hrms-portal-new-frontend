@@ -210,7 +210,7 @@ const OrganizationWorkspace = observer(() => {
       description="This account does not currently have access to employee organization data."
       fallbackHref="/dashboard/profile"
     >
-      <Stack spacing={5} maxW="1600px" mx="auto" w="full" minW={0}>
+      <Stack spacing={{ base: 3, md: 5 }} maxW="1600px" mx="auto" w="full" minW={0}>
         <PageBanner
           titlePrefix="Organization"
           titleHighlight="Chart"
@@ -227,11 +227,11 @@ const OrganizationWorkspace = observer(() => {
           bg={panelBg}
           borderWidth="1px"
           borderColor={borderColor}
-          borderRadius="2xl"
-          p={{ base: 4, md: 5 }}
+          borderRadius={{ base: "22px", md: "2xl" }}
+          p={{ base: 3.5, md: 5 }}
           boxShadow="sm"
         >
-          <SimpleGrid columns={{ base: 1, sm: 2, lg: 5 }} spacing={3.5} alignItems="end">
+          <SimpleGrid columns={{ base: 2, sm: 2, lg: 5 }} spacing={{ base: 2.5, md: 3.5 }} alignItems="end">
             <FormControl minW={0}>
               <FormLabel fontSize="xs" fontWeight="700" color={labelColor} mb={1.5}>
                 Search by Name

@@ -3,6 +3,8 @@
 import PermissionGate from "@/app/component/common/PermissionGate";
 import { formatPolicyDate } from "@/app/config/utils/policyDates";
 import { useWorkspaceV2Tokens, V2PageHeader, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
+import { HrMobileKpiStrip } from "@/app/component/hradmin/mobile/HrModuleMobilePrimitives";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
 import { departmentStore } from "@/app/store/departmentStore/departmentStore";
 import { locationStore } from "@/app/store/locationStore/locationStore";
@@ -141,6 +143,7 @@ const WorkforcePoliciesWorkspace = observer(() => {
   const assignmentDisclosure = useDisclosure();
 
   const t = useWorkspaceV2Tokens();
+  const isHrMobile = useIsHrAdminMobile();
   const [viewMode, setViewMode] = useState<"table" | "compact">("table");
   const surface = t.surfaceBg;
   const borderColor = t.borderColor;
@@ -295,11 +298,10 @@ const WorkforcePoliciesWorkspace = observer(() => {
               </Center>
               <Stack spacing={1} align="center" textAlign="center" px={4}>
                 <Text fontWeight="800" fontSize="md" color={t.headingColor}>No {emptyLabel} found</Text>
-                <Text color={t.mutedColor} fontSize="sm">Get started by creating a new {createLabel}</Text>
+                <Text color={t.mutedColor} fontSize="sm">
+                  {canManage ? `Use "New ${createLabel}" above to add your first configuration.` : "No configurations are available yet."}
+                </Text>
               </Stack>
-              {canManage ? (
-                <Button size="sm" borderRadius="full" px={5} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={() => openEditor(type, "create")}>Create {createLabel}</Button>
-              ) : null}
             </Stack>
           </Center>
         </Box>
@@ -420,7 +422,7 @@ const WorkforcePoliciesWorkspace = observer(() => {
             actions={
               <HStack spacing={2} flexWrap="wrap">
                 <Badge px={3} py={1} borderRadius="full" bg={t.subtleSurfaceBg} borderWidth="1px" borderColor={t.borderColor} color={t.pillColor} fontSize="xs" fontWeight="700">
-                  {workforcePolicyStore.assignmentsLoaded ? activeAssignments : "--"} Active on page
+                  {workforcePolicyStore.assignmentsLoaded ? activeAssignments : 0} Active on page
                 </Badge>
                 <Button size="sm" h="34px" variant="outline" borderRadius="full" borderColor={t.borderColor} bg={t.surfaceBg} leftIcon={<FiRefreshCw />} onClick={() => { void refresh(); }}>
                   Refresh
@@ -429,12 +431,23 @@ const WorkforcePoliciesWorkspace = observer(() => {
             }
           />
 
+          {isHrMobile ? (
+            <HrMobileKpiStrip
+              items={[
+                { label: "Policies", value: workforcePolicyStore.catalogState.attendancePolicies.loaded ? workforcePolicyStore.attendancePolicies.length : 0 },
+                { label: "Shifts", value: scheduleTotal ?? 0, color: "purple.500" },
+                { label: "Flows", value: workforcePolicyStore.catalogState.approvalWorkflows.loaded ? workforcePolicyStore.approvalWorkflows.length : 0, color: "teal.500" },
+                { label: "Active", value: workforcePolicyStore.assignmentsLoaded ? activeAssignments : 0, color: "orange.500" },
+              ]}
+            />
+          ) : (
           <SimpleGrid columns={{ base: 2, md: 4 }} spacing={{ base: 2.5, md: 3.5 }} w="full">
-            <V2StatCard label="Attendance Policies" value={workforcePolicyStore.catalogState.attendancePolicies.loaded ? workforcePolicyStore.attendancePolicies.length : "--"} detail="Configured rulesets" icon={FiClock} accent="blue" />
-            <V2StatCard label="Matching Shifts" value={scheduleTotal ?? "--"} detail="Work schedules" icon={FiBriefcase} accent="purple" />
-            <V2StatCard label="Approval Flows" value={workforcePolicyStore.catalogState.approvalWorkflows.loaded ? workforcePolicyStore.approvalWorkflows.length : "--"} detail="Multi-level routes" icon={FiCheckSquare} accent="teal" />
-            <V2StatCard label="Active on Page" value={workforcePolicyStore.assignmentsLoaded ? activeAssignments : "--"} detail="Scoped assignments" icon={FiLink} accent="orange" />
+            <V2StatCard label="Attendance Policies" value={workforcePolicyStore.catalogState.attendancePolicies.loaded ? workforcePolicyStore.attendancePolicies.length : 0} detail="Configured rulesets" icon={FiClock} accent="blue" />
+            <V2StatCard label="Matching Shifts" value={scheduleTotal ?? 0} detail="Work schedules" icon={FiBriefcase} accent="purple" />
+            <V2StatCard label="Approval Flows" value={workforcePolicyStore.catalogState.approvalWorkflows.loaded ? workforcePolicyStore.approvalWorkflows.length : 0} detail="Multi-level routes" icon={FiCheckSquare} accent="teal" />
+            <V2StatCard label="Active on Page" value={workforcePolicyStore.assignmentsLoaded ? activeAssignments : 0} detail="Scoped assignments" icon={FiLink} accent="orange" />
           </SimpleGrid>
+          )}
 
           {!companyId ? (
             <Alert status="warning" borderRadius="14px"><AlertIcon /><AlertDescription>Select a company before managing workforce policies.</AlertDescription></Alert>

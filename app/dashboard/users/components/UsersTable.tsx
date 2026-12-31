@@ -94,10 +94,14 @@ type Props = {
 };
 
 const getUserStatusMeta = (user: any) => {
-  if (user?.status === "INACTIVE" || user?.isEnabled === false || user?.is_enabled === false) {
+  const normalizedStatus = String(user?.status || "").trim().toUpperCase();
+  if (normalizedStatus === "INACTIVE" || user?.isEnabled === false || user?.is_enabled === false) {
     return { label: "Inactive", colorScheme: "red", dotColor: "red.400" };
   }
-  if (user?.status === "ACTIVE") {
+  if (
+    normalizedStatus === "ACTIVE" ||
+    (!normalizedStatus && (user?.isEnabled === true || user?.is_enabled === true))
+  ) {
     return { label: "Active", colorScheme: "green", dotColor: "green.400" };
   }
   return { label: "Pending", colorScheme: "orange", dotColor: "orange.400" };
@@ -329,8 +333,12 @@ const UsersTable = observer(({
 
           <HStack spacing={3} justify={{ base: "space-between", xl: "flex-end" }} flexShrink={0}>
             <Text fontSize="xs" color={t.mutedColor} fontWeight="700" whiteSpace="nowrap">
-              {totalCount} {activeTabLabel.toLowerCase()}
-              {totalCount !== 1 && !activeTabLabel.toLowerCase().endsWith("s") ? "s" : ""}
+              {totalCount}{" "}
+              {activeTabLabel.trim().toLowerCase() === "all"
+                ? totalCount === 1
+                  ? "account"
+                  : "accounts"
+                : `${activeTabLabel.toLowerCase()}${totalCount !== 1 && !activeTabLabel.toLowerCase().endsWith("s") ? "s" : ""}`}
             </Text>
 
             <HStack
@@ -539,14 +547,14 @@ const UsersTable = observer(({
                             </Badge>
                           </Td>
                           <Td py={3.5} textAlign="right" borderColor={t.subtleBorderColor}>
-                            <HStack spacing={1} justify="flex-end">
+                            <HStack spacing={2} justify="flex-end" align="center">
                               <Tooltip label="Extended Profile" hasArrow>
                                 <IconButton
                                   aria-label="Profile"
                                   icon={<FiFileText />}
                                   size="xs"
-                                  w="28px"
-                                  h="28px"
+                                  w="30px"
+                                  h="30px"
                                   borderRadius="lg"
                                   variant="ghost"
                                   colorScheme="purple"
@@ -558,8 +566,8 @@ const UsersTable = observer(({
                                   aria-label="View"
                                   icon={<FiEye />}
                                   size="xs"
-                                  w="28px"
-                                  h="28px"
+                                  w="30px"
+                                  h="30px"
                                   borderRadius="lg"
                                   variant="ghost"
                                   colorScheme="blue"
@@ -572,8 +580,8 @@ const UsersTable = observer(({
                                     aria-label="Edit"
                                     icon={<FiEdit2 />}
                                     size="xs"
-                                    w="28px"
-                                    h="28px"
+                                    w="30px"
+                                    h="30px"
                                     borderRadius="lg"
                                     variant="ghost"
                                     colorScheme="blue"
@@ -587,8 +595,8 @@ const UsersTable = observer(({
                                     aria-label="Change Manager"
                                     icon={<FiUserPlus />}
                                     size="xs"
-                                    w="28px"
-                                    h="28px"
+                                    w="30px"
+                                    h="30px"
                                     borderRadius="lg"
                                     variant="ghost"
                                     colorScheme="orange"
@@ -602,8 +610,8 @@ const UsersTable = observer(({
                                     aria-label={statusMeta.label !== "Inactive" ? "Deactivate" : "Activate"}
                                     icon={<FiShield />}
                                     size="xs"
-                                    w="28px"
-                                    h="28px"
+                                    w="30px"
+                                    h="30px"
                                     borderRadius="lg"
                                     variant="ghost"
                                     colorScheme={statusMeta.label !== "Inactive" ? "orange" : "green"}
@@ -613,19 +621,28 @@ const UsersTable = observer(({
                                 </Tooltip>
                               )}
                               {canDelete && !restricted && (
-                                <Tooltip label="Delete" hasArrow>
-                                  <IconButton
-                                    aria-label="Delete"
-                                    icon={<FiTrash2 />}
-                                    size="xs"
-                                    w="28px"
-                                    h="28px"
-                                    borderRadius="lg"
-                                    variant="ghost"
-                                    colorScheme="red"
-                                    onClick={() => onDelete?.(user)}
-                                  />
-                                </Tooltip>
+                                <Box
+                                  pl={3}
+                                  ml={1}
+                                  borderLeftWidth="1px"
+                                  borderColor={t.borderColor}
+                                  display="inline-flex"
+                                  alignItems="center"
+                                >
+                                  <Tooltip label="Delete" hasArrow>
+                                    <IconButton
+                                      aria-label="Delete"
+                                      icon={<FiTrash2 />}
+                                      size="xs"
+                                      w="30px"
+                                      h="30px"
+                                      borderRadius="lg"
+                                      variant="ghost"
+                                      colorScheme="red"
+                                      onClick={() => onDelete?.(user)}
+                                    />
+                                  </Tooltip>
+                                </Box>
                               )}
                             </HStack>
                           </Td>

@@ -14,9 +14,11 @@ import { useEffect } from "react";
 import { FiBriefcase } from "react-icons/fi";
 import DepartmentTable from "./DepartmentTable";
 import { useWorkspaceV2Tokens, V2PageHeader } from "@/app/component/common/WorkspaceV2Primitives";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 const DepartmentsPage = observer(() => {
   const t = useWorkspaceV2Tokens();
+  const isHrMobile = useIsHrAdminMobile();
   const { auth, companyStore } = stores;
 
   const role = String(auth.role || auth.user?.role || "").toLowerCase();
@@ -56,7 +58,8 @@ const DepartmentsPage = observer(() => {
       fallbackHref="/dashboard/profile"
     >
       <Box w="full" minW={0}>
-        <Stack spacing={{ base: 3, md: 3.5 }} maxW="1520px" mx="auto">
+        <Stack spacing={{ base: 0, md: 3.5 }} maxW="1520px" mx="auto">
+          {!isHrMobile && (
           <V2PageHeader
             icon={FiBriefcase}
             eyebrow="ORGANIZATION STRUCTURE"
@@ -75,10 +78,11 @@ const DepartmentsPage = observer(() => {
                 fontSize="xs"
                 fontWeight="700"
               >
-                {totalDepartments} Departments
+                {totalDepartments} {totalDepartments === 1 ? "Department" : "Departments"}
               </Badge>
             }
           />
+          )}
 
           <DepartmentTable
             key={companyId || "no-company"}

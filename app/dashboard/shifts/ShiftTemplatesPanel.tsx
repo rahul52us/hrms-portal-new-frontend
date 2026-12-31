@@ -10,6 +10,9 @@ import {
 } from "@chakra-ui/react";
 import { FiCheckCircle, FiChevronLeft, FiChevronRight, FiClock, FiEdit2, FiFileText, FiGitBranch, FiLayers, FiLink, FiList, FiPlus, FiRefreshCw, FiSearch } from "react-icons/fi";
 import { useWorkspaceV2Tokens, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
+import { HrMobileKpiStrip } from "@/app/component/hradmin/mobile/HrModuleMobilePrimitives";
+import MobileShiftsScreen from "@/app/component/hradmin/mobile/MobileShiftsScreen";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 import WorkScheduleDrawer from "../workforce-policies/components/WorkScheduleDrawer";
 import PolicyHistoryDrawer from "../workforce-policies/components/PolicyHistoryDrawer";
 import PolicyLifecycleActions from "../workforce-policies/components/PolicyLifecycleActions";
@@ -98,13 +101,34 @@ const ShiftTemplatesPanel = observer(function ShiftTemplatesPanel({ companyId, c
   </Stack>;
 
   const publishedCount = items.filter((item) => Boolean(item.latestPublishedVersion)).length;
+  const isHrMobile = useIsHrAdminMobile();
   return <Stack spacing={{ base: 3, md: 3.5 }}>
-    <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={{ base: 2.5, md: 3.5 }}>
-      <V2StatCard label="Matching Templates" value={loading ? "..." : pagination.total} detail="Scoped shift templates" icon={FiClock} accent="blue" />
-      <V2StatCard label="Published in View" value={loading ? "..." : publishedCount} detail={`Out of ${items.length} shown`} icon={FiCheckCircle} accent="green" />
-      <Box gridColumn={{ base: "span 2", sm: "auto" }} minW={0}>
-        <V2StatCard label="Page" value={`${query.page} / ${pagination.totalPages}`} detail="Schedule directory page" icon={FiFileText} accent="purple" />
-      </Box>
+    {isHrMobile ? (
+      <MobileShiftsScreen
+        items={items}
+        loading={loading}
+        error={error}
+        total={pagination.total}
+        publishedCount={publishedCount}
+        page={query.page}
+        totalPages={pagination.totalPages}
+        search={search}
+        status={query.status}
+        canManage={canManage}
+        onSearchChange={setSearch}
+        onStatusChange={(nextStatus) => setQuery((current) => ({ ...current, status: nextStatus, page: 1 }))}
+        onPageChange={(nextPage) => setQuery((current) => ({ ...current, page: nextPage }))}
+        onRefresh={() => setReload((value) => value + 1)}
+        onCreate={() => setEditor({ mode: "create", item: null, version: null })}
+        onEdit={(item) => setEditor({ mode: item.draftVersion ? "edit_draft" : "new_version", item, version: item.draftVersion || item.latestPublishedVersion || null })}
+        onHistory={openHistory}
+      />
+    ) : (
+    <>
+    <SimpleGrid columns={3} spacing={{ base: 2, md: 3.5 }}>
+      <V2StatCard label="Templates" value={loading ? "..." : pagination.total} detail="Scoped shift templates" icon={FiClock} accent="blue" />
+      <V2StatCard label="Published" value={loading ? "..." : publishedCount} detail={`Out of ${items.length} shown`} icon={FiCheckCircle} accent="green" />
+      <V2StatCard label="Page" value={`${query.page} / ${pagination.totalPages}`} detail="Schedule directory page" icon={FiFileText} accent="purple" />
     </SimpleGrid>
 
     <Box bg={t.surfaceBg} borderWidth="1px" borderColor={t.borderColor} borderRadius="18px" boxShadow={t.cardShadow} overflow="hidden" minW={0}>
@@ -167,6 +191,8 @@ const ShiftTemplatesPanel = observer(function ShiftTemplatesPanel({ companyId, c
         </HStack>
       </Flex>
     </Box>
+    </>
+    )}
     {editor ? <WorkScheduleDrawer isOpen templateMode onClose={() => setEditor(null)} companyId={companyId} mode={editor.mode} resource={editor.item} version={editor.version} onSaved={saved} /> : null}
     {history ? <PolicyHistoryDrawer isOpen onClose={() => setHistory(null)} resourceType="work_schedule" resource={history} /> : null}
   </Stack>;

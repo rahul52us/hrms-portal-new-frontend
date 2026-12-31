@@ -1,6 +1,8 @@
 "use client";
 
 import { useWorkspaceV2Tokens, V2PageHeader, V2StatCard, type V2StatCardProps } from "@/app/component/common/WorkspaceV2Primitives";
+import { HrMobileKpiStrip } from "@/app/component/hradmin/mobile/HrModuleMobilePrimitives";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import {
   Alert,
@@ -150,6 +152,7 @@ function Metric(props: V2StatCardProps) {
 
 export default function MyAttendanceWorkspace() {
   const t = useWorkspaceV2Tokens();
+  const isHrMobile = useIsHrAdminMobile();
   const toast = useToast();
   const downloadInFlight = useRef(false);
   const loadSequence = useRef(0);
@@ -282,12 +285,23 @@ export default function MyAttendanceWorkspace() {
           }
         />
 
+        {isHrMobile ? (
+          <HrMobileKpiStrip
+            items={[
+              { label: "Recorded", value: summary.recordedDays },
+              { label: "Present", value: summary.presentDays, color: "green.500" },
+              { label: "Worked", value: formatMinutes(summary.workedMinutes), color: "purple.500" },
+              { label: "Exc.", value: summary.exceptionDays, color: "orange.500" },
+            ]}
+          />
+        ) : (
         <SimpleGrid columns={{ base: 2, lg: 4 }} spacing={{ base: 2.5, md: 3.5 }}>
           <Metric icon={FiCalendar} label="Recorded" value={summary.recordedDays} detail="Days with a record" accent="blue" />
           <Metric icon={FiCheckSquare} label="Present" value={summary.presentDays} detail="Full attendance days" accent="green" />
           <Metric icon={FiClock} label="Worked" value={formatMinutes(summary.workedMinutes)} detail="Selected period" accent="purple" />
           <Metric icon={FiAlertCircle} label="Exceptions" value={summary.exceptionDays} detail="Days late, incomplete, or absent" accent="orange" />
         </SimpleGrid>
+        )}
 
         {error ? <Alert status="error" borderRadius="14px"><AlertIcon /><AlertDescription>{error}</AlertDescription></Alert> : null}
 

@@ -8,6 +8,9 @@ import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
 import ConfirmationModal from "@/app/component/common/ConfirmationModal/ConfirmationModal";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import { useWorkspaceV2Tokens, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
+import { HrMobileKpiStrip } from "@/app/component/hradmin/mobile/HrModuleMobilePrimitives";
+import MobileDepartmentsScreen from "@/app/component/hradmin/mobile/MobileDepartmentsScreen";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 import { AddIcon, ChevronRightIcon } from "@chakra-ui/icons";
 import {
   Alert,
@@ -97,6 +100,7 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
   ).trim().toLowerCase().replace(/^hr[-\s]?admin$/, "hradmin").replace(/^head[-\s]?hr$/, "hradmin");
 
   const canManageDepartments = ["superadmin", "admin", "hradmin"].includes(role);
+  const isHrMobile = useIsHrAdminMobile();
 
   const { isOpen, onOpen, onClose } = useDisclosure();
   const {
@@ -605,14 +609,27 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
   const StatsCards = () => {
     if (!companyId || departmentStore.departments.length === 0) return null;
 
+    if (isHrMobile) {
+      return (
+        <HrMobileKpiStrip
+          mb={3}
+          items={[
+            { label: "Departments", value: stats.total },
+            { label: "Showing", value: stats.currentPage, color: "purple.500" },
+            { label: "Page", value: `${page}/${stats.totalPages}`, color: "orange.500" },
+          ]}
+        />
+      );
+    }
+
     return (
       <SimpleGrid
-        columns={{ base: 2, sm: 3 }}
-        spacing={{ base: 2.5, md: 3.5 }}
+        columns={3}
+        spacing={{ base: 2, md: 3.5 }}
         mb={{ base: 3, md: 3.5 }}
       >
         <V2StatCard
-          label="Total Departments"
+          label="Departments"
           value={stats.total}
           detail="Across organization"
           icon={FiBriefcase}
@@ -625,15 +642,13 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
           icon={FiLayers}
           accent="purple"
         />
-        <Box gridColumn={{ base: "span 2", sm: "auto" }} minW={0}>
-          <V2StatCard
-            label="Page"
-            value={`${page} / ${stats.totalPages}`}
-            detail="Active directory page"
-            icon={FiFileText}
-            accent="orange"
-          />
-        </Box>
+        <V2StatCard
+          label="Page"
+          value={`${page} / ${stats.totalPages}`}
+          detail="Active directory page"
+          icon={FiFileText}
+          accent="orange"
+        />
       </SimpleGrid>
     );
   };
@@ -723,7 +738,7 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
                       {dept.employeeCount || 0}
                     </Button>
                     <Text fontSize="xs" color={t.mutedColor}>
-                      {dept.activeEmployeeCount || 0} active · {dept.managerCount || 0} mgrs
+                      {dept.activeEmployeeCount || 0} active · {dept.managerCount || 0} {(dept.managerCount || 0) === 1 ? "mgr" : "mgrs"}
                     </Text>
                   </HStack>
                 </Td>
@@ -936,6 +951,30 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
 
   return (
     <Box>
+      {isHrMobile ? (
+        <MobileDepartmentsScreen
+          departments={departmentStore.departments}
+          loading={Boolean(departmentStore.isLoading)}
+          stats={stats}
+          page={page}
+          setPage={setPage}
+          search={search}
+          setSearch={setSearch}
+          canManage={canManageDepartments}
+          getHeadName={getHeadName}
+          getTeamCount={(dept) => dept.teamCount ?? getDepartmentTeams(dept).length}
+          onRefresh={() => {
+            if (companyId) departmentStore.fetchDepartments(companyId, page, limit, searchTerm).catch(() => undefined);
+          }}
+          onAdd={handleCreate}
+          onEdit={handleEdit}
+          onManageHead={handleAssignHeadClick}
+          onManageTeams={handleManageTeams}
+          onViewEmployees={handleViewEmployees}
+          onDelete={(dept) => handleArchiveClick(dept._id)}
+        />
+      ) : (
+      <>
       <StatsCards />
 
       <Box
@@ -986,31 +1025,27 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
                 <Button size="xs" borderRadius="full" leftIcon={<FiLayers />} variant="ghost" fontWeight={viewMode === "compact" ? "700" : "600"} bg={viewMode === "compact" ? t.pillBg : "transparent"} color={viewMode === "compact" ? t.pillColor : t.mutedColor} _hover={{ bg: viewMode === "compact" ? t.pillBg : t.hoverSurfaceBg }} _active={{ bg: t.pillBg }} onClick={() => setViewMode("compact")}>Compact</Button>
               </HStack>
 
-              <Tooltip
-                label={
-                  !companyId
-                    ? "Please select a company first"
-                    : !canManageDepartments
-                      ? "Only company Admins and HR Admins can manage departments"
-                      : "Add new department"
-                }
-                hasArrow
-              >
-                <Button
-                  leftIcon={<Icon as={FiPlus} />}
-                  size="sm"
-                  width={{ base: "100%", md: "auto" }}
-                  onClick={handleCreate}
-                  isDisabled={!companyId || !canManageDepartments}
-                  borderRadius="full"
-                  px={5}
-                  bg={t.accentHex}
-                  color="white"
-                  _hover={{ opacity: 0.92 }}
+              {canManageDepartments ? (
+                <Tooltip
+                  label={!companyId ? "Please select a company first" : "Add new department"}
+                  hasArrow
                 >
-                  Add Department
-                </Button>
-              </Tooltip>
+                  <Button
+                    leftIcon={<Icon as={FiPlus} />}
+                    size="sm"
+                    width={{ base: "100%", md: "auto" }}
+                    onClick={handleCreate}
+                    isDisabled={!companyId}
+                    borderRadius="full"
+                    px={5}
+                    bg={t.accentHex}
+                    color="white"
+                    _hover={{ opacity: 0.92 }}
+                  >
+                    Add Department
+                  </Button>
+                </Tooltip>
+              ) : null}
             </HStack>
           </Flex>
         </Box>
@@ -1095,6 +1130,8 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
           )}
         </Box>
       </Box>
+      </>
+      )}
 
       <AddDepartmentModal
         isOpen={isOpen}

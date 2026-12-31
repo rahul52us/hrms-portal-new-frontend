@@ -2,7 +2,7 @@
 
 import { Box, Flex, IconButton, Text, useColorModeValue, useTheme } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { BiLeftArrowAlt, BiRightArrowAlt } from "react-icons/bi";
 import { FiMenu } from "react-icons/fi";
 import stores from "../../../../../store/stores";
@@ -17,8 +17,8 @@ const ROUTE_LABELS: Record<string, string> = {
   "/dashboard/admins": "Companies Directory",
   "/dashboard/permissions": "Permissions Matrix",
   "/dashboard/notifications": "Notifications Studio",
-  "/dashboard/profile": "Theme Settings",
-  "/dashboard/user-profile": "Account Profile",
+  "/dashboard/profile": "Theme Studio",
+  "/dashboard/user-profile": "My Profile",
   "/dashboard/hr": "HR Dashboard",
   "/dashboard/users": "Employee Directory",
   "/dashboard/timesheets": "Timesheets",
@@ -52,6 +52,7 @@ const formatRouteFallback = (pathname?: string | null) => {
 
 const HeaderLogo = observer(() => {
   const rawPathname = usePathname();
+  const searchParams = useSearchParams();
   const pathname = rawPathname ? rawPathname.replace(/\/+$/, "") || "/" : null;
   const theme = useTheme();
   const brandScale = (theme.colors?.brand || {}) as Record<number, string>;
@@ -67,9 +68,26 @@ const HeaderLogo = observer(() => {
 
   const {
     layout: { fullScreenMode, openDashSidebarFun, isCallapse, setOpenMobileSideDrawer },
+    companyStore,
   } = stores;
+  const companyParam =
+    pathname === "/dashboard/admins" || pathname === "/dashboard/companies"
+      ? searchParams?.get("company") || ""
+      : "";
+  const activeCompanyName = (() => {
+    if (!companyParam) return "";
+    const companies = companyStore?.companies?.data || [];
+    const match = companies.find(
+      (c: any) =>
+        String(c?._id || "") === companyParam ||
+        String(c?.tenantSlug || "") === companyParam
+    );
+    return match?.company_name || "";
+  })();
   const routeLabel =
-    (pathname && ROUTE_LABELS[pathname]) || formatRouteFallback(pathname);
+    activeCompanyName ||
+    (pathname && ROUTE_LABELS[pathname]) ||
+    formatRouteFallback(pathname);
 
   return (
     <Flex width="100%" minW={0} alignItems="center" gap={{ base: 2.5, md: 3 }}>

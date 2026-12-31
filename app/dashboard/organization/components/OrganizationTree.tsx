@@ -219,6 +219,7 @@ const OrganizationTree = ({
     const childPage = childrenPageInfo[nodeId];
     const deptColor = getDepartmentColor(node.department, node.role);
 
+    const hasDeptBadge = Boolean(node.department);
     const labelContent = (
       <Flex
         direction="column"
@@ -228,36 +229,34 @@ const OrganizationTree = ({
         position="relative"
         maxW="250px"
       >
-        {node.department && (
+        <Box
+          mb={6}
+          px={3.5}
+          py={1}
+          borderRadius="full"
+          borderWidth="2px"
+          borderColor={hasDeptBadge ? `${deptColor}.400` : connectorColor}
+          bg={deptBadgeBg}
+          color={hasDeptBadge ? `${deptColor}.500` : muted}
+          fontWeight="bold"
+          fontSize="xs"
+          boxShadow="sm"
+          whiteSpace="nowrap"
+          position="relative"
+          zIndex={2}
+        >
+          {hasDeptBadge ? node.department : "No department"}
           <Box
-            mb={6}
-            px={3.5}
-            py={1}
-            borderRadius="full"
-            borderWidth="2px"
-            borderColor={`${deptColor}.400`}
-            bg={deptBadgeBg}
-            color={`${deptColor}.500`}
-            fontWeight="bold"
-            fontSize="xs"
-            boxShadow="sm"
-            whiteSpace="nowrap"
-            position="relative"
-            zIndex={2}
-          >
-            {node.department}
-            <Box
-              position="absolute"
-              bottom="-24px"
-              left="50%"
-              transform="translateX(-50%)"
-              w="2px"
-              h="24px"
-              bg={connectorColor}
-              zIndex={1}
-            />
-          </Box>
-        )}
+            position="absolute"
+            bottom="-24px"
+            left="50%"
+            transform="translateX(-50%)"
+            w="2px"
+            h="24px"
+            bg={connectorColor}
+            zIndex={1}
+          />
+        </Box>
         {renderNodeCard(node)}
       </Flex>
     );
@@ -359,7 +358,7 @@ const OrganizationTree = ({
       <Box display={{ base: "none", md: "block" }}>
         <Flex justify="space-between" align="center" mb={3} gap={2} wrap="wrap">
           <Text fontSize="xs" color={muted}>
-            Click any employee card to view hierarchy details or update reporting manager.
+            Click any employee card to view hierarchy details or update reporting manager. Scroll horizontally if the tree overflows.
           </Text>
           <HStack spacing={1.5}>
             <Tooltip label="Zoom out" hasArrow>
@@ -369,9 +368,20 @@ const OrganizationTree = ({
                 size="xs"
                 variant="outline"
                 borderRadius="lg"
-                isDisabled={zoom <= 0.75}
-                onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.1).toFixed(2))))}
+                isDisabled={zoom <= 0.6}
+                onClick={() => setZoom((z) => Math.max(0.6, Number((z - 0.1).toFixed(2))))}
               />
+            </Tooltip>
+            <Tooltip label="Fit chart to view" hasArrow>
+              <Button
+                size="xs"
+                variant="outline"
+                borderRadius="lg"
+                fontWeight="600"
+                onClick={() => setZoom(roots.length >= 5 ? 0.78 : roots.length === 4 ? 0.88 : 1)}
+              >
+                Fit
+              </Button>
             </Tooltip>
             <Button
               size="xs"
@@ -396,7 +406,18 @@ const OrganizationTree = ({
           </HStack>
         </Flex>
 
-        <Box overflowX="auto" pb={6} pt={2} className="customScrollBar" minH="440px">
+        <Box
+          overflowX="auto"
+          pb={4}
+          pt={2}
+          minH="440px"
+          sx={{
+            scrollbarWidth: "thin",
+            "&::-webkit-scrollbar": { height: "8px" },
+            "&::-webkit-scrollbar-track": { background: "transparent" },
+            "&::-webkit-scrollbar-thumb": { background: "rgba(100,116,139,0.35)", borderRadius: "9999px" },
+          }}
+        >
           <Box
             minW="fit-content"
             mx="auto"

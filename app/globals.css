@@ -219,3 +219,83 @@ select::-ms-expand {
     bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+/* Native mobile APK polish for shared HR Admin workspaces (does not affect desktop 1280px+) */
+[data-hr-mobile-app="true"] .chakra-tabs__tablist {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-width: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 2px 0 6px 0 !important;
+  gap: 8px !important;
+  max-width: 100% !important;
+  width: 100% !important;
+}
+
+[data-hr-mobile-app="true"] .chakra-tabs__tablist::-webkit-scrollbar {
+  display: none !important;
+}
+
+[data-hr-mobile-app="true"] .chakra-tabs__tab {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  border-radius: 9999px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding-inline: 14px !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  background: #FFFFFF !important;
+  color: #334155 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  transition: all 0.14s ease !important;
+}
+
+[data-hr-mobile-app="true"] .chakra-tabs__tab[aria-selected="true"] {
+  background: var(--chakra-colors-brand-500, #2563EB) !important;
+  border-color: var(--chakra-colors-brand-500, #2563EB) !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.52) !important;
+}
+
+[data-theme="dark"] [data-hr-mobile-app="true"] .chakra-tabs__tab {
+  background: #101726 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  color: #CBD5E1 !important;
+}
+
+[data-theme="dark"] [data-hr-mobile-app="true"] .chakra-tabs__tab[aria-selected="true"] {
+  background: var(--chakra-colors-brand-500, #2563EB) !important;
+  border-color: var(--chakra-colors-brand-500, #2563EB) !important;
+  color: #FFFFFF !important;
+}
+
+[data-hr-mobile-app="true"] .chakra-input,
+[data-hr-mobile-app="true"] .chakra-select {
+  border-radius: 14px !important;
+  min-height: 44px !important;
+  font-size: 14px !important;
+}
+
+[data-hr-mobile-app="true"] .chakra-skeleton {
+  border-radius: 18px !important;
+  opacity: 0.55 !important;
+}
+
+[data-hr-mobile-app="true"] .chakra-button {
+  max-width: 100%;
+}
+
+[data-hr-mobile-app="true"] .chakra-alert {
+  border-radius: 18px !important;
+  font-size: 12.5px !important;
+}
+

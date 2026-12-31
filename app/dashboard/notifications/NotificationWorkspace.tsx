@@ -78,6 +78,8 @@ import {
   V2PageHeader,
   useSuperadminV2Tokens,
 } from "@/app/component/superadmin/SuperadminV2Primitives";
+import MobileNotificationsScreen from "@/app/component/superadmin/mobile/MobileNotificationsScreen";
+import { useIsSuperadminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 type NotificationType = "announcement" | "custom";
 
@@ -155,6 +157,7 @@ const NotificationWorkspace = observer(({
   currentUser?: any;
 }) => {
   const toast = useToast();
+  const isMobileApp = useIsSuperadminMobile();
   const confirmDialog = useDisclosure();
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const t = useSuperadminV2Tokens();
@@ -206,6 +209,8 @@ const NotificationWorkspace = observer(({
   const [ctaUrl, setCtaUrl] = useState("");
   const [priority, setPriority] = useState("Normal");
   const isDesktopDragEnabled = useBreakpointValue({ base: false, xl: true }) ?? false;
+  const [customizeLayout, setCustomizeLayout] = useState(false);
+  const showDragHandles = isDesktopDragEnabled && customizeLayout;
   const [mobileStep, setMobileStep] = useState<MobileNotificationStep>("audience");
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [blockLayout, setBlockLayout] = useState<BlockLayoutMap<NotificationBlockId>>(
@@ -525,6 +530,89 @@ const NotificationWorkspace = observer(({
           <AlertDescription>Only Super Admin users can send company notifications.</AlertDescription>
         </Box>
       </Alert>
+    );
+  }
+
+  if (isMobileApp) {
+    return (
+      <>
+        <MobileNotificationsScreen
+          companyOptions={companyOptions}
+          selectedCompanyId={selectedCompanyId}
+          setSelectedCompanyId={setSelectedCompanyId}
+          selectedCompany={selectedCompany}
+          platformBrandName={platformBrandName}
+          filterOptions={filterOptions}
+          filters={filters}
+          updateFilter={updateFilter}
+          resetFilters={() => setFilters(defaultFilters)}
+          search={search}
+          setSearch={setSearch}
+          users={users}
+          filteredUsers={filteredUsers}
+          isLoadingUsers={isLoadingUsers}
+          recipientMode={recipientMode}
+          setRecipientMode={setRecipientMode}
+          selectedUserIds={selectedUserIds}
+          toggleUser={toggleUser}
+          selectAllFiltered={selectAllFiltered}
+          clearSelection={clearSelection}
+          recipientCount={recipientCount}
+          notificationType={notificationType}
+          selectType={selectType}
+          subject={subject}
+          setSubject={setSubject}
+          message={message}
+          setMessage={setMessage}
+          ctaText={ctaText}
+          setCtaText={setCtaText}
+          ctaUrl={ctaUrl}
+          setCtaUrl={setCtaUrl}
+          priority={priority}
+          setPriority={setPriority}
+          sampleUser={sampleUser}
+          previewSubject={previewSubject}
+          previewMessage={previewMessage}
+          openConfirm={openConfirm}
+        />
+        <AlertDialog
+          isOpen={confirmDialog.isOpen}
+          leastDestructiveRef={cancelRef}
+          onClose={confirmDialog.onClose}
+          isCentered
+        >
+          <AlertDialogOverlay bg="blackAlpha.600" backdropFilter="blur(6px)" />
+          <AlertDialogContent borderRadius="3xl" overflow="hidden" mx={4}>
+            <Box px={6} py={5} bg={dialogHeaderBg} borderBottomWidth="1px" borderColor={borderColor}>
+              <HStack>
+                <Flex w="44px" h="44px" borderRadius="xl" bg={dialogIconBg} color="blue.500" align="center" justify="center" flexShrink={0}>
+                  <FiShield size={22} />
+                </Flex>
+                <Box>
+                  <AlertDialogHeader p={0}>Send notification?</AlertDialogHeader>
+                  <Text fontSize="sm" color={mutedText}>This email will be delivered to selected recipients.</Text>
+                </Box>
+              </HStack>
+            </Box>
+            <AlertDialogBody py={5} bg={surfaceBg}>
+              <VStack align="stretch" spacing={2} fontSize="sm">
+                <HStack justify="space-between"><Text color={mutedText}>Company</Text><Text fontWeight="800">{selectedCompany?.company_name}</Text></HStack>
+                <HStack justify="space-between"><Text color={mutedText}>Type</Text><Text fontWeight="800">{formatLabel(notificationType)}</Text></HStack>
+                <HStack justify="space-between"><Text color={mutedText}>Recipients</Text><Text fontWeight="800">{recipientCount}</Text></HStack>
+                <HStack justify="space-between" align="start" gap={4}><Text color={mutedText}>Subject</Text><Text fontWeight="800" textAlign="right" wordBreak="break-word">{previewSubject}</Text></HStack>
+              </VStack>
+            </AlertDialogBody>
+            <AlertDialogFooter bg={dialogFooterBg} borderTopWidth="1px" borderColor={borderColor}>
+              <Button ref={cancelRef} variant="ghost" onClick={confirmDialog.onClose}>
+                Cancel
+              </Button>
+              <Button ml={3} colorScheme="blue" leftIcon={<FiSend />} onClick={sendNotification} isLoading={isSending}>
+                Confirm send
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </>
     );
   }
 
@@ -987,38 +1075,39 @@ const NotificationWorkspace = observer(({
 
     if (blockId === "composer") {
       return (
-        <CardBody p={{ base: 4, md: 5 }}>
-          <HStack justify="space-between" mb={4} gap={2} flexWrap="wrap">
-            <Heading size="sm">Composer</Heading>
-            <Badge colorScheme="blue" borderRadius="full" px={3} py={1} flexShrink={0}>
+        <CardBody p={{ base: 3.5, md: 4 }}>
+          <HStack justify="space-between" mb={2.5} gap={2} flexWrap="wrap">
+            <HStack spacing={2} minW={0}>
+              <Heading size="sm">Composer</Heading>
+              <Badge
+                bg={subtleBg}
+                borderWidth="1px"
+                borderColor={borderColor}
+                color={cardTextColor}
+                borderRadius="full"
+                px={2.5}
+                py={0.5}
+                fontSize="10px"
+                fontWeight="700"
+                maxW="180px"
+                noOfLines={1}
+              >
+                {selectedCompany?.company_name || "Choose a company"}
+              </Badge>
+            </HStack>
+            <Badge colorScheme="blue" borderRadius="full" px={2.5} py={0.5} fontSize="11px" flexShrink={0}>
               {recipientCount} recipients
             </Badge>
           </HStack>
-          <Box borderWidth="1px" borderColor={borderColor} borderRadius="xl" p={3} bg={subtleBg} minW={0}>
-            <Text fontSize="xs" textTransform="uppercase" letterSpacing="0.08em" color={mutedText} fontWeight="700">
-              Target company
-            </Text>
-            <Text fontWeight="800" mt={0.5} noOfLines={1}>
-              {selectedCompany?.company_name || "Choose a company"}
-            </Text>
-          </Box>
-          <VStack mt={3} spacing={4} align="stretch">
-            <FormControl minW={0}>
-              <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>Subject</FormLabel>
-              <Input value={subject} onChange={(event) => setSubject(event.target.value)} borderRadius="xl" borderColor={inputBorderColor} />
-            </FormControl>
-            <FormControl minW={0}>
-              <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>Message</FormLabel>
-              <Textarea minH="150px" resize="vertical" value={message} onChange={(event) => setMessage(event.target.value)} borderRadius="xl" borderColor={inputBorderColor} />
-            </FormControl>
-            <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3}>
-              <FormControl minW={0}>
-                <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>CTA Text</FormLabel>
-                <Input value={ctaText} onChange={(event) => setCtaText(event.target.value)} placeholder="Open portal" borderRadius="xl" borderColor={inputBorderColor} />
+          <VStack spacing={2.5} align="stretch">
+            <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={2.5}>
+              <FormControl minW={0} gridColumn={{ sm: "span 2" }}>
+                <FormLabel mb={1} fontSize="10px" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>Subject</FormLabel>
+                <Input size="sm" h="34px" value={subject} onChange={(event) => setSubject(event.target.value)} borderRadius="lg" borderColor={inputBorderColor} />
               </FormControl>
               <FormControl minW={0}>
-                <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>Priority</FormLabel>
-                <AppSelect value={priority} onChange={(event) => setPriority(event.target.value)} borderRadius="xl" borderColor={inputBorderColor}>
+                <FormLabel mb={1} fontSize="10px" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>Priority</FormLabel>
+                <AppSelect size="sm" h="34px" value={priority} onChange={(event) => setPriority(event.target.value)} borderRadius="lg" borderColor={inputBorderColor}>
                   <option>Normal</option>
                   <option>Important</option>
                   <option>Urgent</option>
@@ -1026,9 +1115,52 @@ const NotificationWorkspace = observer(({
               </FormControl>
             </SimpleGrid>
             <FormControl minW={0}>
-              <FormLabel fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>CTA URL</FormLabel>
-              <Input value={ctaUrl} onChange={(event) => setCtaUrl(event.target.value)} placeholder="https://example.com/dashboard" borderRadius="xl" borderColor={inputBorderColor} />
+              <FormLabel mb={1} fontSize="10px" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>Message</FormLabel>
+              <Textarea size="sm" minH="88px" resize="vertical" value={message} onChange={(event) => setMessage(event.target.value)} borderRadius="lg" borderColor={inputBorderColor} />
+              <HStack mt={1.5} spacing={1.5} flexWrap="wrap" align="center">
+                <Text fontSize="10px" color={mutedText} fontWeight="600">
+                  Insert:
+                </Text>
+                {[
+                  { label: "Company Name", token: "{{company_name}}" },
+                  { label: "Employee Name", token: "{{user_name}}" },
+                  { label: "Department", token: "{{department}}" },
+                ].map((item) => (
+                  <Button
+                    key={item.token}
+                    size="xs"
+                    h="22px"
+                    px={2}
+                    borderRadius="full"
+                    variant="outline"
+                    borderColor={borderColor}
+                    bg={subtleBg}
+                    fontSize="10px"
+                    fontWeight="600"
+                    onClick={() =>
+                      setMessage((prev) =>
+                        prev ? `${prev}${prev.endsWith(" ") || prev.endsWith("\n") ? "" : " "}${item.token}` : item.token
+                      )
+                    }
+                  >
+                    + {item.label}
+                  </Button>
+                ))}
+              </HStack>
+              <Text mt={1} fontSize="10px" color={mutedText}>
+                Merge tags auto-fill live in the Email preview below and in sent emails.
+              </Text>
             </FormControl>
+            <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={2.5}>
+              <FormControl minW={0}>
+                <FormLabel mb={1} fontSize="10px" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>CTA Text</FormLabel>
+                <Input size="sm" h="34px" value={ctaText} onChange={(event) => setCtaText(event.target.value)} placeholder="Open portal" borderRadius="lg" borderColor={inputBorderColor} />
+              </FormControl>
+              <FormControl minW={0}>
+                <FormLabel mb={1} fontSize="10px" fontWeight="700" textTransform="uppercase" letterSpacing="wider" color={mutedText}>CTA URL</FormLabel>
+                <Input size="sm" h="34px" value={ctaUrl} onChange={(event) => setCtaUrl(event.target.value)} placeholder="https://example.com/dashboard" borderRadius="lg" borderColor={inputBorderColor} />
+              </FormControl>
+            </SimpleGrid>
           </VStack>
         </CardBody>
       );
@@ -1036,56 +1168,52 @@ const NotificationWorkspace = observer(({
 
     return (
       <>
-        <Flex p={4} bg={surfaceBg} borderBottomWidth="1px" borderColor={borderColor} justify="space-between" align="center" gap={2}>
-          <HStack spacing={2.5}>
+        <Flex id="notification-email-preview" px={4} py={2.5} bg={surfaceBg} borderBottomWidth="1px" borderColor={borderColor} justify="space-between" align="center" gap={2}>
+          <HStack spacing={2}>
             <HStack spacing={1.5} display={{ base: "none", sm: "flex" }}>
-              <Box w="9px" h="9px" borderRadius="full" bg="red.400" />
-              <Box w="9px" h="9px" borderRadius="full" bg="yellow.400" />
-              <Box w="9px" h="9px" borderRadius="full" bg="green.400" />
+              <Box w="8px" h="8px" borderRadius="full" bg="red.400" />
+              <Box w="8px" h="8px" borderRadius="full" bg="yellow.400" />
+              <Box w="8px" h="8px" borderRadius="full" bg="green.400" />
             </HStack>
-            <Icon as={FiEye} color="teal.500" />
-            <Heading size="sm">Email preview</Heading>
+            <Icon as={FiEye} color="teal.500" boxSize={3.5} />
+            <Heading size="xs">Email preview</Heading>
           </HStack>
-          <Badge variant="subtle" colorScheme="teal" borderRadius="full" fontSize="10px" px={2.5} py={0.5} fontWeight="700">
+          <Badge variant="subtle" colorScheme="teal" borderRadius="full" fontSize="10px" px={2} py={0.5} fontWeight="700">
             Live Render
           </Badge>
         </Flex>
-        <CardBody p={{ base: 3.5, md: 5 }}>
-          <Box bg="white" color="gray.800" borderRadius="2xl" borderWidth="1px" borderColor="gray.200" overflow="hidden" shadow="md" minW={0}>
-            <Box p={{ base: 4, md: 5 }} color="gray.800" bg="gray.50" borderBottom="1px solid" borderColor="gray.200">
-              <HStack spacing={3} align="start" minW={0}>
-                <Avatar size="sm" name={platformBrandName} bg="gray.200" color="gray.700" flexShrink={0} />
+        <CardBody p={{ base: 3, md: 3.5 }}>
+          <Box bg="white" color="gray.800" borderRadius="xl" borderWidth="1px" borderColor="gray.200" overflow="hidden" shadow="sm" minW={0}>
+            <Box px={3.5} py={2.5} color="gray.800" bg="gray.50" borderBottom="1px solid" borderColor="gray.200">
+              <HStack spacing={2.5} align="start" minW={0}>
+                <Avatar size="xs" name={platformBrandName} bg="gray.200" color="gray.700" flexShrink={0} mt={0.5} />
                 <Box minW={0} flex="1">
-                  <Text fontSize="xs" textTransform="uppercase" letterSpacing="1px" fontWeight="800" color="gray.500">
-                    {priority} notification
+                  <Text fontSize="10px" textTransform="uppercase" letterSpacing="0.08em" fontWeight="800" color="gray.500">
+                    {priority} notification · Sent by {platformBrandName}
                   </Text>
-                  <Text fontWeight="900" fontSize={{ base: "md", md: "lg" }} lineHeight="1.25" wordBreak="break-word">
+                  <Text fontWeight="800" fontSize="sm" lineHeight="1.25" wordBreak="break-word">
                     {previewSubject || "Email subject"}
                   </Text>
-                  <Text fontSize="xs" color="gray.500" mt={1}>Sent by {platformBrandName}</Text>
                 </Box>
               </HStack>
             </Box>
-            <Box p={{ base: 4, md: 5 }}>
-              <Text mb={3} fontSize="sm">Hi {sampleUser?.name || "Example Employee"},</Text>
-              <Text whiteSpace="pre-wrap" wordBreak="break-word" color="gray.700" fontSize="sm" lineHeight="1.7">
+            <Box px={3.5} py={2.5}>
+              <Text mb={1.5} fontSize="xs" fontWeight="600">Hi {sampleUser?.name || "Example Employee"},</Text>
+              <Text whiteSpace="pre-wrap" wordBreak="break-word" color="gray.700" fontSize="xs" lineHeight="1.55">
                 {previewMessage || "Your message preview will appear here."}
               </Text>
               {ctaText && ctaUrl ? (
-                <Button mt={5} size="sm" borderRadius="full" colorScheme="blue">
+                <Button mt={2.5} size="xs" borderRadius="full" colorScheme="blue">
                   {ctaText}
                 </Button>
               ) : null}
-              <Text mt={6} color="gray.600" fontSize="sm">
-                Regards,<br />
+              <Text mt={2.5} color="gray.600" fontSize="xs">
+                Regards,{" "}
                 <Text as="span" fontWeight="800">{selectedCompany?.company_name || "Company"} Team</Text>
               </Text>
             </Box>
-            <Box px={{ base: 4, md: 5 }} py={3} bg="gray.50" color="gray.500" fontSize="xs">
-              Sent by {platformBrandName} for {selectedCompany?.company_name || "this company"}.
-            </Box>
           </Box>
-          <Button mt={5} w="full" size="lg" borderRadius="xl" colorScheme="blue" leftIcon={<FiSend />} onClick={openConfirm} isDisabled={isLoadingUsers || recipientCount < 1}>
+          <Button mt={3} w="full" size="sm" h="36px" borderRadius="xl" colorScheme="blue" leftIcon={<FiSend />} onClick={openConfirm} isDisabled={isLoadingUsers || recipientCount < 1} fontWeight="700">
             Send notification
           </Button>
         </CardBody>
@@ -1142,28 +1270,23 @@ const NotificationWorkspace = observer(({
               {selectedCompany?.company_name || "No company selected"}
             </Badge>
             {isDesktopDragEnabled && (
-              <Badge
+              <Button
+                size="xs"
+                h="30px"
                 px={3}
-                py={1}
+                variant={customizeLayout ? "solid" : "outline"}
+                colorScheme={customizeLayout ? "blue" : "gray"}
                 borderRadius="full"
-                bg={chipBg}
-                borderWidth="1px"
-                borderColor={borderColor}
-                color={mutedText}
-                display="inline-flex"
-                alignItems="center"
-                gap={1.5}
-                fontWeight="700"
-                fontSize="11px"
+                leftIcon={<FiMove />}
+                onClick={() => setCustomizeLayout((prev) => !prev)}
               >
-                <Icon as={FiMove} boxSize={3} />
-                <span>Drag blocks</span>
-              </Badge>
+                {customizeLayout ? "Done arranging" : "Customize layout"}
+              </Button>
             )}
             {isDesktopDragEnabled && isCustomLayout && (
               <Button
                 size="xs"
-                h="28px"
+                h="30px"
                 variant="outline"
                 colorScheme="blue"
                 borderRadius="full"
@@ -1173,6 +1296,37 @@ const NotificationWorkspace = observer(({
                 Reset layout
               </Button>
             )}
+            <Button
+              size="sm"
+              h="34px"
+              px={3.5}
+              variant="outline"
+              colorScheme="teal"
+              borderRadius="full"
+              leftIcon={<FiEye />}
+              onClick={() => {
+                if (typeof document !== "undefined") {
+                  const el = document.getElementById("notification-email-preview");
+                  el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+              }}
+              fontWeight="700"
+            >
+              Preview email
+            </Button>
+            <Button
+              size="sm"
+              h="34px"
+              px={4}
+              colorScheme="blue"
+              borderRadius="full"
+              leftIcon={<FiSend />}
+              onClick={openConfirm}
+              isDisabled={isLoadingUsers || recipientCount < 1}
+              fontWeight="700"
+            >
+              Send notification
+            </Button>
           </HStack>
         }
       />
@@ -1228,7 +1382,7 @@ const NotificationWorkspace = observer(({
                       key={blockId}
                       blockId={blockId}
                       columnId={columnId}
-                      isDesktop={isDesktopDragEnabled}
+                      isDesktop={showDragHandles}
                       isDragging={draggingBlockId === blockId}
                       dropIndicator={activeDrop}
                       cardBg={blockId === "preview" ? previewBg : surfaceBg}
@@ -1246,7 +1400,7 @@ const NotificationWorkspace = observer(({
 
                 <ColumnDropZone
                   columnId={columnId}
-                  isDesktop={isDesktopDragEnabled}
+                  isDesktop={showDragHandles}
                   isEmpty={columnBlocks.length === 0}
                   isDragActive={Boolean(draggingBlockId)}
                   isHovered={dropTarget?.columnId === columnId && !dropTarget?.blockId}

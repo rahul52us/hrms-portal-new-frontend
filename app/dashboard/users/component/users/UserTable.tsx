@@ -236,11 +236,11 @@ const UserTable = observer(({onAdd, onEdit, onDelete} : any) => {
           },
           resetData: {
             show: true,
-            text: "Reset Data",
+            text: "Clear Filters",
             function: resetTableData,
           },
           pagination: {
-            show: true,
+            show: (user.totalPages || 1) > 1,
             onClick: handleChangePage,
             currentPage: currentPage,
             totalPages: user.totalPages || 1,

@@ -33,7 +33,11 @@ export default function CalendarGrid({ anchor, mode, days, category, timesheets,
         isDark ? "#134E4A" : "#CCFBF1", isDark ? "#CCFBF1" : "#115E59");
     }
     const timesheet = timesheets?.get(day.date);
-    if (timesheet && (category === "all" || category === "timesheet")) {
+    if (
+      timesheet &&
+      (category === "all" || category === "timesheet") &&
+      !(category === "all" && timesheet.state === "setup_incomplete" && !timesheet.loggedMinutes)
+    ) {
       const warning = timesheet.shortHours || ["missing", "returned", "rejected", "setup_incomplete"].includes(timesheet.state);
       const bg = timesheet.state === "approved"
         ? (isDark ? "rgba(34, 197, 94, 0.22)" : "#DCFCE7")

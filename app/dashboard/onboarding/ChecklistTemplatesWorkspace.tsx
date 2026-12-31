@@ -252,20 +252,6 @@ export default observer(function ChecklistTemplatesWorkspace({ embedded = false 
                     </Button>
                   </HStack>
 
-                  <Tooltip label="Refresh templates">
-                    <IconButton
-                      aria-label="Refresh templates"
-                      size="sm"
-                      h="34px"
-                      w="34px"
-                      borderRadius="full"
-                      borderColor={t.borderColor}
-                      variant="outline"
-                      icon={<FiRefreshCw />}
-                      onClick={() => setRefresh((n) => n + 1)}
-                    />
-                  </Tooltip>
-
                   {canManage && (
                     <Button
                       size="sm"

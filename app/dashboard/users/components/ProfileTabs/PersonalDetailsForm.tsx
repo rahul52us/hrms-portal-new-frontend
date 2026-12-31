@@ -1,6 +1,7 @@
 import {
   Box,
   Button,
+  Flex,
   FormControl,
   FormLabel,
   Input,
@@ -43,9 +44,9 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
     officeLocation: yup.string().required("Location is required"),
     dateOfBirth: yup.string().required("Date of Birth is required"),
     gender: yup.string().required("Gender is required"),
-    bloodGroup: yup.string().required("Blood Group is required"),
-    religion: yup.string().required("Religion is required"),
-    nationality: yup.string().required("Nationality is required"),
+    bloodGroup: yup.string().nullable().optional(),
+    religion: yup.string().nullable().optional(),
+    nationality: yup.string().nullable().optional(),
     knownAs: yup.string().required("Known As is required"),
     fatherHusbandName: yup.string().required("Father/Husband Name is required"),
     maritalStatus: yup.string().required("Marital Status is required"),
@@ -87,6 +88,23 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
     country: "",
     postalCode: "",
   });
+
+  const resolvedCompanyCode = (() => {
+    const direct =
+      user?.companyCode ||
+      user?.company?.companyCode ||
+      user?.companyDetails?.companyCode ||
+      stores.auth?.user?.companyDetails?.companyCode ||
+      stores.companyStore?.companies?.data?.find(
+        (c: any) =>
+          String(c?._id) ===
+          String(stores.companyStore?.getActiveCompanyId?.() || "")
+      )?.companyCode;
+    if (direct) return String(direct).trim().toUpperCase();
+    const rawCode = String(user?.code || user?.employeeNumber || "").trim().toUpperCase();
+    if (rawCode.includes("-")) return rawCode.split("-")[0];
+    return "EMP";
+  })();
 
   // Premium V2 color tokens
   const t = useWorkspaceV2Tokens();
@@ -248,10 +266,25 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                       style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     />
                   </Box>
-                  <VStack align={{ base: "center", sm: "start" }} spacing={2}>
-                    <Text fontSize={{ base: "md", sm: "lg" }} fontWeight="800" color={sectionTitleColor} letterSpacing="tight">
-                      Profile Picture
-                    </Text>
+                  <VStack align={{ base: "center", sm: "start" }} spacing={2} flex="1">
+                    <Flex w="full" justify={{ base: "center", sm: "space-between" }} align="center" gap={3} flexWrap="wrap">
+                      <Text fontSize={{ base: "md", sm: "lg" }} fontWeight="800" color={sectionTitleColor} letterSpacing="tight">
+                        Profile Picture
+                      </Text>
+                      <Button
+                        colorScheme="blue"
+                        type="submit"
+                        isLoading={isSaving}
+                        size="sm"
+                        h="36px"
+                        px={5}
+                        borderRadius="full"
+                        fontWeight="700"
+                        whiteSpace="nowrap"
+                      >
+                        Save Personal Details
+                      </Button>
+                    </Flex>
                     <Text fontSize={{ base: "xs", sm: "sm" }} color={muted} fontWeight="500">
                       A picture helps your team recognize you.
                     </Text>
@@ -278,9 +311,24 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                 </Stack>
               ) : (
                 <Box>
-                  <Text fontSize="md" fontWeight="800" color={sectionTitleColor} textTransform="uppercase" letterSpacing="widest" mb={4}>
-                    Profile Image
-                  </Text>
+                  <Flex justify="space-between" align="center" mb={4} gap={3} flexWrap="wrap">
+                    <Text fontSize="md" fontWeight="800" color={sectionTitleColor} textTransform="uppercase" letterSpacing="widest">
+                      Profile Image
+                    </Text>
+                    <Button
+                      colorScheme="blue"
+                      type="submit"
+                      isLoading={isSaving}
+                      size="sm"
+                      h="36px"
+                      px={5}
+                      borderRadius="full"
+                      fontWeight="700"
+                      whiteSpace="nowrap"
+                    >
+                      Save Personal Details
+                    </Button>
+                  </Flex>
                   <CustomInput
                     type="file-drag"
                     name="pic"
@@ -321,15 +369,14 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                       borderLeftRadius="xl"
                       flexShrink={0}
                     >
-                      {`${user?.companyCode || user?.company?.companyCode || "COMPANY"}-`}
+                      {`${resolvedCompanyCode}-`}
                     </InputLeftAddon>
                     <Input
                       name="employeeNumber"
                       value={formData.employeeNumber}
                       onChange={(e) => {
                         const rawValue = e.target.value.toUpperCase();
-                        const cCode = user?.companyCode || user?.company?.companyCode;
-                        const prefix = cCode ? `${cCode.toUpperCase()}-` : "";
+                        const prefix = resolvedCompanyCode && resolvedCompanyCode !== "EMP" ? `${resolvedCompanyCode}-` : "";
                         const employeeNumber = prefix && rawValue.startsWith(prefix) ? rawValue.slice(prefix.length) : rawValue;
                         setFormData((p: any) => ({ ...p, employeeNumber }));
                         if (errors.employeeNumber) {
@@ -467,7 +514,7 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                     <option value="other">Other</option>
                   </AppSelect>
                 {errors.gender && <FormErrorMessage>{errors.gender}</FormErrorMessage>}</FormControl>
-                <FormControl isInvalid={!!errors.bloodGroup} isRequired>
+                <FormControl isInvalid={!!errors.bloodGroup}>
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <HStack spacing={1.5} display="inline-flex"><User size={14} /><span>Blood Group</span></HStack>
                   </FormLabel>
@@ -495,7 +542,7 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
               </SimpleGrid>
 
               <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4} mt={4}>
-                <FormControl isInvalid={!!errors.religion} isRequired>
+                <FormControl isInvalid={!!errors.religion}>
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <HStack spacing={1.5} display="inline-flex"><User size={14} /><span>Religion</span></HStack>
                   </FormLabel>
@@ -511,7 +558,7 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
                     fontSize="sm"
                   />
                 {errors.religion && <FormErrorMessage>{errors.religion}</FormErrorMessage>}</FormControl>
-                <FormControl isInvalid={!!errors.nationality} isRequired>
+                <FormControl isInvalid={!!errors.nationality}>
                   <FormLabel fontSize="xs" fontWeight="700" color={labelColor} textTransform="uppercase" letterSpacing="wide">
                     <HStack spacing={1.5} display="inline-flex"><User size={14} /><span>Nationality</span></HStack>
                   </FormLabel>
@@ -798,20 +845,34 @@ const PersonalDetailsForm = observer(({ data, user, onSave, isSaving }: Props) =
           </VStack>
         </Box>
 
-        <Box display="flex" justifyContent="flex-end" pt={2} pb={6}>
+        <Box
+          position="sticky"
+          bottom={0}
+          zIndex={10}
+          bg={useColorModeValue("whiteAlpha.900", "rgba(15,23,42,0.92)")}
+          backdropFilter="blur(8px)"
+          borderTopWidth="1px"
+          borderColor={cardBorder}
+          px={4}
+          py={3}
+          borderRadius="xl"
+          display="flex"
+          justifyContent="flex-end"
+          boxShadow="sm"
+        >
           <Button 
             colorScheme="blue" 
             type="submit" 
             isLoading={isSaving} 
             w={{ base: "full", sm: "auto" }}
-            px={10} 
+            px={8} 
             borderRadius="full" 
-            size="lg" 
-            fontSize="md" 
+            size="md" 
+            fontSize="sm" 
             fontWeight="bold"
             whiteSpace="nowrap"
-            boxShadow="0 4px 14px 0 rgba(0, 118, 255, 0.39)"
-            _hover={{ transform: "translateY(-2px)", boxShadow: "0 6px 20px rgba(0, 118, 255, 0.23)" }}
+            boxShadow="0 4px 14px 0 rgba(0, 118, 255, 0.32)"
+            _hover={{ transform: "translateY(-1px)", boxShadow: "0 6px 20px rgba(0, 118, 255, 0.23)" }}
             transition="all 0.2s"
           >
             Save Personal Details

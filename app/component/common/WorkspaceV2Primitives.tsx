@@ -15,6 +15,7 @@ import {
 } from "@chakra-ui/react";
 import { FiArrowLeft } from "react-icons/fi";
 import { hexToRgba, mixHexColors } from "@/app/theme/theme";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 /**
  * Shared Bento V2 design tokens derived from the active Chakra theme scale.
@@ -121,9 +122,84 @@ export const V2PageHeader: React.FC<V2PageHeaderProps> = ({
   bottomStrip,
 }) => {
   const t = useWorkspaceV2Tokens();
+  const isHrMobile = useIsHrAdminMobile();
   const backBtnBg = useColorModeValue("gray.100", "whiteAlpha.100");
   const backBtnHoverBg = useColorModeValue("gray.200", "whiteAlpha.200");
   const highlightGradient = `linear(to-r, ${t.accentHex}, #7C3AED)`;
+
+  if (isHrMobile) {
+    if (!showBackButton && !badges && !actions && !bottomStrip) {
+      return null;
+    }
+
+    return (
+      <Box w="full" minW={0}>
+        {(showBackButton || badges || actions) && (
+          <Flex
+            align="center"
+            justify={showBackButton || badges ? "space-between" : "flex-start"}
+            gap={2}
+            wrap="wrap"
+            w="full"
+            minW={0}
+          >
+            {(showBackButton || badges) && (
+              <Flex align="center" gap={2} wrap="wrap" minW={0}>
+                {showBackButton && (
+                  <IconButton
+                    aria-label="Go back"
+                    icon={<FiArrowLeft />}
+                    size="sm"
+                    w="36px"
+                    h="36px"
+                    minW="36px"
+                    borderRadius="full"
+                    bg={t.surfaceBg}
+                    borderWidth="1px"
+                    borderColor={t.borderColor}
+                    boxShadow={t.cardShadow}
+                    onClick={onBack}
+                    flexShrink={0}
+                  />
+                )}
+                {badges}
+              </Flex>
+            )}
+            {actions && (
+              <Flex
+                gap={2}
+                wrap="wrap"
+                align="center"
+                w="full"
+                minW={0}
+                sx={{
+                  "& > div, & > .chakra-stack": {
+                    flexWrap: "wrap",
+                    width: "100%",
+                  },
+                }}
+              >
+                {actions}
+              </Flex>
+            )}
+          </Flex>
+        )}
+        {bottomStrip && (
+          <Box
+            mt={2.5}
+            bg={t.surfaceBg}
+            borderWidth="1px"
+            borderColor={t.borderColor}
+            borderRadius="18px"
+            p={3}
+            boxShadow={t.cardShadow}
+          >
+            {bottomStrip}
+          </Box>
+        )}
+      </Box>
+    );
+  }
 
   return (
     <Box
@@ -336,10 +412,94 @@ export const V2StatCard: React.FC<V2StatCardProps> = ({
   progressValue,
 }) => {
   const t = useWorkspaceV2Tokens();
+  const isHrMobile = useIsHrAdminMobile();
   const palette = ACCENT_MAP[accent];
   const displayValue =
     typeof value === "number" ? value.toLocaleString() : value;
   const isLongText = typeof displayValue === "string" && displayValue.length > 8;
+
+  if (isHrMobile) {
+    return (
+      <Box
+        position="relative"
+        overflow="hidden"
+        bg={t.surfaceBg}
+        borderWidth="1px"
+        borderColor={t.borderColor}
+        borderRadius="18px"
+        p={3}
+        h="full"
+        display="flex"
+        flexDirection="column"
+        justifyContent="space-between"
+        boxShadow={t.cardShadow}
+        minW={0}
+      >
+        <Flex align="center" justify="space-between" gap={1.5} mb={2}>
+          <Flex
+            flexShrink={0}
+            w="28px"
+            h="28px"
+            borderRadius="9px"
+            align="center"
+            justify="center"
+            bgGradient={palette.iconBg}
+            color="white"
+            boxShadow="sm"
+          >
+            <Icon as={icon} boxSize="14px" />
+          </Flex>
+          {badgeText && (
+            <Badge
+              colorScheme={accent}
+              variant="subtle"
+              borderRadius="full"
+              px={1.5}
+              py="1px"
+              fontSize="8.5px"
+              fontWeight="800"
+              flexShrink={0}
+            >
+              {badgeText}
+            </Badge>
+          )}
+        </Flex>
+        <Box minW={0}>
+          <Text
+            fontSize={isLongText ? "15px" : "20px"}
+            fontWeight="800"
+            color={t.headingColor}
+            letterSpacing="-0.025em"
+            lineHeight="1.05"
+            sx={{ fontVariantNumeric: "tabular-nums" }}
+            noOfLines={1}
+          >
+            {displayValue}
+          </Text>
+          <Text
+            mt={1}
+            fontSize="10px"
+            fontWeight="700"
+            color={t.mutedColor}
+            lineHeight="1.2"
+            noOfLines={1}
+          >
+            {label}
+          </Text>
+        </Box>
+        {typeof progressValue === "number" && (
+          <Box w="full" h="3.5px" borderRadius="full" bg={t.subtleSurfaceBg} overflow="hidden" mt={2}>
+            <Box
+              h="full"
+              w={`${Math.max(0, Math.min(100, progressValue))}%`}
+              bgGradient={palette.gradient}
+              borderRadius="full"
+            />
+          </Box>
+        )}
+      </Box>
+    );
+  }
 
   return (
     <Box

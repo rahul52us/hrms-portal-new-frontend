@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import {
+  Avatar,
   Badge,
   Box,
   Button,
@@ -17,23 +19,28 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import { observer } from "mobx-react-lite";
-import { FaCheck, FaMoon, FaPalette, FaSun } from "react-icons/fa";
-import { FiBriefcase, FiLayers, FiPieChart, FiRotateCcw, FiShield, FiSliders } from "react-icons/fi";
+import { FaCheck, FaMoon, FaSun } from "react-icons/fa";
+import { FiArrowRight, FiBriefcase, FiLayers, FiLock, FiPieChart, FiRotateCcw, FiShield, FiSliders, FiUser } from "react-icons/fi";
 import stores from "../../store/stores";
 import { THEME_COLOR_SWATCHES, createTintedDarkGradient, hexToRgba } from "../../theme/theme";
 import ColorPickerComponent from "../common/ColorPicker/ColorPicker";
+import ChangePasswordModal from "@/app/layouts/dashboardLayout/HeaderLayout/component/HeaderNavbar/HeaderProfile/component/ChangePasswordModal";
 import {
   V2PageHeader,
   useSuperadminV2Tokens,
 } from "@/app/component/superadmin/SuperadminV2Primitives";
+import MobileThemeScreen from "@/app/component/superadmin/mobile/MobileThemeScreen";
+import { useIsNativeMobileApp } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 const ProfileSettings = observer(() => {
   const {
     auth: { user },
-    themeStore: { themeConfig, setThemeConfig, resetTheme, setOpenThemeDrawer },
+    themeStore: { themeConfig, setThemeConfig, resetTheme },
   } = stores;
   const { colorMode, toggleColorMode } = useColorMode();
   const isSuperadmin = String(user?.role || "").trim().toLowerCase() === "superadmin";
+  const isMobileApp = useIsNativeMobileApp();
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = React.useState(false);
   const t = useSuperadminV2Tokens();
 
   const surfaceBg = useColorModeValue(isSuperadmin ? "#FFFFFF" : "white", isSuperadmin ? "#0F172A" : "#131A26");
@@ -43,6 +50,10 @@ const ProfileSettings = observer(() => {
   const mutedColor = useColorModeValue(isSuperadmin ? "#64748B" : "gray.500", isSuperadmin ? "#94A3B8" : "gray.400");
   const activeHex = String(themeConfig?.colors?.custom?.light?.primary || "#1E90FF").toUpperCase();
   const previewSidebarBg = createTintedDarkGradient(activeHex, colorMode === "dark");
+
+  if (isMobileApp) {
+    return <MobileThemeScreen />;
+  }
 
   return (
     <Box w="full" maxW={isSuperadmin ? "1520px" : "1500px"} mx="auto" minW={0}>
@@ -70,15 +81,17 @@ const ProfileSettings = observer(() => {
                   {activeHex}
                 </Badge>
                 <Button
+                  as={Link}
+                  href="/dashboard/user-profile"
                   size="sm"
                   h="34px"
                   variant="outline"
-                  colorScheme="red"
-                  leftIcon={<FiRotateCcw />}
+                  colorScheme="blue"
+                  leftIcon={<FiUser />}
+                  rightIcon={<FiArrowRight />}
                   borderRadius="full"
-                  onClick={resetTheme}
                 >
-                  Reset
+                  Account Profile
                 </Button>
               </HStack>
             }
@@ -143,7 +156,86 @@ const ProfileSettings = observer(() => {
           </Box>
         )}
 
-        <Grid templateColumns={{ base: "1fr", xl: isSuperadmin ? "1.2fr 0.8fr" : "1fr" }} gap={{ base: 3, md: 3.5 }} alignItems="start">
+        {isSuperadmin && (
+          <Flex
+            px={{ base: 4, md: 5 }}
+            py={4}
+            bg={surfaceBg}
+            borderRadius="22px"
+            borderWidth="1px"
+            borderColor={borderColor}
+            boxShadow={t.cardShadow}
+            align={{ base: "flex-start", sm: "center" }}
+            justify="space-between"
+            direction={{ base: "column", sm: "row" }}
+            gap={3}
+          >
+            <HStack spacing={3.5} minW={0}>
+              <Avatar
+                size="md"
+                name={user?.name || "Super Admin"}
+                bg={activeHex}
+                color="white"
+                flexShrink={0}
+              />
+              <Box minW={0}>
+                <HStack spacing={2} flexWrap="wrap">
+                  <Text fontSize="sm" fontWeight="800" color={headingColor} noOfLines={1}>
+                    {user?.name || "Super Admin"}
+                  </Text>
+                  <Badge
+                    colorScheme="blue"
+                    variant="subtle"
+                    borderRadius="full"
+                    px={2.5}
+                    py={0.5}
+                    fontSize="10px"
+                    fontWeight="800"
+                    textTransform="uppercase"
+                  >
+                    {String(user?.role || "superadmin")}
+                  </Badge>
+                </HStack>
+                <Text fontSize="xs" color={mutedColor} mt={0.5} noOfLines={1}>
+                  {user?.username || user?.email || "Super Admin"} · Update name, email, or change password in Account Profile.
+                </Text>
+              </Box>
+            </HStack>
+            <HStack spacing={2.5} flexShrink={0} w={{ base: "full", sm: "auto" }} flexWrap="wrap">
+              <Button
+                size="sm"
+                h="36px"
+                variant="outline"
+                borderRadius="full"
+                leftIcon={<FiLock />}
+                onClick={() => setIsChangePasswordOpen(true)}
+                flex={{ base: 1, sm: "0 0 auto" }}
+              >
+                Change Password
+              </Button>
+              <Button
+                as={Link}
+                href="/dashboard/user-profile"
+                size="sm"
+                h="36px"
+                colorScheme="blue"
+                variant="subtle"
+                borderRadius="full"
+                rightIcon={<FiArrowRight />}
+                flex={{ base: 1, sm: "0 0 auto" }}
+              >
+                Open My Profile
+              </Button>
+            </HStack>
+          </Flex>
+        )}
+
+        <ChangePasswordModal
+          isOpen={isChangePasswordOpen}
+          onClose={() => setIsChangePasswordOpen(false)}
+        />
+
+        <Grid templateColumns={{ base: "1fr", xl: "1.2fr 0.8fr" }} gap={{ base: 3, md: 3.5 }} alignItems="start">
           <Box
             w="100%"
             p={{ base: 4, md: 5 }}
@@ -185,25 +277,14 @@ const ProfileSettings = observer(() => {
               </Flex>
 
               <Box>
-                <Flex justify="space-between" align="center" mb={3} gap={2} flexWrap="wrap">
-                  <Box>
-                    <Text fontSize="sm" fontWeight="800" color={headingColor}>
-                      Theme Color
-                    </Text>
-                    <Text fontSize="xs" color={mutedColor}>
-                      Select a primary accent color applied globally across the sidebar, header, and panels.
-                    </Text>
-                  </Box>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    colorScheme="blue"
-                    leftIcon={<FaPalette />}
-                    onClick={() => setOpenThemeDrawer()}
-                  >
-                    Open Custom Drawer
-                  </Button>
-                </Flex>
+                <Box mb={3}>
+                  <Text fontSize="sm" fontWeight="800" color={headingColor}>
+                    Theme Color
+                  </Text>
+                  <Text fontSize="xs" color={mutedColor}>
+                    Select a primary accent color applied globally across the sidebar, header, and panels.
+                  </Text>
+                </Box>
 
                 <SimpleGrid columns={{ base: 2, md: 4 }} spacing={3}>
                   {THEME_COLOR_SWATCHES.map((swatch) => {
@@ -263,8 +344,8 @@ const ProfileSettings = observer(() => {
             </VStack>
           </Box>
 
-          {/* Live Portal Theme Preview Studio (Super Admin V2.0) */}
-          {isSuperadmin && (
+          {/* Live Portal Theme Preview Studio */}
+          {(
             <Box
               bg={surfaceBg}
               borderRadius="22px"
@@ -288,7 +369,7 @@ const ProfileSettings = observer(() => {
               </Flex>
 
               <Box p={5}>
-                <Grid templateColumns="110px 1fr" borderRadius="16px" overflow="hidden" borderWidth="1px" borderColor={borderColor} minH="210px">
+                <Grid templateColumns="110px 1fr" borderRadius="16px" overflow="hidden" borderWidth="1px" borderColor={borderColor} minH="235px">
                   {/* Mini Sidebar */}
                   <VStack p={3} spacing={2} align="stretch" bgImage={previewSidebarBg} color="white">
                     <HStack spacing={1.5} pb={2} borderBottomWidth="1px" borderColor="whiteAlpha.200">
@@ -310,20 +391,20 @@ const ProfileSettings = observer(() => {
                   </VStack>
 
                   {/* Mini Canvas */}
-                  <VStack p={3.5} spacing={3} align="stretch" bg={t.canvasBg}>
+                  <VStack p={3.5} spacing={3} align="stretch" bg={t.canvasBg} justify="space-between">
                     <Box p={3} borderRadius="xl" bg={t.heroBg} color="white">
                       <Text fontSize="9px" fontWeight="800" opacity={0.75} textTransform="uppercase">Theme Preview</Text>
                       <Text fontSize="xs" fontWeight="800">Command Center</Text>
                     </Box>
-                    <SimpleGrid columns={2} spacing={2}>
-                      <Box p={2.5} borderRadius="xl" bg={surfaceBg} borderWidth="1px" borderColor={borderColor}>
-                        <Icon as={FiLayers} boxSize="12px" color={activeHex} />
-                        <Text fontSize="xs" fontWeight="800" color={headingColor} mt={1}>10</Text>
-                        <Text fontSize="9px" color={mutedColor}>Tenants</Text>
+                    <SimpleGrid columns={2} spacing={2.5}>
+                      <Box p={3} borderRadius="xl" bg={surfaceBg} borderWidth="1px" borderColor={borderColor}>
+                        <Icon as={FiLayers} boxSize="13px" color={activeHex} />
+                        <Text fontSize="sm" fontWeight="800" color={headingColor} mt={1.5} lineHeight="1.1">10</Text>
+                        <Text fontSize="10px" fontWeight="600" color={mutedColor} mt={1} lineHeight="1.2">Tenants</Text>
                       </Box>
-                      <Box p={2.5} borderRadius="xl" bg={surfaceBg} borderWidth="1px" borderColor={borderColor}>
-                        <Text fontSize="9px" fontWeight="700" color={mutedColor}>Primary Action</Text>
-                        <Box mt={2} px={2.5} py={1} borderRadius="full" bg={activeHex} color="white" fontSize="9px" fontWeight="800" textAlign="center">
+                      <Box p={3} borderRadius="xl" bg={surfaceBg} borderWidth="1px" borderColor={borderColor}>
+                        <Text fontSize="10px" fontWeight="700" color={mutedColor} lineHeight="1.2">Primary Action</Text>
+                        <Box mt={2.5} px={2.5} py={1.5} borderRadius="full" bg={activeHex} color="white" fontSize="9px" fontWeight="800" textAlign="center">
                           Save Theme
                         </Box>
                       </Box>

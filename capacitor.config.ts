@@ -8,14 +8,16 @@ const config: CapacitorConfig = {
   appId: 'com.hrms.frontend',
   appName: 'HRMS',
   webDir: 'out',
-  ...(serverUrl
+  server: serverUrl
     ? {
-        server: {
-          url: serverUrl,
-          cleartext: serverUrl.startsWith('http://'),
-        },
+        url: serverUrl,
+        cleartext: serverUrl.startsWith('http://'),
       }
-    : {}),
+    : {
+        androidScheme: 'http',
+        allowNavigation: ['hrms-portal-new-backend.vercel.app', '10.0.2.2'],
+        cleartext: true,
+      },
 };
 
 export default config;

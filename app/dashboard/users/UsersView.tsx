@@ -43,6 +43,8 @@ import {
 } from "../../component/common/WorkspaceV2Primitives";
 import { FiUsers, FiCheckCircle, FiClock, FiShield } from "react-icons/fi";
 import { creationOnboardingPayload, CreationOnboardingSelection } from "../onboarding/CreationOnboardingFields";
+import MobileEmployeesScreen from "../../component/hradmin/mobile/MobileEmployeesScreen";
+import { useIsHrAdminMobile } from "../../component/superadmin/mobile/useSuperadminMobile";
 
 type UsersViewProps = {
   scopedCompanyId?: string;
@@ -257,7 +259,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
   const debouncedSearch = useDebounce(search, 500);
   const effectiveSearch = search === "" ? "" : debouncedSearch;
   const [page, setPage] = useState(1);
-  const [listTab, setListTab] = useState("user");
+  const [listTab, setListTab] = useState("all");
   const [locationFilter, setLocationFilter] = useState("");
   const [isUserDrawerOpen, setIsUserDrawerOpen] = useState(false);
   const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
@@ -287,12 +289,15 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
   const setupBoxTextColor = useColorModeValue("orange.900", "orange.100");
   const setupBoxBorder = useColorModeValue("orange.200", "rgba(234, 88, 12, 0.35)");
   const t = useWorkspaceV2Tokens();
+  const isHrMobileApp = useIsHrAdminMobile();
   const role = normalizeRole(auth.role || auth.user?.role);
+  const isDepartmentHead = role === "departmenthead";
+  const isHrStatsRole = ["superadmin", "admin", "hradmin", "hr"].includes(role);
   const canViewUsers = hasPermission(auth.user, PERMISSION_KEYS.VIEW_USERS);
-  const canCreateUsers = hasPermission(auth.user, PERMISSION_KEYS.CREATE_USERS);
-  const canCreateHrUsers = hasPermission(auth.user, PERMISSION_KEYS.CREATE_HR_USERS);
-  const canCreateDepartmentHeads = hasPermission(auth.user, PERMISSION_KEYS.CREATE_DEPARTMENT_HEADS);
-  const canEditUsers = hasPermission(auth.user, PERMISSION_KEYS.EDIT_USERS);
+  const canCreateUsers = !isDepartmentHead && hasPermission(auth.user, PERMISSION_KEYS.CREATE_USERS);
+  const canCreateHrUsers = !isDepartmentHead && hasPermission(auth.user, PERMISSION_KEYS.CREATE_HR_USERS);
+  const canCreateDepartmentHeads = !isDepartmentHead && hasPermission(auth.user, PERMISSION_KEYS.CREATE_DEPARTMENT_HEADS);
+  const canEditUsers = !isDepartmentHead && hasPermission(auth.user, PERMISSION_KEYS.EDIT_USERS);
   const canAssignManagers = hasPermission(auth.user, PERMISSION_KEYS.ASSIGN_MANAGERS);
   const canDeleteUsers = canEditUsers;
   const canOpenCreate = canCreateUsers || canCreateHrUsers || canCreateDepartmentHeads;
@@ -319,7 +324,6 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
     [toast]
   );
   const isSuperadmin = role === "superadmin";
-  const isDepartmentHead = role === "departmenthead";
   const scopedCompanyId = scopedCompanyIdProp || companyStore.getActiveCompanyId();
   const managedCompanies = companyStore.companies.data || [];
   const currentCompanyName =
@@ -383,7 +387,10 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
   ]);
 
   const listTabs = useMemo(() => {
-    const tabs = [{ label: "Employees", value: "user" }];
+    const tabs = [
+      { label: "All", value: "all" },
+      { label: "Employees", value: "user" },
+    ];
 
     if (isSuperadmin) {
       tabs.push({ label: "Admins", value: "admin" });
@@ -406,23 +413,28 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
   const fetchUsers = useCallback(async () => {
     try {
       const filters = {
-        ...(!issueFilter ? { role: listTab } : {}),
+        ...(!issueFilter && listTab !== "all" ? { role: listTab } : {}),
         ...(issueFilter ? { issue: issueFilter } : {}),
         ...(locationFilter ? { officeLocationId: locationFilter } : {}),
         ...(isSuperadmin && scopedCompanyId ? { companyId: scopedCompanyId } : {}),
       };
 
-      await Promise.all([
+      const requests: Promise<any>[] = [
         userStore.fetchUsers({
           page,
           limit: 10,
           search: effectiveSearch,
           ...filters
         }),
-        userStore.fetchEmployeeStats({
-          ...(isSuperadmin && scopedCompanyId ? { companyId: scopedCompanyId } : {})
-        })
-      ]);
+      ];
+      if (isHrStatsRole) {
+        requests.push(
+          userStore.fetchEmployeeStats({
+            ...(isSuperadmin && scopedCompanyId ? { companyId: scopedCompanyId } : {})
+          })
+        );
+      }
+      await Promise.all(requests);
     } catch (err: any) {
       showToast({
         title: "Unable to load users",
@@ -431,7 +443,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
         duration: 3500,
       });
     }
-  }, [effectiveSearch, isSuperadmin, issueFilter, listTab, locationFilter, page, scopedCompanyId, showToast, userStore]);
+  }, [effectiveSearch, isHrStatsRole, isSuperadmin, issueFilter, listTab, locationFilter, page, scopedCompanyId, showToast, userStore]);
 
   useEffect(() => {
     fetchUsers();
@@ -504,7 +516,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
 
   useEffect(() => {
     if (!listTabs.some((item) => item.value === listTab)) {
-      setListTab("user");
+      setListTab("all");
       setPage(1);
     }
   }, [listTab, listTabs]);
@@ -1449,14 +1461,30 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
     }
   };
 
-  const totalStatsCount = Number(userStore.employeeStats.total || 0);
+  const derivedTeamStats = useMemo(() => {
+    const list = userStore.users || [];
+    const active = list.filter((u: any) => String(u?.status || "").toUpperCase() === "ACTIVE" || u?.isEnabled === true || u?.is_enabled === true).length;
+    const inactive = list.filter((u: any) => String(u?.status || "").toUpperCase() === "INACTIVE" || u?.isEnabled === false || u?.is_enabled === false).length;
+    const pending = Math.max(0, list.length - active - inactive);
+    const passwordReady = list.filter((u: any) => u?.hasPassword !== false && String(u?.status || "").toUpperCase() !== "PENDING").length;
+    return {
+      total: Number(userStore.pagination?.total || list.length || 0),
+      active,
+      pending,
+      inactive,
+      passwordReady,
+    };
+  }, [userStore.pagination?.total, userStore.users]);
+
+  const effectiveStats = isHrStatsRole ? userStore.employeeStats : derivedTeamStats;
+  const totalStatsCount = Number(effectiveStats.total || 0);
   const activeRatePct =
     totalStatsCount > 0
-      ? Math.round((Number(userStore.employeeStats.active || 0) / totalStatsCount) * 100)
+      ? Math.round((Number(effectiveStats.active || 0) / totalStatsCount) * 100)
       : 0;
   const readyRatePct =
     totalStatsCount > 0
-      ? Math.round((Number(userStore.employeeStats.passwordReady || 0) / totalStatsCount) * 100)
+      ? Math.round((Number(effectiveStats.passwordReady || 0) / totalStatsCount) * 100)
       : 0;
 
   return (
@@ -1467,6 +1495,39 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
       fallbackHref="/dashboard/profile"
     >
     <Box w="full" minW={0}>
+      {isHrMobileApp && !embedded ? (
+        <MobileEmployeesScreen
+          stats={userStore.employeeStats}
+          users={userStore.users}
+          loading={Boolean(userStore.loading)}
+          pagination={userStore.pagination}
+          search={search}
+          setSearch={setSearch}
+          page={page}
+          setPage={setPage}
+          listTabs={listTabs}
+          listTab={listTab}
+          setListTab={handleListTabChange}
+          officeLocationOptions={officeLocationOptions}
+          locationFilter={locationFilter}
+          setLocationFilter={setLocationFilter}
+          onResetFilters={clearIssueFilter}
+          formatRoleLabel={formatRoleLabel}
+          canOpenCreate={canOpenCreate}
+          canOpenBulk={canOpenBulk}
+          canEdit={canEditUsers}
+          canDelete={canDeleteUsers}
+          canToggleStatus={isSuperadmin}
+          onOpenCreate={openCreate}
+          onOpenBulk={openBulkUpload}
+          onView={openView}
+          onProfileDetails={openProfileDetails}
+          onEdit={openEdit}
+          onDelete={openDelete}
+          onToggleStatus={handleOpenStatusDialog}
+          onChangeManager={openChangeManager}
+        />
+      ) : (
       <VStack
         align="stretch"
         spacing={{ base: 3, md: 3.5 }}
@@ -1542,23 +1603,23 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
           muted={muted}
           canOpenBulk={canOpenBulk}
           canOpenCreate={canOpenCreate}
-          totalUsers={userStore.employeeStats.total || userStore.pagination.total || 0}
-          activeUsers={userStore.employeeStats.active || 0}
+          totalUsers={effectiveStats.total || userStore.pagination.total || 0}
+          activeUsers={effectiveStats.active || 0}
         />
 
       {/* Modern Compact Bento KPI Strip */}
       <SimpleGrid columns={{ base: 2, xl: 4 }} spacing={{ base: 2.5, md: 3.5 }}>
         <V2StatCard
           label="Total Employees"
-          value={userStore.employeeStats.total}
-          detail="Across all roles"
+          value={effectiveStats.total}
+          detail={isDepartmentHead ? "In your team scope" : "Across all roles"}
           icon={FiUsers}
           accent="blue"
         />
         <V2StatCard
           label="Active Employees"
-          value={userStore.employeeStats.active}
-          detail={`${totalStatsCount > 0 ? ((userStore.employeeStats.active / totalStatsCount) * 100).toFixed(1) : "0"}% active rate`}
+          value={effectiveStats.active}
+          detail={`${totalStatsCount > 0 ? ((effectiveStats.active / totalStatsCount) * 100).toFixed(1) : "0"}% active rate`}
           icon={FiCheckCircle}
           accent="green"
           progressValue={activeRatePct}
@@ -1566,15 +1627,15 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
         />
         <V2StatCard
           label="Pending / Inactive"
-          value={userStore.employeeStats.pending + userStore.employeeStats.inactive}
-          detail={userStore.employeeStats.inactive > 0 ? `${userStore.employeeStats.inactive} deactivated, ${userStore.employeeStats.pending} pending` : "Awaiting activation"}
+          value={effectiveStats.pending + effectiveStats.inactive}
+          detail={effectiveStats.inactive > 0 ? `${effectiveStats.inactive} deactivated, ${effectiveStats.pending} pending` : "Awaiting activation"}
           icon={FiClock}
           accent="orange"
         />
         <V2StatCard
           label="Password Ready"
-          value={userStore.employeeStats.passwordReady}
-          detail={`${totalStatsCount > 0 ? ((userStore.employeeStats.passwordReady / totalStatsCount) * 100).toFixed(1) : "0"}% configured`}
+          value={effectiveStats.passwordReady}
+          detail={`${totalStatsCount > 0 ? ((effectiveStats.passwordReady / totalStatsCount) * 100).toFixed(1) : "0"}% configured`}
           icon={FiShield}
           accent="purple"
           progressValue={readyRatePct}
@@ -1616,6 +1677,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
 />
 
       </VStack>
+      )}
 
 <UserDrawer
   isOpen={isUserDrawerOpen}

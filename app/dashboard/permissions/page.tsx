@@ -55,6 +55,8 @@ import {
   V2PageHeader,
   useSuperadminV2Tokens,
 } from "@/app/component/superadmin/SuperadminV2Primitives";
+import MobilePermissionsScreen from "@/app/component/superadmin/mobile/MobilePermissionsScreen";
+import { useIsNativeMobileApp } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 function buildPermissionDraft(
   catalog: any[],
@@ -103,6 +105,7 @@ const getCategoryStyle = (category: string) => {
 
 const PermissionsPage = observer(() => {
   const toast = useToast();
+  const isMobileApp = useIsNativeMobileApp();
   const { auth, companyStore, userStore } = stores;
 
   const role = String(auth.role || auth.user?.role || "").toLowerCase();
@@ -123,6 +126,14 @@ const PermissionsPage = observer(() => {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [roleDraft, setRoleDraft] = useState<Record<string, boolean>>({});
   const [userDraft, setUserDraft] = useState<Record<string, boolean | undefined>>({});
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+
+  const markSavedNow = () => {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    setLastSavedAt(`${hh}:${mm}`);
+  };
 
   const cardBgColor = useColorModeValue(isSuperadmin ? "#FFFFFF" : "white", isSuperadmin ? "#111827" : "#131A26");
   const softCardBg = useColorModeValue(isSuperadmin ? "#F8FAFC" : "gray.50", isSuperadmin ? "rgba(255,255,255,0.035)" : "whiteAlpha.50");
@@ -365,6 +376,7 @@ const PermissionsPage = observer(() => {
     try {
       await userStore.updateRolePermissions(selectedRole, roleDraft, companyId);
       await auth.fetchUser();
+      markSavedNow();
 
       toast({
         title: "Role permissions updated",
@@ -397,6 +409,7 @@ const PermissionsPage = observer(() => {
       if (selectedUserId === auth.user?._id) {
         await auth.fetchUser();
       }
+      markSavedNow();
 
       toast({
         title: "User overrides updated",
@@ -423,6 +436,7 @@ const PermissionsPage = observer(() => {
         companyId
       );
       setSelectedUserId("");
+      markSavedNow();
       toast({
         title: assignmentRole ? "Access role assigned" : "Access role removed",
         description: "Individual permission overrides were reset for this employee.",
@@ -1032,31 +1046,33 @@ const PermissionsPage = observer(() => {
                   <SimpleGrid
                     columns={{ base: 1, xl: 2 }}
                     spacing={3}
-                    p={{ base: 3.5, md: 4 }}
+                    p={{ base: 4, md: 5 }}
                   >
                     {permissionItems.map((permission: any) => {
                       const isChecked = Boolean(draft?.[permission.key]);
                       return (
                         <Flex
                           key={permission.key}
-                          p={3.5}
+                          px={4}
+                          py={4}
+                          minH="92px"
                           borderRadius="14px"
                           bg={softCardBg}
                           borderWidth="1px"
                           borderColor={isChecked ? subtleBorderColor : subtleBorderColor}
                           align="center"
                           justify="space-between"
-                          gap={3}
+                          gap={3.5}
                           _hover={{ bg: tableRowHoverBg, borderColor: borderColor }}
                           transition="all 0.15s ease"
                           h="full"
                         >
                           <Box flex="1" minW={0}>
-                            <Text fontSize="sm" fontWeight="700" color={textColor} lineHeight="1.3">
+                            <Text fontSize="sm" fontWeight="700" color={textColor} lineHeight="1.35">
                               {permission.label}
                             </Text>
                             {permission.description ? (
-                              <Text mt={1} fontSize="xs" color={textSecondaryColor} lineHeight="1.4">
+                              <Text mt={1.5} fontSize="xs" color={textSecondaryColor} lineHeight="1.5">
                                 {permission.description}
                               </Text>
                             ) : null}
@@ -1221,6 +1237,51 @@ const PermissionsPage = observer(() => {
     </VStack>
   );
 
+  if (isMobileApp) {
+    return (
+      <PermissionGate
+        allowed={canManagePermissions}
+        title="Permissions access is disabled"
+        description="You do not have permission to manage access roles or user permission overrides."
+        fallbackHref="/dashboard/profile"
+      >
+        <MobilePermissionsScreen
+          canEditRoleDefaults={canEditRoleDefaults}
+          loading={Boolean(userStore.permissionLoading)}
+          saving={Boolean(userStore.permissionSaving)}
+          roles={roles}
+          assignmentRoles={assignmentRoles}
+          roleLabels={roleLabels as Map<string, string>}
+          selectedRole={selectedRole}
+          setSelectedRole={setSelectedRole}
+          roleDraft={roleDraft}
+          onRoleToggle={handleRoleToggle}
+          onSaveRole={saveRolePermissions}
+          roleGroupedCatalog={roleGroupedCatalog}
+          assignmentUsers={assignmentUsers}
+          selectedAssignmentUserId={selectedAssignmentUserId}
+          setSelectedAssignmentUserId={setSelectedAssignmentUserId}
+          selectedAssignmentUser={selectedAssignmentUser}
+          assignmentRole={assignmentRole}
+          setAssignmentRole={setAssignmentRole}
+          assignmentSearch={assignmentSearch}
+          setAssignmentSearch={setAssignmentSearch}
+          onSearchAssignmentUsers={() => void searchAssignmentUsers()}
+          onSaveRoleAssignment={saveRoleAssignment}
+          configurableUsers={configurableUsers}
+          selectedUserId={selectedUserId}
+          setSelectedUserId={setSelectedUserId}
+          selectedUser={selectedUser}
+          userGroupedCatalog={userGroupedCatalog}
+          userDraft={userDraft}
+          userEffectiveDraft={userEffectiveDraft}
+          onUserOverride={handleUserOverride}
+          onSaveUserOverrides={saveUserPermissions}
+        />
+      </PermissionGate>
+    );
+  }
+
   return (
     <PermissionGate
       allowed={canManagePermissions}
@@ -1252,8 +1313,10 @@ const PermissionsPage = observer(() => {
                   whiteSpace="nowrap"
                   flexShrink={0}
                 >
-                  <Box h="2" w="2" rounded="full" bg="teal.400" />
-                  <Text>LIVE SYNC</Text>
+                  <Box h="2" w="2" rounded="full" bg={lastSavedAt ? "green.400" : "teal.400"} />
+                  <Text color={lastSavedAt ? "green.600" : "teal.500"}>
+                    {lastSavedAt ? `SAVED ${lastSavedAt}` : "LIVE SYNC"}
+                  </Text>
                 </HStack>
               }
             />
@@ -1467,18 +1530,25 @@ const PermissionsPage = observer(() => {
                         {roleLabels.get(selectedRole) || selectedRole}
                       </Text>
                     </Text>
-                    <Button
-                      colorScheme="blue"
-                      size="md"
-                      px={6}
-                      fontSize="sm"
-                      rounded="full"
-                      onClick={saveRolePermissions}
-                      isLoading={userStore.permissionSaving}
-                      w={{ base: "full", sm: "auto" }}
-                    >
-                      Save Role Defaults
-                    </Button>
+                    <HStack spacing={3} w={{ base: "full", sm: "auto" }} justify={{ base: "space-between", sm: "flex-end" }}>
+                      {lastSavedAt ? (
+                        <Text fontSize="xs" color="green.500" fontWeight="700" whiteSpace="nowrap">
+                          Saved at {lastSavedAt}
+                        </Text>
+                      ) : null}
+                      <Button
+                        colorScheme="blue"
+                        size="md"
+                        px={6}
+                        fontSize="sm"
+                        rounded="full"
+                        onClick={saveRolePermissions}
+                        isLoading={userStore.permissionSaving}
+                        w={{ base: "full", sm: "auto" }}
+                      >
+                        Save Role Defaults
+                      </Button>
+                    </HStack>
                   </Flex>
                 </Box>
               </Stack>
@@ -1627,22 +1697,28 @@ const PermissionsPage = observer(() => {
                         </Box>
                       ) : null}
 
-                      <Button
-                        alignSelf={{ base: "stretch", md: "flex-start" }}
-                        colorScheme="blue"
-                        borderRadius="full"
-                        px={6}
-                        h="42px"
-                        whiteSpace="nowrap"
-                        isDisabled={
-                          !selectedAssignmentUser ||
-                          assignmentRole === String(selectedAssignmentUser?.accessRole || "")
-                        }
-                        isLoading={userStore.permissionSaving}
-                        onClick={saveRoleAssignment}
-                      >
-                        Save Role Assignment
-                      </Button>
+                      <HStack spacing={3} align="center" flexWrap="wrap">
+                        <Button
+                          colorScheme="blue"
+                          borderRadius="full"
+                          px={6}
+                          h="42px"
+                          whiteSpace="nowrap"
+                          isDisabled={
+                            !selectedAssignmentUser ||
+                            assignmentRole === String(selectedAssignmentUser?.accessRole || "")
+                          }
+                          isLoading={userStore.permissionSaving}
+                          onClick={saveRoleAssignment}
+                        >
+                          Save Role Assignment
+                        </Button>
+                        {lastSavedAt ? (
+                          <Text fontSize="xs" color="green.500" fontWeight="700" whiteSpace="nowrap">
+                            Saved at {lastSavedAt}
+                          </Text>
+                        ) : null}
+                      </HStack>
                     </Stack>
                   </Box>
                 </TabPanel>
@@ -1734,19 +1810,25 @@ const PermissionsPage = observer(() => {
 
                     {renderUserOverrides()}
 
-                    <Button
-                      alignSelf={{ base: "stretch", md: "flex-start" }}
-                      colorScheme="blue"
-                      size={{ base: "md", md: "lg" }}
-                      h={{ base: 10, md: 12 }}
-                      px={{ base: 5, md: 8 }}
-                      fontSize={{ base: "sm", md: "md" }}
-                      rounded="full"
-                      onClick={saveUserPermissions}
-                      isLoading={userStore.permissionSaving}
-                    >
-                      Save User Overrides
-                    </Button>
+                    <HStack spacing={3} align="center" flexWrap="wrap" alignSelf={{ base: "stretch", md: "flex-start" }}>
+                      <Button
+                        colorScheme="blue"
+                        size={{ base: "md", md: "lg" }}
+                        h={{ base: 10, md: 12 }}
+                        px={{ base: 5, md: 8 }}
+                        fontSize={{ base: "sm", md: "md" }}
+                        rounded="full"
+                        onClick={saveUserPermissions}
+                        isLoading={userStore.permissionSaving}
+                      >
+                        Save User Overrides
+                      </Button>
+                      {lastSavedAt ? (
+                        <Text fontSize="xs" color="green.500" fontWeight="700" whiteSpace="nowrap">
+                          Saved at {lastSavedAt}
+                        </Text>
+                      ) : null}
+                    </HStack>
                   </>
                 ) : (
                   <Box

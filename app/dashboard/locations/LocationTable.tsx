@@ -5,6 +5,9 @@ import stores from "@/app/store/stores";
 import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import { useWorkspaceV2Tokens, V2StatCard } from "@/app/component/common/WorkspaceV2Primitives";
+import { HrMobileKpiStrip } from "@/app/component/hradmin/mobile/HrModuleMobilePrimitives";
+import MobileLocationsScreen from "@/app/component/hradmin/mobile/MobileLocationsScreen";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 import { AddIcon } from "@chakra-ui/icons";
 import {
   Alert,
@@ -66,6 +69,7 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
   } = useDisclosure();
 
   const t = useWorkspaceV2Tokens();
+  const isHrMobile = useIsHrAdminMobile();
   const [viewMode, setViewMode] = useState<"table" | "compact">("table");
   const [selectedLocation, setSelectedLocation] = useState<OfficeLocationItem | null>(null);
   const [deleteLocation, setDeleteLocation] = useState<OfficeLocationItem | null>(null);
@@ -145,14 +149,44 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
 
   return (
     <Box>
+      {isHrMobile ? (
+        <MobileLocationsScreen
+          locations={locationStore.locations}
+          loading={Boolean(locationStore.isLoading)}
+          totalCount={locationStore.pagination?.total || locationStore.locations.length}
+          activeCount={activeCount}
+          page={page}
+          totalPages={totalPages}
+          setPage={setPage}
+          search={search}
+          setSearch={setSearch}
+          canManage={canManageLocations}
+          onRefresh={() => {
+            if (companyId) locationStore.fetchLocations(companyId, page, limit, search).catch(() => undefined);
+          }}
+          onAdd={openCreate}
+          onEdit={openEdit}
+          onDelete={openDelete}
+        />
+      ) : (
+      <>
       {companyId && locationStore.locations.length > 0 && (
-        <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={{ base: 2.5, md: 3.5 }} mb={{ base: 3, md: 3.5 }}>
-          <V2StatCard label="Total Locations" value={locationStore.pagination?.total || locationStore.locations.length} detail="Registered work sites" icon={FiMapPin} accent="blue" />
-          <V2StatCard label="Active in View" value={activeCount} detail={`Out of ${locationStore.locations.length} shown`} icon={FiCheckCircle} accent="green" />
-          <Box gridColumn={{ base: "span 2", sm: "auto" }} minW={0}>
-            <V2StatCard label="Page" value={`${page} / ${totalPages}`} detail="Directory navigation" icon={FiFileText} accent="purple" />
-          </Box>
+        isHrMobile ? (
+          <HrMobileKpiStrip
+            mb={3}
+            items={[
+              { label: "Locations", value: locationStore.pagination?.total || locationStore.locations.length },
+              { label: "Active", value: activeCount, color: "green.500" },
+              { label: "Page", value: `${page}/${totalPages}`, color: "purple.500" },
+            ]}
+          />
+        ) : (
+        <SimpleGrid columns={3} spacing={{ base: 2, md: 3.5 }} mb={{ base: 3, md: 3.5 }}>
+          <V2StatCard label="Locations" value={locationStore.pagination?.total || locationStore.locations.length} detail="Registered work sites" icon={FiMapPin} accent="blue" />
+          <V2StatCard label="Active" value={activeCount} detail={`Out of ${locationStore.locations.length} shown`} icon={FiCheckCircle} accent="green" />
+          <V2StatCard label="Page" value={`${page} / ${totalPages}`} detail="Directory navigation" icon={FiFileText} accent="purple" />
         </SimpleGrid>
+        )
       )}
 
       <Box
@@ -204,31 +238,27 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
                 <Button size="xs" borderRadius="full" leftIcon={<FiList />} variant="ghost" fontWeight={viewMode === "table" ? "700" : "600"} bg={viewMode === "table" ? t.pillBg : "transparent"} color={viewMode === "table" ? t.pillColor : t.mutedColor} _hover={{ bg: viewMode === "table" ? t.pillBg : t.hoverSurfaceBg }} _active={{ bg: t.pillBg }} onClick={() => setViewMode("table")}>Table</Button>
                 <Button size="xs" borderRadius="full" leftIcon={<FiLayers />} variant="ghost" fontWeight={viewMode === "compact" ? "700" : "600"} bg={viewMode === "compact" ? t.pillBg : "transparent"} color={viewMode === "compact" ? t.pillColor : t.mutedColor} _hover={{ bg: viewMode === "compact" ? t.pillBg : t.hoverSurfaceBg }} _active={{ bg: t.pillBg }} onClick={() => setViewMode("compact")}>Compact</Button>
               </HStack>
-              <Tooltip
-                label={
-                  !companyId
-                    ? "Please select a company first"
-                    : !canManageLocations
-                      ? "Location management requires an Admin or HR Admin role and Manage Locations permission"
-                      : "Add new location"
-                }
-                hasArrow
-              >
-                <Button
-                  size="sm"
-                  leftIcon={<Icon as={FiPlus} />}
-                  onClick={openCreate}
-                  isDisabled={!companyId || !canManageLocations}
-                  borderRadius="full"
-                  px={5}
-                  bg={t.accentHex}
-                  color="white"
-                  _hover={{ opacity: 0.92 }}
-                  width={{ base: "100%", sm: "auto" }}
+              {canManageLocations ? (
+                <Tooltip
+                  label={!companyId ? "Please select a company first" : "Add new location"}
+                  hasArrow
                 >
-                  Add Location
-                </Button>
-              </Tooltip>
+                  <Button
+                    size="sm"
+                    leftIcon={<Icon as={FiPlus} />}
+                    onClick={openCreate}
+                    isDisabled={!companyId}
+                    borderRadius="full"
+                    px={5}
+                    bg={t.accentHex}
+                    color="white"
+                    _hover={{ opacity: 0.92 }}
+                    width={{ base: "100%", sm: "auto" }}
+                  >
+                    Add Location
+                  </Button>
+                </Tooltip>
+              ) : null}
             </HStack>
           </Flex>
         </Box>
@@ -288,15 +318,15 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
                             </VStack>
                           </Td>
                           <Td maxW="320px" whiteSpace="normal">
-                            <Text fontSize="sm" noOfLines={2}>{location.address || "--"}</Text>
+                            <Text fontSize="sm" noOfLines={2} color={location.address ? undefined : t.mutedColor}>{location.address || "Not added"}</Text>
                             <Text fontSize="xs" color={t.mutedColor}>
                               {location.pinCode || ""}
                             </Text>
                           </Td>
                           <Td whiteSpace="normal">
-                            <Text fontWeight="600" fontSize="sm">{location.city || "--"}</Text>
+                            <Text fontWeight="600" fontSize="sm" color={location.city ? undefined : t.mutedColor}>{location.city || "Not set"}</Text>
                             <Text fontSize="xs" color={t.mutedColor}>
-                              {[location.state, location.country].filter(Boolean).join(", ") || "--"}
+                              {[location.state, location.country].filter(Boolean).join(", ") || "—"}
                             </Text>
                             <Text fontSize="xs" color={t.mutedColor}>
                               {location.latitude !== null && location.latitude !== undefined && location.longitude !== null && location.longitude !== undefined
@@ -411,6 +441,8 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
           </>
         )}
       </Box>
+      </>
+      )}
 
       <LocationModal
         isOpen={isOpen}

@@ -320,6 +320,23 @@ export default function EmployeeRequestsWorkspace() {
       } catch (error: any) {
         if (!isCurrent() || background) return;
         const message = getApiErrorMessage(error?.response?.data || error, `Could not load ${key}`);
+        const isMissingPolicy =
+          (key === "leave balances" || key === "encashment eligibility") &&
+          /no\s+(effective\s+)?leave\s+policy/i.test(message);
+        if (isMissingPolicy) {
+          if (key === "leave balances") {
+            setEligible([]);
+            setEligibleError("Leave policy not assigned yet. Contact HR.");
+          } else {
+            setEncashmentEligibility([]);
+          }
+          setReadErrors((previous) => {
+            const next = { ...previous };
+            delete next[key];
+            return next;
+          });
+          return;
+        }
         setReadErrors((previous) => ({ ...previous, [key]: message }));
         if (key === "leave balances") setEligibleError(message);
         if (!errorReported) { toast({ title: message, status: "error" }); errorReported = true; }
@@ -808,12 +825,12 @@ export default function EmployeeRequestsWorkspace() {
           titleHighlight="Requests"
           subtitle="Track leave, work-from-home, comp-off, attendance, shift and encashment requests."
           actions={
-            <HStack spacing={2} flexWrap="wrap" w={{ base: "full", sm: "auto" }}>
-              <Button size="sm" h="36px" borderRadius="full" variant="outline" borderColor={border}
+            <Flex gap={2} wrap="wrap" w={{ base: "full", sm: "auto" }} minW={0}>
+              <Button size="sm" h="38px" borderRadius="full" variant="outline" borderColor={border} bg={surface} px={3.5} whiteSpace="nowrap" flex={{ base: "1 1 auto", sm: "0 0 auto" }}
                 onClick={() => setShiftView({ view: "mine" })}>Shift requests</Button>
-              <Button size="sm" h="36px" flex={{ base: 1, sm: "0 0 auto" }} variant="outline" borderRadius="full" borderColor={border} bg={surface} leftIcon={<FiRefreshCw />} onClick={() => { void load(); }} isLoading={loading}>Refresh</Button>
-              <Button size="sm" h="36px" flex={{ base: 1, sm: "0 0 auto" }} borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} leftIcon={<FiPlus />} onClick={() => openRequest()} isDisabled={balancesLoading}>New request</Button>
-            </HStack>
+              <Button size="sm" h="38px" variant="outline" borderRadius="full" borderColor={border} bg={surface} px={3.5} whiteSpace="nowrap" leftIcon={<FiRefreshCw />} onClick={() => { void load(); }} isLoading={loading} flex={{ base: "0 0 auto", sm: "0 0 auto" }}>Refresh</Button>
+              <Button size="sm" h="38px" borderRadius="full" px={4} bg={t.accentHex} color="white" _hover={{ opacity: 0.92 }} whiteSpace="nowrap" leftIcon={<FiPlus />} onClick={() => openRequest()} isDisabled={balancesLoading} flex={{ base: "1 1 100%", sm: "0 0 auto" }}>New request</Button>
+            </Flex>
           }
         />
 
@@ -824,7 +841,12 @@ export default function EmployeeRequestsWorkspace() {
           {balancesLoading && !eligible.length ? (
             <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3}><Skeleton h="112px" borderRadius="14px" /><Skeleton h="112px" borderRadius="14px" /><Skeleton h="112px" borderRadius="14px" /></SimpleGrid>
           ) : eligible.length === 0 ? (
-            <Alert status="warning" borderRadius="12px"><AlertIcon /><AlertDescription>{eligibleError || "No effective leave policy is assigned for today."}</AlertDescription></Alert>
+            <Alert status="info" borderRadius="12px" variant="subtle">
+              <AlertIcon />
+              <AlertDescription fontSize="sm">
+                {eligibleError || "Leave policy not assigned yet. Contact HR."}
+              </AlertDescription>
+            </Alert>
           ) : (
             <SimpleGrid columns={{ base: 2, xl: 4 }} spacing={{ base: 2.5, md: 3 }}>
               {eligible.map((item) => {

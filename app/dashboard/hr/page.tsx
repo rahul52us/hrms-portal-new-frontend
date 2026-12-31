@@ -10,6 +10,8 @@ import {
 } from "@/app/component/common/WorkspaceV2Primitives";
 import { PERMISSION_KEYS, hasPermission } from "@/app/config/utils/permissions";
 import stores from "@/app/store/stores";
+import MobileHrDashboard from "@/app/component/hradmin/mobile/MobileHrDashboard";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 import {
   Badge,
   Box,
@@ -229,6 +231,7 @@ const PersonList = ({ items = [], emptyText }: any) => {
 const HrDashboardPage = observer(() => {
   const { auth, dashboardStore } = stores;
   const router = useRouter();
+  const isHrMobileApp = useIsHrAdminMobile();
   const t = useWorkspaceV2Tokens();
   const segTrackBg = useColorModeValue("gray.100", "whiteAlpha.100");
   const workQueueActiveBg = useColorModeValue("orange.50", "rgba(234, 88, 12, 0.12)");
@@ -372,6 +375,19 @@ const HrDashboardPage = observer(() => {
       badgeText: "SITES",
     },
   ];
+
+  if (isHrMobileApp) {
+    return (
+      <PermissionGate
+        allowed={canViewDashboard}
+        title="HR dashboard is disabled"
+        description="This account does not currently have access to dashboard analytics."
+        fallbackHref="/dashboard/profile"
+      >
+        <MobileHrDashboard />
+      </PermissionGate>
+    );
+  }
 
   return (
     <PermissionGate
@@ -596,7 +612,7 @@ const HrDashboardPage = observer(() => {
                             {managersCount.toLocaleString()}
                           </Text>
                           <Text fontSize="sm" fontWeight="600" color={t.mutedColor}>
-                            Managers
+                            {managersCount === 1 ? "Manager" : "Managers"}
                           </Text>
                         </HStack>
                       </Box>
