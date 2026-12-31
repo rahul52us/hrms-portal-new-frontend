@@ -29,11 +29,15 @@ import { tablePageLimit } from "../../../../component/config/utils/variable";
 import stores from "../../../../store/stores";
 
 const getUserStatusMeta = (user: any) => {
-  if (user?.status === "INACTIVE" || user?.is_enabled === false || user?.isEnabled === false) {
+  const normalizedStatus = String(user?.status || "").trim().toUpperCase();
+  if (normalizedStatus === "INACTIVE" || user?.is_enabled === false || user?.isEnabled === false) {
     return { label: "Inactive", colorScheme: "red" };
   }
 
-  if (user?.status === "ACTIVE") {
+  if (
+    normalizedStatus === "ACTIVE" ||
+    (!normalizedStatus && (user?.is_enabled === true || user?.isEnabled === true))
+  ) {
     return { label: "Active", colorScheme: "green" };
   }
 
@@ -520,11 +524,11 @@ const UserTable = observer(({
           },
           resetData: {
             show: true,
-            text: "Reset Data",
+            text: "Clear Filters",
             function: resetTableData,
           },
           pagination: {
-            show: true,
+            show: (user.totalPages || 1) > 1,
             onClick: (page: number) => setCurrentPage(page),
             currentPage,
             totalPages: user.totalPages || 1,

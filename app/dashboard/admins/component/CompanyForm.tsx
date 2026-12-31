@@ -378,7 +378,7 @@ const CompanyForm = ({
 
         return (
           <FormikForm id="company-form" onSubmit={handleValidatedSubmit}>
-            <Flex direction="column" gap={6}>
+            <Flex direction="column" gap={6} pb={8}>
 
               {/* TENANT */}
               <SectionCard title={simpleCreate ? "Company Basics" : "Tenant Configuration"} icon={Globe} color="purple">

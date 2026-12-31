@@ -259,7 +259,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
   const debouncedSearch = useDebounce(search, 500);
   const effectiveSearch = search === "" ? "" : debouncedSearch;
   const [page, setPage] = useState(1);
-  const [listTab, setListTab] = useState("user");
+  const [listTab, setListTab] = useState("all");
   const [locationFilter, setLocationFilter] = useState("");
   const [isUserDrawerOpen, setIsUserDrawerOpen] = useState(false);
   const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
@@ -386,7 +386,10 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
   ]);
 
   const listTabs = useMemo(() => {
-    const tabs = [{ label: "Employees", value: "user" }];
+    const tabs = [
+      { label: "All", value: "all" },
+      { label: "Employees", value: "user" },
+    ];
 
     if (isSuperadmin) {
       tabs.push({ label: "Admins", value: "admin" });
@@ -409,7 +412,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
   const fetchUsers = useCallback(async () => {
     try {
       const filters = {
-        ...(!issueFilter ? { role: listTab } : {}),
+        ...(!issueFilter && listTab !== "all" ? { role: listTab } : {}),
         ...(issueFilter ? { issue: issueFilter } : {}),
         ...(locationFilter ? { officeLocationId: locationFilter } : {}),
         ...(isSuperadmin && scopedCompanyId ? { companyId: scopedCompanyId } : {}),
@@ -507,7 +510,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
 
   useEffect(() => {
     if (!listTabs.some((item) => item.value === listTab)) {
-      setListTab("user");
+      setListTab("all");
       setPage(1);
     }
   }, [listTab, listTabs]);

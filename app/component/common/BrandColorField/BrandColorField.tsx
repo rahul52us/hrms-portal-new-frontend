@@ -14,6 +14,7 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
+import { FaCheck } from "react-icons/fa";
 import { DEFAULT_LEARNER_PRIMARY_COLOR, normalizeHexColor } from "../../../theme/theme";
 
 const DEFAULT_COLOR_PRESETS = [
@@ -151,17 +152,30 @@ const BrandColorField = ({
             <Button
               key={preset}
               aria-label={`Use ${normalizedPreset} as the theme color`}
+              aria-pressed={isActive}
               onClick={() => commitColor(normalizedPreset)}
               p={0}
               minW="unset"
               h="44px"
               borderRadius="xl"
-              border="2px solid"
-              borderColor={isActive ? "blue.500" : borderColor}
+              border={isActive ? "2px solid" : "1px solid"}
+              borderColor={isActive ? normalizedPreset : borderColor}
+              boxShadow={isActive ? `0 0 0 3px ${normalizedPreset}33` : "none"}
               bg={surfaceBg}
               _hover={{ transform: "translateY(-1px)" }}
             >
-              <Box h="100%" w="100%" borderRadius="lg" bg={normalizedPreset} />
+              <Box
+                h="100%"
+                w="100%"
+                borderRadius="lg"
+                bg={normalizedPreset}
+                border={isActive ? "2px solid white" : "none"}
+                display="flex"
+                alignItems="center"
+                justifyContent="center"
+              >
+                {isActive && <FaCheck color="white" size={14} />}
+              </Box>
             </Button>
           );
         })}

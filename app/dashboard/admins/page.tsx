@@ -566,21 +566,41 @@ const DirectoryPage = observer(() => {
                                   </HStack>
                                 </Td>
                                 <Td py={3.5} borderColor={t.subtleBorderColor}>
-                                  <HStack spacing={1.5} color={t.bodyColor} maxW="240px">
-                                    <Icon as={FiGlobe} color="blue.400" boxSize="13px" flexShrink={0} />
-                                    <Text fontSize="xs" fontWeight="600" isTruncated>
-                                      {company.tenantUrl || company.customDomain || company.tenantSlug || "—"}
-                                    </Text>
-                                  </HStack>
+                                  {(() => {
+                                    const fullUrl = company.tenantUrl || company.customDomain || "";
+                                    const fallbackSlug = company.tenantSlug || "";
+                                    const displayDomain = fullUrl
+                                      ? String(fullUrl).replace(/^https?:\/\//i, "").replace(/\/+$/, "")
+                                      : fallbackSlug
+                                      ? `${fallbackSlug} (slug)`
+                                      : "—";
+                                    const tooltipText = fullUrl
+                                      ? String(fullUrl)
+                                      : fallbackSlug
+                                      ? `Tenant slug: ${fallbackSlug} (no custom domain configured)`
+                                      : "No domain configured";
+                                    return (
+                                      <Tooltip label={tooltipText} hasArrow isDisabled={!fullUrl && !fallbackSlug}>
+                                        <HStack spacing={1.5} color={t.bodyColor} maxW="240px" cursor={fullUrl || fallbackSlug ? "help" : "default"}>
+                                          <Icon as={FiGlobe} color="blue.400" boxSize="13px" flexShrink={0} />
+                                          <Text fontSize="xs" fontWeight="600" isTruncated>
+                                            {displayDomain}
+                                          </Text>
+                                        </HStack>
+                                      </Tooltip>
+                                    );
+                                  })()}
                                 </Td>
                                 <Td py={3.5} borderColor={t.subtleBorderColor}>
                                   <Box maxW="210px">
-                                    <HStack spacing={1.5} color={t.bodyColor}>
-                                      <Icon as={FiMail} color="purple.400" boxSize="12px" flexShrink={0} />
-                                      <Text fontSize="xs" fontWeight="600" isTruncated>
-                                        {company.companyEmail || "—"}
-                                      </Text>
-                                    </HStack>
+                                    <Tooltip label={company.companyEmail || "No email"} hasArrow isDisabled={!company.companyEmail}>
+                                      <HStack spacing={1.5} color={t.bodyColor} cursor={company.companyEmail ? "help" : "default"}>
+                                        <Icon as={FiMail} color="purple.400" boxSize="12px" flexShrink={0} />
+                                        <Text fontSize="xs" fontWeight="600" isTruncated>
+                                          {company.companyEmail || "—"}
+                                        </Text>
+                                      </HStack>
+                                    </Tooltip>
                                     {company.mobileNo && (
                                       <Text fontSize="11px" color={t.mutedColor} mt={0.5} pl="18px">
                                         {company.mobileNo}
@@ -589,11 +609,37 @@ const DirectoryPage = observer(() => {
                                   </Box>
                                 </Td>
                                 <Td py={3.5} borderColor={t.subtleBorderColor}>
-                                  <HStack spacing={1.5}>
-                                    <Badge bg={codePillBg} color={t.headingColor} borderRadius="full" px={2.5} py={0.5} fontSize="11px" fontWeight="700">
+                                  <HStack spacing={2} align="center">
+                                    <Badge
+                                      bg={codePillBg}
+                                      color={t.headingColor}
+                                      borderRadius="full"
+                                      px={2.5}
+                                      h="24px"
+                                      minW="74px"
+                                      display="inline-flex"
+                                      alignItems="center"
+                                      justifyContent="center"
+                                      fontSize="11px"
+                                      fontWeight="700"
+                                      sx={{ fontVariantNumeric: "tabular-nums" }}
+                                    >
                                       {company.adminCount || 0} admin{(company.adminCount || 0) === 1 ? "" : "s"}
                                     </Badge>
-                                    <Badge bg={codePillBg} color={t.mutedColor} borderRadius="full" px={2.5} py={0.5} fontSize="11px" fontWeight="600">
+                                    <Badge
+                                      bg={codePillBg}
+                                      color={t.mutedColor}
+                                      borderRadius="full"
+                                      px={2.5}
+                                      h="24px"
+                                      minW="68px"
+                                      display="inline-flex"
+                                      alignItems="center"
+                                      justifyContent="center"
+                                      fontSize="11px"
+                                      fontWeight="600"
+                                      sx={{ fontVariantNumeric: "tabular-nums" }}
+                                    >
                                       {company.departments?.length || 0} dept{(company.departments?.length || 0) === 1 ? "" : "s"}
                                     </Badge>
                                   </HStack>
@@ -604,10 +650,12 @@ const DirectoryPage = observer(() => {
                                     variant="subtle"
                                     borderRadius="full"
                                     px={2.5}
-                                    py={0.5}
+                                    h="24px"
+                                    minW="76px"
                                     fontSize="xs"
                                     display="inline-flex"
                                     alignItems="center"
+                                    justifyContent="center"
                                     gap={1.5}
                                   >
                                     <Box w="6px" h="6px" borderRadius="full" bg={isActive ? "green.400" : "gray.400"} />
@@ -701,21 +749,41 @@ const DirectoryPage = observer(() => {
                             </HStack>
 
                             <Flex mt={1.5} gap={{ base: 2, md: 4 }} flexWrap="wrap" align="center" fontSize="xs" color={t.mutedColor}>
-                              <HStack spacing={1.5} minW={0} maxW={{ base: "full", md: "260px" }}>
-                                <Icon as={FiGlobe} color="blue.400" boxSize="12px" flexShrink={0} />
-                                <Text noOfLines={1} fontWeight="500">
-                                  {company.tenantUrl || company.customDomain || company.tenantSlug || "No domain"}
-                                </Text>
-                              </HStack>
-                              <HStack spacing={1.5} minW={0} maxW={{ base: "full", md: "220px" }}>
-                                <Icon as={FiMail} color="purple.400" boxSize="12px" flexShrink={0} />
-                                <Text noOfLines={1} fontWeight="500">
-                                  {company.companyEmail || company.mobileNo || "No email"}
-                                </Text>
-                              </HStack>
+                              {(() => {
+                                const fullUrl = company.tenantUrl || company.customDomain || "";
+                                const fallbackSlug = company.tenantSlug || "";
+                                const displayDomain = fullUrl
+                                  ? String(fullUrl).replace(/^https?:\/\//i, "").replace(/\/+$/, "")
+                                  : fallbackSlug
+                                  ? `${fallbackSlug} (slug)`
+                                  : "No domain";
+                                const tooltipText = fullUrl
+                                  ? String(fullUrl)
+                                  : fallbackSlug
+                                  ? `Tenant slug: ${fallbackSlug} (no custom domain configured)`
+                                  : "No domain configured";
+                                return (
+                                  <Tooltip label={tooltipText} hasArrow isDisabled={!fullUrl && !fallbackSlug}>
+                                    <HStack spacing={1.5} minW={0} maxW={{ base: "full", md: "260px" }} cursor={fullUrl || fallbackSlug ? "help" : "default"}>
+                                      <Icon as={FiGlobe} color="blue.400" boxSize="12px" flexShrink={0} />
+                                      <Text noOfLines={1} fontWeight="500">
+                                        {displayDomain}
+                                      </Text>
+                                    </HStack>
+                                  </Tooltip>
+                                );
+                              })()}
+                              <Tooltip label={company.companyEmail || company.mobileNo || "No email"} hasArrow isDisabled={!(company.companyEmail || company.mobileNo)}>
+                                <HStack spacing={1.5} minW={0} maxW={{ base: "full", md: "220px" }} cursor={company.companyEmail || company.mobileNo ? "help" : "default"}>
+                                  <Icon as={FiMail} color="purple.400" boxSize="12px" flexShrink={0} />
+                                  <Text noOfLines={1} fontWeight="500">
+                                    {company.companyEmail || company.mobileNo || "No email"}
+                                  </Text>
+                                </HStack>
+                              </Tooltip>
                               <HStack spacing={1.5}>
                                 <Icon as={FiLayers} boxSize="12px" />
-                                <Text fontWeight="600">
+                                <Text fontWeight="600" sx={{ fontVariantNumeric: "tabular-nums" }}>
                                   {company.departments?.length || 0} dept{(company.departments?.length || 0) === 1 ? "" : "s"}
                                 </Text>
                               </HStack>
@@ -729,8 +797,21 @@ const DirectoryPage = observer(() => {
                           justify={{ base: "space-between", sm: "flex-end" }}
                           flexShrink={0}
                         >
-                          <HStack spacing={2}>
-                            <Badge bg={codePillBg} color={t.bodyColor} borderRadius="full" px={2.5} py={1} fontSize="11px" fontWeight="700">
+                          <HStack spacing={2} align="center">
+                            <Badge
+                              bg={codePillBg}
+                              color={t.bodyColor}
+                              borderRadius="full"
+                              px={2.5}
+                              h="24px"
+                              minW="74px"
+                              display="inline-flex"
+                              alignItems="center"
+                              justifyContent="center"
+                              fontSize="11px"
+                              fontWeight="700"
+                              sx={{ fontVariantNumeric: "tabular-nums" }}
+                            >
                               {company.adminCount || 0} admin{(company.adminCount || 0) === 1 ? "" : "s"}
                             </Badge>
                             <Badge
@@ -738,11 +819,13 @@ const DirectoryPage = observer(() => {
                               variant="subtle"
                               borderRadius="full"
                               px={2.5}
-                              py={1}
+                              h="24px"
+                              minW="76px"
                               fontSize="11px"
                               fontWeight="700"
                               display="inline-flex"
                               alignItems="center"
+                              justifyContent="center"
                               gap={1.5}
                             >
                               <Box w="6px" h="6px" borderRadius="full" bg={isActive ? "green.400" : "gray.400"} />
