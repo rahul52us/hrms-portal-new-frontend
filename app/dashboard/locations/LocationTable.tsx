@@ -238,31 +238,27 @@ const LocationTable = ({ companyId, companyName }: LocationTableProps) => {
                 <Button size="xs" borderRadius="full" leftIcon={<FiList />} variant="ghost" fontWeight={viewMode === "table" ? "700" : "600"} bg={viewMode === "table" ? t.pillBg : "transparent"} color={viewMode === "table" ? t.pillColor : t.mutedColor} _hover={{ bg: viewMode === "table" ? t.pillBg : t.hoverSurfaceBg }} _active={{ bg: t.pillBg }} onClick={() => setViewMode("table")}>Table</Button>
                 <Button size="xs" borderRadius="full" leftIcon={<FiLayers />} variant="ghost" fontWeight={viewMode === "compact" ? "700" : "600"} bg={viewMode === "compact" ? t.pillBg : "transparent"} color={viewMode === "compact" ? t.pillColor : t.mutedColor} _hover={{ bg: viewMode === "compact" ? t.pillBg : t.hoverSurfaceBg }} _active={{ bg: t.pillBg }} onClick={() => setViewMode("compact")}>Compact</Button>
               </HStack>
-              <Tooltip
-                label={
-                  !companyId
-                    ? "Please select a company first"
-                    : !canManageLocations
-                      ? "Location management requires an Admin or HR Admin role and Manage Locations permission"
-                      : "Add new location"
-                }
-                hasArrow
-              >
-                <Button
-                  size="sm"
-                  leftIcon={<Icon as={FiPlus} />}
-                  onClick={openCreate}
-                  isDisabled={!companyId || !canManageLocations}
-                  borderRadius="full"
-                  px={5}
-                  bg={t.accentHex}
-                  color="white"
-                  _hover={{ opacity: 0.92 }}
-                  width={{ base: "100%", sm: "auto" }}
+              {canManageLocations ? (
+                <Tooltip
+                  label={!companyId ? "Please select a company first" : "Add new location"}
+                  hasArrow
                 >
-                  Add Location
-                </Button>
-              </Tooltip>
+                  <Button
+                    size="sm"
+                    leftIcon={<Icon as={FiPlus} />}
+                    onClick={openCreate}
+                    isDisabled={!companyId}
+                    borderRadius="full"
+                    px={5}
+                    bg={t.accentHex}
+                    color="white"
+                    _hover={{ opacity: 0.92 }}
+                    width={{ base: "100%", sm: "auto" }}
+                  >
+                    Add Location
+                  </Button>
+                </Tooltip>
+              ) : null}
             </HStack>
           </Flex>
         </Box>

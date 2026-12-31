@@ -1025,31 +1025,27 @@ const DepartmentTable = ({ companyId, companyName }: DepartmentTableProps) => {
                 <Button size="xs" borderRadius="full" leftIcon={<FiLayers />} variant="ghost" fontWeight={viewMode === "compact" ? "700" : "600"} bg={viewMode === "compact" ? t.pillBg : "transparent"} color={viewMode === "compact" ? t.pillColor : t.mutedColor} _hover={{ bg: viewMode === "compact" ? t.pillBg : t.hoverSurfaceBg }} _active={{ bg: t.pillBg }} onClick={() => setViewMode("compact")}>Compact</Button>
               </HStack>
 
-              <Tooltip
-                label={
-                  !companyId
-                    ? "Please select a company first"
-                    : !canManageDepartments
-                      ? "Only company Admins and HR Admins can manage departments"
-                      : "Add new department"
-                }
-                hasArrow
-              >
-                <Button
-                  leftIcon={<Icon as={FiPlus} />}
-                  size="sm"
-                  width={{ base: "100%", md: "auto" }}
-                  onClick={handleCreate}
-                  isDisabled={!companyId || !canManageDepartments}
-                  borderRadius="full"
-                  px={5}
-                  bg={t.accentHex}
-                  color="white"
-                  _hover={{ opacity: 0.92 }}
+              {canManageDepartments ? (
+                <Tooltip
+                  label={!companyId ? "Please select a company first" : "Add new department"}
+                  hasArrow
                 >
-                  Add Department
-                </Button>
-              </Tooltip>
+                  <Button
+                    leftIcon={<Icon as={FiPlus} />}
+                    size="sm"
+                    width={{ base: "100%", md: "auto" }}
+                    onClick={handleCreate}
+                    isDisabled={!companyId}
+                    borderRadius="full"
+                    px={5}
+                    bg={t.accentHex}
+                    color="white"
+                    _hover={{ opacity: 0.92 }}
+                  >
+                    Add Department
+                  </Button>
+                </Tooltip>
+              ) : null}
             </HStack>
           </Flex>
         </Box>

@@ -78,7 +78,7 @@ const DepartmentsPage = observer(() => {
                 fontSize="xs"
                 fontWeight="700"
               >
-                {totalDepartments} Departments
+                {totalDepartments} {totalDepartments === 1 ? "Department" : "Departments"}
               </Badge>
             }
           />

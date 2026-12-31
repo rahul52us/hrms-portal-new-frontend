@@ -358,13 +358,21 @@ const EmployeePage = observer(() => {
     getProfileValue(user, personalInfo, "title");
   const email = text(user?.username || personalInfo?.username);
   const phone = getProfileValue(user, personalInfo, "mobileNumber");
-  const location = [
-    getProfileValue(user, personalInfo, "city"),
-    getProfileValue(user, personalInfo, "state"),
-    getProfileValue(user, personalInfo, "country"),
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const officeLocationName = text(
+    user?.officeLocation?.name ||
+      user?.officeLocationName ||
+      personalInfo?.officeLocation?.name ||
+      personalInfo?.officeLocationName
+  );
+  const location =
+    officeLocationName ||
+    [
+      getProfileValue(user, personalInfo, "city"),
+      getProfileValue(user, personalInfo, "state"),
+      getProfileValue(user, personalInfo, "country"),
+    ]
+      .filter(Boolean)
+      .join(", ");
   const reportingManager = user?.reportingManager || null;
   const displayName = text(user?.name || personalInfo?.name);
   const avatarUrl = user?.pic?.url || "";
@@ -587,9 +595,9 @@ const EmployeePage = observer(() => {
               <QuickLinkTile icon={FiCalendar} label="Monthly Att." href="/dashboard/my-attendance" accent="blue" />
               <QuickLinkTile icon={FiClock} label="Requests" href="/dashboard/requests" accent="purple" />
               <QuickLinkTile icon={FiCreditCard} label="My Payslips" href="/dashboard/my-payslips" accent="green" />
-              <QuickLinkTile icon={FiShield} label="Holiday List" href="/dashboard/company/policy/holidays" accent="teal" />
+              <QuickLinkTile icon={FiShield} label="Holiday List" href="/dashboard/calendar" accent="teal" />
               <QuickLinkTile icon={FiFileText} label="Expense Claim" href="/dashboard/request" accent="orange" />
-              <QuickLinkTile icon={FiUsers} label="Help Desk" href="/contact-us" accent="brand" />
+              <QuickLinkTile icon={FiUsers} label="Help Desk" href="/dashboard/requests" accent="brand" />
             </SimpleGrid>
           </Box>
         </Grid>

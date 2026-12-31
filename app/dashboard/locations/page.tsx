@@ -72,7 +72,7 @@ const LocationsPage = observer(() => {
                 fontSize="xs"
                 fontWeight="700"
               >
-                {totalLocations} Locations
+                {totalLocations} {totalLocations === 1 ? "Location" : "Locations"}
               </Badge>
             }
           />
