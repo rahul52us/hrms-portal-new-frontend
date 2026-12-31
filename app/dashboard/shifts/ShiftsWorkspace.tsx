@@ -11,6 +11,7 @@ import stores from "@/app/store/stores";
 import { policyReadContextKey } from "@/app/store/workforcePolicyStore/workforcePolicyStore";
 import ShiftTemplatesPanel from "./ShiftTemplatesPanel";
 import RosterPlanner from "./RosterPlanner";
+import RosterReport from "./RosterReport";
 
 export default observer(function ShiftsWorkspace() {
   const { auth, companyStore } = stores;
@@ -30,9 +31,10 @@ export default observer(function ShiftsWorkspace() {
         />
         {companyId ? (
           <Tabs isLazy key={`${policyReadContextKey(auth.user, auth.role)}:${companyId}:${canManage}`} minW={0}>
-            <TabList>
+            <TabList overflowX="auto" whiteSpace="nowrap">
               <Tab fontSize="sm">Shift templates</Tab>
               <Tab fontSize="sm">Roster planner</Tab>
+              <Tab fontSize="sm">Roster report</Tab>
             </TabList>
             <TabPanels>
               <TabPanel px={0}>
@@ -40,6 +42,9 @@ export default observer(function ShiftsWorkspace() {
               </TabPanel>
               <TabPanel px={0}>
                 <RosterPlanner companyId={companyId} />
+              </TabPanel>
+              <TabPanel px={0}>
+                <RosterReport companyId={companyId} />
               </TabPanel>
             </TabPanels>
           </Tabs>

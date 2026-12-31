@@ -70,7 +70,7 @@ export default function RosterHistory({ companyId, cell, onClose }: {
               {!data.items.length && <Text>No roster changes on this date.</Text>}
               {data.items.map(event => (
                 <Box key={event.revision} borderBottomWidth="1px" pb={4} fontSize="sm">
-                  <Text fontWeight="bold">{labels[event.action]} by {event.actor}</Text>
+                  <Text fontWeight="bold">{labels[event.action]} #{event.revision} by {event.actor}</Text>
                   <Text fontSize="xs" mb={2}>{new Date(event.at).toLocaleString()}</Text>
                   {event.previous && <Text>Before: {describe(event.previous)}</Text>}
                   {event.next && <Text>After: {describe(event.next)}</Text>}

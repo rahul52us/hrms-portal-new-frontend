@@ -310,7 +310,15 @@ export default function RosterPlanner({ companyId }: { companyId: string }) {
                   return (
                     <Box key={cellKey(cell)} borderBottomWidth="1px" pb={2}>
                       <Text fontWeight="bold">{cell.employee.name} | {entry.date}</Text>
-                      <Text>{name || preview(cell.day)?.name} {entry.kind ? "" : hours(preview(cell.day))}</Text>
+                      {review.action === "publish" && (
+                        <Text color={t.mutedColor}>
+                          Current: {(cell.day.published || cell.day.fallback)?.name || "Unassigned"} {hours(cell.day.published || cell.day.fallback)}
+                        </Text>
+                      )}
+                      <Text>
+                        {review.action === "publish" && (cell.day.draft?.kind === "default" ? "Restore default: " : "New: ")}
+                        {name || preview(cell.day)?.name} {entry.kind ? "" : hours(preview(cell.day))}
+                      </Text>
                     </Box>
                   );
                 })}

@@ -116,7 +116,9 @@ function PolicyRow({ label, value }: { label: string; value: any }) {
         {value ? (
           <Text fontSize="xs" color="gray.500">
             Version {value.versionNumber || "-"}
-            {value.scopeType ? ` via ${titleCase(value.scopeType)}` : ""}
+            {value.rosterRevision
+              ? ` via roster #${value.rosterRevision}${value.rosterKind === "off" ? " (weekly off)" : ""}`
+              : value.scopeType ? ` via ${titleCase(value.scopeType)}` : ""}
           </Text>
         ) : null}
       </Box>
