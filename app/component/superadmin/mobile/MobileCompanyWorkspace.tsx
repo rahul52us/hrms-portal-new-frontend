@@ -171,7 +171,7 @@ const MobileCompanyWorkspace: React.FC<MobileCompanyWorkspaceProps> = observer(
           borderBottomWidth="1px"
           borderColor={t.divider}
         >
-          <Flex align="center" justify="space-between" gap={2} h="58px" px={3} maxW="640px" mx="auto">
+          <Flex align="center" justify="space-between" gap={2} h="58px" px={{ base: 3, md: 6 }} maxW={{ base: "640px", md: "820px", lg: "960px" }} mx="auto">
             <IconButton
               aria-label="Back to companies"
               icon={<FiArrowLeft size={20} />}
@@ -348,9 +348,11 @@ const MobileCompanyWorkspace: React.FC<MobileCompanyWorkspaceProps> = observer(
                       opacity={act.disabled ? 0.45 : 1}
                       direction="column"
                       align="center"
+                      justify="center"
+                      minH="76px"
                       gap={1.5}
                       py={3}
-                      px={1}
+                      px={1.5}
                       borderRadius="18px"
                       bg={t.cardBg}
                       borderWidth="1px"
@@ -371,16 +373,16 @@ const MobileCompanyWorkspace: React.FC<MobileCompanyWorkspaceProps> = observer(
 
                 <MobileListGroup>
                   {[
-                    { label: "Company Email", value: company?.companyEmail || "—", icon: FiMail, copy: company?.companyEmail },
-                    { label: "Phone", value: company?.mobileNo || company?.workNo || "—", icon: FiPhone, copy: company?.mobileNo || company?.workNo },
-                    { label: "Website", value: company?.webLink || "—", icon: FiGlobe, copy: company?.webLink },
-                    { label: "Tenant Slug", value: company?.tenantSlug || "—", icon: FiShield, copy: company?.tenantSlug },
-                    { label: "Portal URL", value: company?.customDomain || company?.tenantUrl || "—", icon: FiBriefcase, copy: company?.customDomain || company?.tenantUrl },
+                    { label: "Company Email", value: company?.companyEmail || "", icon: FiMail, copy: company?.companyEmail },
+                    { label: "Phone", value: company?.mobileNo || company?.workNo || "", icon: FiPhone, copy: company?.mobileNo || company?.workNo },
+                    { label: "Website", value: company?.webLink || "", icon: FiGlobe, copy: company?.webLink },
+                    { label: "Tenant Slug", value: company?.tenantSlug || "", icon: FiShield, copy: company?.tenantSlug },
+                    { label: "Portal URL", value: company?.customDomain || company?.tenantUrl || "", icon: FiBriefcase, copy: company?.customDomain || company?.tenantUrl },
                   ].map((row) => (
                     <MobileListRow
                       key={row.label}
                       icon={row.icon}
-                      title={row.value}
+                      title={row.value || "Not added"}
                       subtitle={row.label}
                       trailing={row.copy ? <Icon as={FiCopy} boxSize="15px" color={t.muted} /> : undefined}
                       onClick={row.copy ? () => copyValue(row.label, row.copy) : undefined}
@@ -431,7 +433,7 @@ const MobileCompanyWorkspace: React.FC<MobileCompanyWorkspaceProps> = observer(
                     onAction={!isInactive ? onAddAdmin : undefined}
                   />
                 ) : (
-                  <VStack align="stretch" spacing={2.5}>
+                  <SimpleGrid columns={{ base: 1, md: 2 }} spacing={2.5} w="full">
                     {admins.map((admin: any) => {
                       const status = getStatusBadge(admin);
                       return (
@@ -469,13 +471,13 @@ const MobileCompanyWorkspace: React.FC<MobileCompanyWorkspaceProps> = observer(
                                 </Flex>
                               </Box>
                             </Flex>
-                            <Flex gap={1.5} flexShrink={0}>
+                            <Flex gap={2} flexShrink={0}>
                               <IconButton
                                 aria-label="Edit admin"
-                                icon={<FiEdit2 size={15} />}
-                                w="36px"
-                                h="36px"
-                                minW="36px"
+                                icon={<FiEdit2 size={16} />}
+                                w="40px"
+                                h="40px"
+                                minW="40px"
                                 borderRadius="12px"
                                 bg={t.accentSoftBg}
                                 color={t.accentSoftText}
@@ -483,10 +485,10 @@ const MobileCompanyWorkspace: React.FC<MobileCompanyWorkspaceProps> = observer(
                               />
                               <IconButton
                                 aria-label="Delete admin"
-                                icon={<FiTrash2 size={15} />}
-                                w="36px"
-                                h="36px"
-                                minW="36px"
+                                icon={<FiTrash2 size={16} />}
+                                w="40px"
+                                h="40px"
+                                minW="40px"
                                 borderRadius="12px"
                                 bg="rgba(239,68,68,0.12)"
                                 color="red.500"
@@ -497,7 +499,7 @@ const MobileCompanyWorkspace: React.FC<MobileCompanyWorkspaceProps> = observer(
                         </MobileCard>
                       );
                     })}
-                  </VStack>
+                  </SimpleGrid>
                 )}
               </VStack>
             )}

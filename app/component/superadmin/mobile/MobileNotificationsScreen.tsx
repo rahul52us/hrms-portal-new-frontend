@@ -149,7 +149,7 @@ const MobileNotificationsScreen: React.FC<MobileNotificationsScreenProps> = ({
 
   return (
     <Box w="full" minW={0}>
-      <MobileScreen pb="calc(154px + env(safe-area-inset-bottom, 0px))">
+      <MobileScreen pb="calc(176px + env(safe-area-inset-bottom, 0px))">
         <VStack align="stretch" spacing={3.5}>
           {/* 3-Step Visual Progress Header */}
           <MobileCard p={3.5}>
@@ -289,18 +289,18 @@ const MobileNotificationsScreen: React.FC<MobileNotificationsScreenProps> = ({
                 <Flex gap={1.5}>
                   <Button
                     size="xs"
-                    h="32px"
+                    h="34px"
                     px={3}
                     borderRadius="full"
                     variant={recipientMode === "all" ? "solid" : "outline"}
                     colorScheme="blue"
                     onClick={() => setRecipientMode("all")}
                   >
-                    All
+                    All ({filteredUsers.length})
                   </Button>
                   <Button
                     size="xs"
-                    h="32px"
+                    h="34px"
                     px={3}
                     borderRadius="full"
                     variant="outline"
@@ -310,7 +310,7 @@ const MobileNotificationsScreen: React.FC<MobileNotificationsScreenProps> = ({
                   </Button>
                   <Button
                     size="xs"
-                    h="32px"
+                    h="34px"
                     px={3}
                     borderRadius="full"
                     variant="ghost"
@@ -320,6 +320,16 @@ const MobileNotificationsScreen: React.FC<MobileNotificationsScreenProps> = ({
                   </Button>
                 </Flex>
               </Flex>
+
+              {recipientMode === "all" && (
+                <Box px={3.5} py={2.5} borderRadius="14px" bg={t.accentSoftBg} borderWidth="1px" borderColor={t.accent}>
+                  <Text fontSize="12px" fontWeight="700" color={t.accentSoftText}>
+                    {recipientCount > 0
+                      ? `Broadcasting to all ${recipientCount} matching ${recipientCount === 1 ? "employee" : "employees"}. Tap \u201cClear\u201d to pick individuals.`
+                      : "No matching employees found for this company/filter."}
+                  </Text>
+                </Box>
+              )}
 
               {isLoadingUsers ? (
                 <Flex py={12} justify="center">
@@ -498,7 +508,8 @@ const MobileNotificationsScreen: React.FC<MobileNotificationsScreenProps> = ({
                         <Button
                           key={chip.token}
                           size="xs"
-                          h="28px"
+                          h="34px"
+                          px={3}
                           borderRadius="full"
                           variant="outline"
                           onClick={() => setMessage(`${message}${message.endsWith(" ") || !message ? "" : " "}${chip.token}`)}
@@ -547,6 +558,26 @@ const MobileNotificationsScreen: React.FC<MobileNotificationsScreenProps> = ({
           {/* STEP 3: PREVIEW */}
           {step === "preview" && (
             <VStack align="stretch" spacing={3.5}>
+              {recipientCount < 1 && (
+                <Box
+                  px={4}
+                  py={3}
+                  borderRadius="16px"
+                  bg="rgba(245, 158, 11, 0.14)"
+                  borderWidth="1px"
+                  borderColor="orange.300"
+                >
+                  <Flex align="center" justify="space-between" gap={3}>
+                    <Text fontSize="12.5px" fontWeight="700" color="orange.600" _dark={{ color: "orange.300" }}>
+                      Select at least 1 recipient before sending.
+                    </Text>
+                    <Button size="xs" borderRadius="full" colorScheme="orange" onClick={() => goTo("audience")} flexShrink={0}>
+                      Pick
+                    </Button>
+                  </Flex>
+                </Box>
+              )}
+
               <MobileListGroup>
                 <MobileListRow
                   icon={FiBriefcase}

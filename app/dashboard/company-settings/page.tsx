@@ -255,7 +255,7 @@ const CompanySettingsPage = observer(() => {
               </Text>
             </Box>
           ) : (
-            <Box bg={cardBg} p={6} borderRadius="2xl" borderWidth="1px" borderColor={borderColor}>
+            <Box bg={cardBg} p={{ base: 4, md: 6 }} borderRadius={{ base: "22px", md: "2xl" }} borderWidth="1px" borderColor={borderColor}>
                 <CompanyForm
                   initialValues={company}
                   onSubmit={handleSave}

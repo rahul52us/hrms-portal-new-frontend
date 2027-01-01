@@ -8,6 +8,7 @@ import {
   Flex,
   Icon,
   IconButton,
+  SimpleGrid,
   Spinner,
   Text,
   VStack,
@@ -130,15 +131,13 @@ const MobileLocationsScreen: React.FC<MobileLocationsScreenProps> = ({
             <MobileEmptyState
               icon={FiMapPin}
               title="No locations found"
-              description={search ? "Try clearing your search filter." : "Register your office sites and attendance coordinates."}
-              actionLabel={search ? "Clear Search" : canManage ? "Add Location" : undefined}
-              onAction={() => {
-                if (search) setSearch("");
-                else if (canManage) onAdd();
-              }}
+              description={search ? "Try clearing your search filter." : "Tap + Add Location below to register office sites."}
+              actionLabel={search ? "Clear Search" : undefined}
+              onAction={search ? () => setSearch("") : undefined}
             />
           ) : (
-            <VStack align="stretch" spacing={2.5}>
+            <Box w="full">
+              <SimpleGrid columns={{ base: 1, md: 2 }} spacing={2.5} w="full">
               {locations.map((loc) => {
                 const active = loc.is_active !== false;
                 const hasCoords = loc.latitude !== null && loc.latitude !== undefined && loc.longitude !== null && loc.longitude !== undefined;
@@ -180,9 +179,9 @@ const MobileLocationsScreen: React.FC<MobileLocationsScreenProps> = ({
                           aria-label="Location options"
                           icon={<FiMoreVertical size={18} />}
                           size="sm"
-                          w="34px"
-                          h="34px"
-                          minW="34px"
+                          w="40px"
+                          h="40px"
+                          minW="40px"
                           borderRadius="full"
                           variant="ghost"
                           color={t.muted}
@@ -208,9 +207,10 @@ const MobileLocationsScreen: React.FC<MobileLocationsScreenProps> = ({
                   </MobileCard>
                 );
               })}
+              </SimpleGrid>
 
               {totalPages > 1 && (
-                <Flex justify="space-between" align="center" pt={1}>
+                <Flex justify="space-between" align="center" pt={3}>
                   <Button size="sm" h="38px" borderRadius="full" variant="outline" leftIcon={<FiChevronLeft />} isDisabled={page <= 1} onClick={() => setPage(Math.max(1, page - 1))}>
                     Prev
                   </Button>
@@ -222,7 +222,7 @@ const MobileLocationsScreen: React.FC<MobileLocationsScreenProps> = ({
                   </Button>
                 </Flex>
               )}
-            </VStack>
+            </Box>
           )}
         </VStack>
       </MobileScreen>

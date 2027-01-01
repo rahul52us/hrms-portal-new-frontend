@@ -37,6 +37,8 @@ import { FiDatabase, FiPlus, FiCheckCircle, FiTrash2, FiSettings, FiAlertCircle,
 import { getApiErrorMessage } from "../../config/utils/apiError";
 import stores from "../../store/stores";
 import { useWorkspaceV2Tokens, V2PageHeader, V2StatCard } from "../../component/common/WorkspaceV2Primitives";
+import { HrMobileKpiStrip } from "../../component/hradmin/mobile/HrModuleMobilePrimitives";
+import { useIsHrAdminMobile } from "../../component/superadmin/mobile/useSuperadminMobile";
 import ConfirmationModal from "../../component/common/ConfirmationModal/ConfirmationModal";
 
 const SectionCard = ({ title, icon, children, color }: any) => {
@@ -78,6 +80,7 @@ const SectionCard = ({ title, icon, children, color }: any) => {
 const MasterSettingsPage = observer(() => {
   const toast = useToast();
   const t = useWorkspaceV2Tokens();
+  const isMobileApp = useIsHrAdminMobile();
   const { auth, companyStore } = stores;
 
   const [loading, setLoading] = useState(true);
@@ -559,12 +562,23 @@ const MasterSettingsPage = observer(() => {
           subtitle="Manage dropdown options for employee profiles, documents, domains, skills, and TDS sections across the company."
         />
 
+        {isMobileApp ? (
+          <HrMobileKpiStrip
+            items={[
+              { label: "Docs", value: (masterData.documentTypes || []).length },
+              { label: "Domains", value: (masterData.coreDomains || []).length, color: "purple.500" },
+              { label: "Types", value: (masterData.employmentTypes || []).length, color: "teal.500" },
+              { label: "TDS", value: (masterData.tdsSections || []).length, color: "orange.500" },
+            ]}
+          />
+        ) : (
         <SimpleGrid columns={{ base: 2, md: 4 }} spacing={{ base: 2.5, md: 3.5 }}>
           <V2StatCard label="Document Types" value={(masterData.documentTypes || []).length} detail="Configured labels" icon={FiDatabase} accent="blue" />
           <V2StatCard label="Core Domains" value={(masterData.coreDomains || []).length} detail="Skill categories" icon={FiSettings} accent="purple" />
           <V2StatCard label="Employment Types" value={(masterData.employmentTypes || []).length} detail="Workforce contracts" icon={FiCheckCircle} accent="teal" />
           <V2StatCard label="TDS Sections" value={(masterData.tdsSections || []).length} detail="Tax filing options" icon={FiEdit3} accent="orange" />
         </SimpleGrid>
+        )}
 
         <Tabs variant="unstyled" isLazy minW={0} maxW="100%">
           <TabList

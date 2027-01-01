@@ -65,6 +65,12 @@ import TimesheetApprovalQueue from "@/app/dashboard/calendar/TimesheetApprovalQu
 import ShiftRequestsDrawer, { fetchShiftRequests } from "@/app/dashboard/shifts/ShiftRequestsDrawer";
 import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
 import { MobileSheetHandle, useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
+import {
+  MobileCard,
+  MobileSectionHeader,
+  useMobileAppTokens,
+} from "@/app/component/superadmin/mobile/MobilePrimitives";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 
 type ApprovalItem =
   | { kind: "leave"; request: LeaveRequest }
@@ -214,6 +220,8 @@ export default function ManagerApprovalInbox() {
   const { isMobile, drawerPlacement, drawerContentProps, sheetFooterProps, sheetBodyProps } =
     useMobileBottomSheet();
   const t = useWorkspaceV2Tokens();
+  const m = useMobileAppTokens();
+  const isMobileApp = useIsHrAdminMobile();
   const surface = t.surfaceBg;
   const border = t.borderColor;
   const muted = t.mutedColor;
@@ -353,6 +361,97 @@ export default function ManagerApprovalInbox() {
 
   return (
     <>
+      {isMobileApp ? (
+        <Box w="full" minW={0}>
+          <MobileSectionHeader
+            title="Needs your approval"
+            count={total + shiftTotal}
+            actionLabel="Refresh"
+            onAction={() => { void load(); }}
+          />
+          {(shiftTotal > 0 || timesheetTotal > 0) && (
+            <Flex gap={2} mb={2.5} overflowX="auto" sx={{ scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
+              {shiftTotal > 0 && (
+                <Button size="xs" h="32px" px={3.5} borderRadius="full" bg={m.cardBg} borderWidth="1px" borderColor={m.border} color={m.heading} fontWeight="700" flexShrink={0} onClick={() => setShiftQueue(true)}>
+                  Shift approvals ({shiftTotal})
+                </Button>
+              )}
+              {timesheetTotal > 0 && (
+                <Button size="xs" h="32px" px={3.5} borderRadius="full" bg={m.cardBg} borderWidth="1px" borderColor={m.border} color={m.heading} fontWeight="700" flexShrink={0} onClick={() => setTimesheetQueue(true)}>
+                  Timesheet approvals ({timesheetTotal})
+                </Button>
+              )}
+            </Flex>
+          )}
+          <MobileCard p={0}>
+            <Stack spacing={0}>
+              {items.slice(0, 6).map((item, index) => {
+                const employee = requestEmployee(item);
+                const last = index === Math.min(items.length, 6) - 1;
+                return (
+                  <Flex
+                    key={`${item.kind}-${item.request._id}`}
+                    px={4}
+                    py={3.5}
+                    gap={3}
+                    align="center"
+                    justify="space-between"
+                    borderBottomWidth={last ? 0 : "1px"}
+                    borderColor={m.divider}
+                    cursor="pointer"
+                    _active={{ bg: m.pressedBg }}
+                    onClick={() => open(item)}
+                  >
+                    <Box minW={0} flex="1">
+                      <Flex align="center" gap={1.5} flexWrap="wrap">
+                        <Text fontWeight="800" fontSize="13.5px" color={m.heading} noOfLines={1}>
+                          {employee.name}
+                        </Text>
+                        <Badge colorScheme={kindColor(item.kind)} variant="subtle" borderRadius="full" px={2} py="1px" fontSize="9.5px" fontWeight="800" textTransform="none">
+                          {kindLabel(item.kind)}
+                        </Badge>
+                      </Flex>
+                      <Text mt={0.5} fontSize="12px" fontWeight="600" color={m.body} noOfLines={1}>
+                        {requestTitle(item)}
+                      </Text>
+                      <Flex mt={1} align="center" gap={1.5} color={m.muted} fontSize="11px" flexWrap="wrap">
+                        <FiClock size={11} />
+                        <Text>
+                          {formatDate(requestDates(item).from)}
+                          {requestDates(item).from !== requestDates(item).to ? ` – ${formatDate(requestDates(item).to)}` : ""}
+                        </Text>
+                        <Text>·</Text>
+                        <Text>{requestUnits(item)}</Text>
+                      </Flex>
+                    </Box>
+                    <Button
+                      size="xs"
+                      h="32px"
+                      px={3}
+                      borderRadius="full"
+                      bg={m.accentSoftBg}
+                      color={m.accentSoftText}
+                      fontWeight="800"
+                      flexShrink={0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        open(item);
+                      }}
+                    >
+                      Review
+                    </Button>
+                  </Flex>
+                );
+              })}
+            </Stack>
+            {items.length > 6 ? (
+              <Text px={4} py={2.5} borderTopWidth="1px" borderColor={m.divider} fontSize="11px" fontWeight="600" color={m.muted} textAlign="center">
+                Showing 6 most recent of {total} pending requests
+              </Text>
+            ) : null}
+          </MobileCard>
+        </Box>
+      ) : (
       <Box
         bg={surface}
         borderWidth="1px"
@@ -427,6 +526,7 @@ export default function ManagerApprovalInbox() {
         </Stack>
         {items.length > 6 ? <Text px={5} py={2.5} borderTopWidth="1px" borderColor={t.subtleBorderColor} fontSize="xs" color={muted}>Showing the 6 most recent of {total} pending requests.</Text> : null}
       </Box>
+      )}
 
       <Drawer isOpen={details.isOpen} placement={drawerPlacement} size={isMobile ? "md" : "md"} onClose={details.onClose}>
         <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />

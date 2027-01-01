@@ -27,7 +27,12 @@ export const HrMobileKpiStrip: React.FC<{
   return (
     <MobileCard p={3.5} mb={mb}>
       <SimpleGrid columns={cols} spacing={1}>
-        {items.map((item, idx) => (
+        {items.map((item, idx) => {
+          const displayVal =
+            typeof item.value === "number" ? item.value.toLocaleString() : String(item.value ?? "");
+          const valFontSize =
+            displayVal.length >= 9 ? "14px" : displayVal.length >= 6 ? "16.5px" : items.length >= 4 ? "19px" : "22px";
+          return (
           <Box
             key={item.label}
             textAlign="center"
@@ -38,14 +43,14 @@ export const HrMobileKpiStrip: React.FC<{
             borderColor={t.divider}
           >
             <Text
-              fontSize={items.length >= 4 ? "19px" : "22px"}
+              fontSize={valFontSize}
               fontWeight="800"
               color={item.color || t.heading}
-              lineHeight="1"
+              lineHeight="1.1"
               sx={{ fontVariantNumeric: "tabular-nums" }}
               noOfLines={1}
             >
-              {typeof item.value === "number" ? item.value.toLocaleString() : item.value}
+              {displayVal}
             </Text>
             <Text
               fontSize="10px"
@@ -57,7 +62,8 @@ export const HrMobileKpiStrip: React.FC<{
               {item.label}
             </Text>
           </Box>
-        ))}
+          );
+        })}
       </SimpleGrid>
     </MobileCard>
   );

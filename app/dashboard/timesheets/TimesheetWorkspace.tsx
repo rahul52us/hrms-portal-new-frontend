@@ -12,6 +12,7 @@ import { observer } from "mobx-react-lite";
 import stores from "@/app/store/stores";
 import { hasPermission, PERMISSION_KEYS } from "@/app/config/utils/permissions";
 import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 import TimesheetOperationsWorkspace from "./TimesheetOperationsWorkspace";
 import {
   TimesheetAutomationPanel,
@@ -25,6 +26,7 @@ function Workspace() {
   const automation = ["admin", "hradmin"].includes(String(user?.role));
   const reports = Boolean(user?.timesheetAccess?.scopes?.length);
   const t = useWorkspaceV2Tokens();
+  const isMobileApp = useIsHrAdminMobile();
 
   if (!payroll && !automation) return <TimesheetOperationsWorkspace />;
 
@@ -43,13 +45,13 @@ function Workspace() {
     <Box maxW="1520px" mx="auto" w="full" minW={0} overflowX="hidden">
       <Tabs isLazy variant="unstyled">
         <Box
-          bg={t.surfaceBg}
-          borderWidth="1px"
+          bg={isMobileApp ? "transparent" : t.surfaceBg}
+          borderWidth={isMobileApp ? "0" : "1px"}
           borderColor={t.borderColor}
           borderRadius="16px"
-          p={1.5}
+          p={isMobileApp ? 0 : 1.5}
           mb={3}
-          boxShadow={t.cardShadow}
+          boxShadow={isMobileApp ? "none" : t.cardShadow}
           w={{ base: "full", sm: "fit-content" }}
           maxW="full"
           overflowX="auto"

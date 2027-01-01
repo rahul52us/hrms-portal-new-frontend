@@ -40,7 +40,6 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
   };
 
   const isSuperadmin = String(user?.role || '').trim().toLowerCase() === 'superadmin';
-  const isHrAdmin = String(user?.role || '').trim().toLowerCase() === 'hradmin';
   const customDarkBg = themeConfig.colors?.custom?.dark?.primary;
   const pageBgColor = useColorModeValue(
     "#F1F5F9",
@@ -90,7 +89,7 @@ const DashboardLayout = observer(({ children }: { children: React.ReactNode }) =
   return user ? (
     isSuperadmin && isMobileAppViewport ? (
       <SuperadminMobileShell>{children}</SuperadminMobileShell>
-    ) : isHrAdmin && isMobileAppViewport ? (
+    ) : isMobileAppViewport ? (
       <HrAdminMobileShell>{children}</HrAdminMobileShell>
     ) : (
     <Box bg={pageBgColor} minH="100dvh">

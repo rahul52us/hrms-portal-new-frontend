@@ -258,6 +258,7 @@ const DirectoryPage = observer(() => {
           onCloseDrawer={() => setIsCompanyDrawerOpen(false)}
           onCreateCompany={handleCreateCompany}
           onOpenCompany={openCompanyWorkspace}
+          onRefresh={() => { refreshCompanies().catch(() => undefined); }}
         />
       </PermissionGate>
     );

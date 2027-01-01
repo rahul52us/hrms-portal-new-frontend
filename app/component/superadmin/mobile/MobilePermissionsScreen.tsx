@@ -338,6 +338,37 @@ const MobilePermissionsScreen: React.FC<MobilePermissionsScreenProps> = ({
                         </Flex>
                         <Collapse in={isOpen} animateOpacity>
                           <Box borderTopWidth="1px" borderColor={t.divider}>
+                            <Flex
+                              px={4}
+                              py={2}
+                              gap={2}
+                              justify="flex-end"
+                              bg={t.subtleBg}
+                              borderBottomWidth="1px"
+                              borderColor={t.divider}
+                            >
+                              <Button
+                                size="xs"
+                                h="30px"
+                                px={3}
+                                borderRadius="full"
+                                variant="outline"
+                                borderColor={t.border}
+                                onClick={() => items.forEach((p: any) => onRoleToggle(p.key, true))}
+                              >
+                                Enable All
+                              </Button>
+                              <Button
+                                size="xs"
+                                h="30px"
+                                px={3}
+                                borderRadius="full"
+                                variant="ghost"
+                                onClick={() => items.forEach((p: any) => onRoleToggle(p.key, false))}
+                              >
+                                Clear
+                              </Button>
+                            </Flex>
                             {items.map((perm: any, idx: number) => {
                               const checked = Boolean(roleDraft?.[perm.key]);
                               return (
@@ -366,6 +397,7 @@ const MobilePermissionsScreen: React.FC<MobilePermissionsScreenProps> = ({
                                   </Box>
                                   <Box onClick={(e) => e.stopPropagation()} flexShrink={0}>
                                     <Switch
+                                      aria-label={perm.label}
                                       isChecked={checked}
                                       colorScheme="blue"
                                       size="md"
@@ -564,16 +596,16 @@ const MobilePermissionsScreen: React.FC<MobilePermissionsScreenProps> = ({
                                 )}
                               </Box>
                               <Badge
-                                colorScheme={effective ? "green" : "gray"}
+                                colorScheme={state === "allow" ? "green" : state === "deny" ? "red" : effective ? "blue" : "gray"}
                                 variant="subtle"
                                 borderRadius="full"
-                                px={2}
+                                px={2.5}
                                 py="2px"
                                 fontSize="9.5px"
                                 fontWeight="800"
                                 flexShrink={0}
                               >
-                                {effective ? "ON" : "OFF"}
+                                {state === "inherit" ? (effective ? "INHERIT · ON" : "INHERIT · OFF") : state.toUpperCase()}
                               </Badge>
                             </Flex>
                             <MobileSegmentedControl
@@ -733,6 +765,12 @@ const MobilePermissionsScreen: React.FC<MobilePermissionsScreenProps> = ({
               <MobileSearchBar
                 value={assignmentSearch}
                 onChange={setAssignmentSearch}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    onSearchAssignmentUsers();
+                  }
+                }}
                 placeholder="Search employees..."
               />
             </Box>

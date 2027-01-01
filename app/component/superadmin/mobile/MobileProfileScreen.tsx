@@ -15,6 +15,7 @@ import { PrivateAvatar } from "@/app/component/common/PrivateImage";
 import { useRouter } from "next/navigation";
 import {
   FiArrowLeft,
+  FiDollarSign,
   FiFolder,
   FiLogOut,
   FiMail,
@@ -35,6 +36,7 @@ import FamilyContactsForm from "@/app/dashboard/users/components/ProfileTabs/Fam
 import SkillsMappingForm from "@/app/dashboard/users/components/ProfileTabs/SkillsMappingForm";
 import StatutoryDetailsForm from "@/app/dashboard/users/components/ProfileTabs/StatutoryDetailsForm";
 import DocumentsForm from "@/app/dashboard/users/components/ProfileTabs/DocumentsForm";
+import CompensationProfilePanel, { CompensationProfileData } from "@/app/dashboard/user-profile/CompensationProfilePanel";
 import {
   MobileListGroup,
   MobileListRow,
@@ -43,7 +45,7 @@ import {
   useMobileAppTokens,
 } from "./MobilePrimitives";
 
-type SectionKey = "hub" | "personal" | "family" | "skills" | "statutory" | "documents";
+type SectionKey = "hub" | "personal" | "family" | "skills" | "statutory" | "documents" | "compensation";
 
 interface MobileProfileScreenProps {
   user: any;
@@ -54,6 +56,10 @@ interface MobileProfileScreenProps {
   onSaveFamily: (payload: any) => void;
   onSaveSkills: (payload: any) => void;
   onSaveStatutory: (payload: any) => void;
+  showCompensation?: boolean;
+  compensationData?: CompensationProfileData | null;
+  compensationLoading?: boolean;
+  compensationError?: string;
 }
 
 const SECTION_META: Record<Exclude<SectionKey, "hub">, { title: string; subtitle: string; icon: any }> = {
@@ -62,6 +68,7 @@ const SECTION_META: Record<Exclude<SectionKey, "hub">, { title: string; subtitle
   skills: { title: "Skills & Expertise", subtitle: "Domain areas & experience", icon: FiStar },
   statutory: { title: "Statutory Details", subtitle: "ID numbers & nationality", icon: FiShield },
   documents: { title: "My Documents", subtitle: "Upload & review records", icon: FiFolder },
+  compensation: { title: "Compensation", subtitle: "Salary structure & breakdown", icon: FiDollarSign },
 };
 
 const MobileProfileScreen: React.FC<MobileProfileScreenProps> = ({
@@ -73,10 +80,18 @@ const MobileProfileScreen: React.FC<MobileProfileScreenProps> = ({
   onSaveFamily,
   onSaveSkills,
   onSaveStatutory,
+  showCompensation = false,
+  compensationData = null,
+  compensationLoading = false,
+  compensationError = "",
 }) => {
   const t = useMobileAppTokens();
   const router = useRouter();
   const [section, setSection] = useState<SectionKey>("hub");
+  const roleLabel = formatRoleLabel(user?.effectiveRole || user?.role);
+  const sectionKeys = (Object.keys(SECTION_META) as Array<Exclude<SectionKey, "hub">>).filter(
+    (key) => key !== "compensation" || showCompensation
+  );
 
   if (section !== "hub") {
     const meta = SECTION_META[section];
@@ -122,6 +137,13 @@ const MobileProfileScreen: React.FC<MobileProfileScreenProps> = ({
             <StatutoryDetailsForm data={profileData} onSave={onSaveStatutory} isSaving={saving} />
           )}
           {section === "documents" && user?._id && <DocumentsForm userId={user._id} />}
+          {section === "compensation" && showCompensation && (
+            <CompensationProfilePanel
+              data={compensationData}
+              loading={compensationLoading}
+              error={compensationError}
+            />
+          )}
         </VStack>
       </MobileScreen>
     );
@@ -147,7 +169,7 @@ const MobileProfileScreen: React.FC<MobileProfileScreenProps> = ({
                 size="xl"
                 w="74px"
                 h="74px"
-                name={user?.name || "Super Admin"}
+                name={user?.name || roleLabel}
                 src={user?.pic?.url || undefined}
                 bg="rgba(255,255,255,0.16)"
                 color="white"
@@ -156,7 +178,7 @@ const MobileProfileScreen: React.FC<MobileProfileScreenProps> = ({
             </Box>
             <Flex align="center" gap={1.5}>
               <Text fontSize="20px" fontWeight="800" letterSpacing="-0.02em">
-                {user?.name || "Super Admin"}
+                {user?.name || roleLabel}
               </Text>
               <Icon as={MdOutlineVerified} color="#60A5FA" boxSize="19px" />
             </Flex>
@@ -170,7 +192,7 @@ const MobileProfileScreen: React.FC<MobileProfileScreenProps> = ({
               fontSize="10px"
               fontWeight="800"
             >
-              {formatRoleLabel(user?.role)}
+              {roleLabel}
             </Badge>
             <Flex mt={3} gap={3} flexWrap="wrap" justify="center" fontSize="11.5px" color="whiteAlpha.800">
               {user?.username && (
@@ -200,7 +222,7 @@ const MobileProfileScreen: React.FC<MobileProfileScreenProps> = ({
             </VStack>
           ) : (
             <MobileListGroup>
-              {(Object.keys(SECTION_META) as Array<Exclude<SectionKey, "hub">>).map((key) => {
+              {sectionKeys.map((key) => {
                 const item = SECTION_META[key];
                 return (
                   <MobileListRow

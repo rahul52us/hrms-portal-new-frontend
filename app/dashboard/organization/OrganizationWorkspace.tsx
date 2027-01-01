@@ -5,6 +5,13 @@ import AppSelect from "@/app/component/common/AppSelect/AppSelect";
 import { PageBanner } from "@/app/component/common/PageBanner/PageBanner";
 import { PERMISSION_KEYS, hasPermission } from "@/app/config/utils/permissions";
 import {
+  MobileCard,
+  MobileSearchBar,
+  useMobileAppTokens,
+} from "@/app/component/superadmin/mobile/MobilePrimitives";
+import { HrMobileKpiStrip } from "@/app/component/hradmin/mobile/HrModuleMobilePrimitives";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
+import {
   OrganizationFilters,
   OrganizationListView,
   OrganizationNode,
@@ -63,6 +70,8 @@ const emptyFilters: Filters = {
 
 const OrganizationWorkspace = observer(() => {
   const { auth, companyStore, organizationStore } = stores;
+  const m = useMobileAppTokens();
+  const isMobileApp = useIsHrAdminMobile();
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [debouncedFilters, setDebouncedFilters] = useState<Filters>(emptyFilters);
   const [activeTab] = useState(0);
@@ -222,7 +231,93 @@ const OrganizationWorkspace = observer(() => {
           colorScheme="blue"
         />
 
+        {isMobileApp && (
+          <HrMobileKpiStrip
+            items={[
+              { label: "People", value: data.summary.totalPeople || 0 },
+              { label: "Depts", value: data.filters.departments.length || 0, color: "purple.500" },
+              { label: "Teams", value: data.filters.teams.length || 0, color: "teal.500" },
+              { label: "Sites", value: data.filters.locations.length || 0, color: "orange.500" },
+            ]}
+          />
+        )}
+
         {/* FILTER BAR */}
+        {isMobileApp ? (
+          <Stack spacing={2.5}>
+            <MobileSearchBar
+              value={filters.search}
+              onChange={(val) =>
+                setFilters((current) => ({ ...current, search: val }))
+              }
+              placeholder="Search employee name..."
+            />
+            <MobileCard p={3.5}>
+              <SimpleGrid columns={2} spacing={2.5}>
+                <AppSelect
+                  size="sm"
+                  aria-label="Filter by department"
+                  value={filters.department}
+                  onChange={(event) =>
+                    setFilters((current) => ({ ...current, department: event.target.value }))
+                  }
+                >
+                  <option value="">All depts</option>
+                  {data.filters.departments.map((department) => (
+                    <option key={department} value={department}>
+                      {department}
+                    </option>
+                  ))}
+                </AppSelect>
+                <AppSelect
+                  size="sm"
+                  aria-label="Filter by team"
+                  value={filters.team}
+                  onChange={(event) =>
+                    setFilters((current) => ({ ...current, team: event.target.value }))
+                  }
+                >
+                  <option value="">All teams</option>
+                  {data.filters.teams.map((team) => (
+                    <option key={team} value={team}>
+                      {team}
+                    </option>
+                  ))}
+                </AppSelect>
+                <AppSelect
+                  size="sm"
+                  aria-label="Filter by location"
+                  value={filters.locationId}
+                  onChange={(event) =>
+                    setFilters((current) => ({ ...current, locationId: event.target.value }))
+                  }
+                >
+                  <option value="">All sites</option>
+                  {data.filters.locations.map((location) => (
+                    <option key={location._id} value={location._id}>
+                      {location.name}
+                    </option>
+                  ))}
+                </AppSelect>
+                <Button
+                  h="44px"
+                  borderRadius="14px"
+                  variant={hasAnyFilterInput ? "solid" : "outline"}
+                  bg={hasAnyFilterInput ? m.accent : undefined}
+                  color={hasAnyFilterInput ? "white" : m.heading}
+                  borderColor={m.border}
+                  fontSize="13px"
+                  fontWeight="700"
+                  leftIcon={<Icon as={RotateCcw} boxSize={3.5} />}
+                  isDisabled={!hasAnyFilterInput}
+                  onClick={() => setFilters(emptyFilters)}
+                >
+                  Clear
+                </Button>
+              </SimpleGrid>
+            </MobileCard>
+          </Stack>
+        ) : (
         <Box
           bg={panelBg}
           borderWidth="1px"
@@ -353,6 +448,7 @@ const OrganizationWorkspace = observer(() => {
             </Button>
           </SimpleGrid>
         </Box>
+        )}
 
         {organizationStore.error ? (
           <Alert status="error" borderRadius="xl">

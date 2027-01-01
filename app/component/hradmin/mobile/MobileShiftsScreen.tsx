@@ -11,6 +11,7 @@ import {
   Flex,
   Icon,
   IconButton,
+  SimpleGrid,
   Spinner,
   Text,
   VStack,
@@ -189,19 +190,24 @@ const MobileShiftsScreen: React.FC<MobileShiftsScreenProps> = ({
           <MobileEmptyState
             icon={FiClock}
             title="No shift templates"
-            description={search || status !== "active" ? "Try clearing your filters." : "Create your first shift schedule template."}
-            actionLabel={search || status !== "active" ? "Reset Filters" : canManage ? "New Shift" : undefined}
-            onAction={() => {
-              if (search || status !== "active") {
-                onSearchChange("");
-                onStatusChange("active");
-              } else if (canManage) {
-                onCreate();
-              }
-            }}
+            description={
+              search || status !== "active"
+                ? "Try clearing your filters."
+                : "Tap + New Shift below to create your first schedule template."
+            }
+            actionLabel={search || status !== "active" ? "Reset Filters" : undefined}
+            onAction={
+              search || status !== "active"
+                ? () => {
+                    onSearchChange("");
+                    onStatusChange("active");
+                  }
+                : undefined
+            }
           />
         ) : (
-          <VStack align="stretch" spacing={2.5}>
+          <Box w="full">
+            <SimpleGrid columns={{ base: 1, md: 2 }} spacing={2.5} w="full">
             {items.map((item) => {
               const rules = displayedShiftVersion(item)?.rules as WorkScheduleRules | undefined;
               const timing = shiftTiming(rules);
@@ -246,9 +252,9 @@ const MobileShiftsScreen: React.FC<MobileShiftsScreenProps> = ({
                       aria-label="Shift options"
                       icon={<FiMoreVertical size={18} />}
                       size="sm"
-                      w="34px"
-                      h="34px"
-                      minW="34px"
+                      w="40px"
+                      h="40px"
+                      minW="40px"
                       borderRadius="full"
                       variant="ghost"
                       color={t.muted}
@@ -273,9 +279,10 @@ const MobileShiftsScreen: React.FC<MobileShiftsScreenProps> = ({
                 </MobileCard>
               );
             })}
+            </SimpleGrid>
 
             {totalPages > 1 && (
-              <Flex justify="space-between" align="center" pt={1}>
+              <Flex justify="space-between" align="center" pt={3}>
                 <Button size="sm" h="38px" borderRadius="full" variant="outline" leftIcon={<FiChevronLeft />} isDisabled={page <= 1} onClick={() => onPageChange(Math.max(1, page - 1))}>
                   Prev
                 </Button>
@@ -287,7 +294,7 @@ const MobileShiftsScreen: React.FC<MobileShiftsScreenProps> = ({
                 </Button>
               </Flex>
             )}
-          </VStack>
+          </Box>
         )}
       </VStack>
 

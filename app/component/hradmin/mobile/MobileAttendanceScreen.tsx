@@ -378,8 +378,9 @@ const MobileAttendanceScreen: React.FC<MobileAttendanceScreenProps> = ({
             onAction={hasFilters ? resetFilters : undefined}
           />
         ) : (
-          <VStack align="stretch" spacing={2.5}>
-            {items.map((row) => (
+          <Box w="full">
+            <SimpleGrid columns={{ base: 1, md: 2 }} spacing={2.5} w="full">
+              {items.map((row) => (
               <MobileCard key={row.employee.id} p={3.5} onClick={() => onSelectRow(row)}>
                 <Flex align="flex-start" justify="space-between" gap={2.5}>
                   <Flex align="center" gap={3} minW={0} flex="1">
@@ -461,9 +462,10 @@ const MobileAttendanceScreen: React.FC<MobileAttendanceScreenProps> = ({
                 )}
               </MobileCard>
             ))}
+            </SimpleGrid>
 
             {pagination.totalPages > 1 && (
-              <Flex justify="space-between" align="center" pt={1}>
+              <Flex justify="space-between" align="center" pt={3}>
                 <Button size="sm" h="38px" borderRadius="full" variant="outline" leftIcon={<FiChevronLeft />} isDisabled={page <= 1} onClick={() => setPage(page - 1)}>
                   Prev
                 </Button>
@@ -475,7 +477,7 @@ const MobileAttendanceScreen: React.FC<MobileAttendanceScreenProps> = ({
                 </Button>
               </Flex>
             )}
-          </VStack>
+          </Box>
         )}
       </VStack>
 

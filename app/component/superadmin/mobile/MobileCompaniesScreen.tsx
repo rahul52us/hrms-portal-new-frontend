@@ -7,6 +7,7 @@ import {
   Button,
   Flex,
   Icon,
+  IconButton,
   SimpleGrid,
   Spinner,
   Text,
@@ -20,6 +21,7 @@ import {
   FiLayers,
   FiMail,
   FiPlus,
+  FiRefreshCw,
   FiShield,
 } from "react-icons/fi";
 import DashboardDrawer from "@/app/component/common/Drawer/DashboardDrawer";
@@ -50,6 +52,7 @@ interface MobileCompaniesScreenProps {
   onCloseDrawer: () => void;
   onCreateCompany: (values: any) => Promise<void>;
   onOpenCompany: (companyId: string) => void;
+  onRefresh?: () => void;
 }
 
 const MobileCompaniesScreen: React.FC<MobileCompaniesScreenProps> = ({
@@ -62,6 +65,7 @@ const MobileCompaniesScreen: React.FC<MobileCompaniesScreenProps> = ({
   onCloseDrawer,
   onCreateCompany,
   onOpenCompany,
+  onRefresh,
 }) => {
   const t = useMobileAppTokens();
   const [searchQuery, setSearchQuery] = useState("");
@@ -125,6 +129,27 @@ const MobileCompaniesScreen: React.FC<MobileCompaniesScreenProps> = ({
           value={searchQuery}
           onChange={setSearchQuery}
           placeholder="Search name, code, domain..."
+          trailing={
+            onRefresh ? (
+              <IconButton
+                aria-label="Refresh companies"
+                icon={<FiRefreshCw size={18} />}
+                onClick={onRefresh}
+                isLoading={loading}
+                w="46px"
+                h="46px"
+                minW="46px"
+                borderRadius="16px"
+                bg={t.cardBg}
+                borderWidth="1px"
+                borderColor={t.border}
+                boxShadow={t.cardShadow}
+                color={t.heading}
+                flexShrink={0}
+                _active={{ transform: "scale(0.93)" }}
+              />
+            ) : undefined
+          }
         />
 
         {/* Horizontal Filter Pills */}
@@ -172,19 +197,23 @@ const MobileCompaniesScreen: React.FC<MobileCompaniesScreenProps> = ({
           <MobileEmptyState
             icon={FiBriefcase}
             title="No companies found"
-            description="No tenant matches your search or filter. Clear filters or create a new company."
-            actionLabel={searchQuery || statusFilter !== "all" ? "Clear Filters" : "New Company"}
-            onAction={() => {
-              if (searchQuery || statusFilter !== "all") {
-                setSearchQuery("");
-                setStatusFilter("all");
-              } else {
-                onOpenDrawer();
-              }
-            }}
+            description={
+              searchQuery || statusFilter !== "all"
+                ? "No tenant matches your search or filter. Clear filters to see all companies."
+                : "Tap + New Company below to create your first tenant workspace."
+            }
+            actionLabel={searchQuery || statusFilter !== "all" ? "Clear Filters" : undefined}
+            onAction={
+              searchQuery || statusFilter !== "all"
+                ? () => {
+                    setSearchQuery("");
+                    setStatusFilter("all");
+                  }
+                : undefined
+            }
           />
         ) : (
-          <VStack align="stretch" spacing={3}>
+          <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3} w="full">
             {filtered.map((company: any) => {
               const isActive = company.is_active !== false;
               const stripe = company?.primaryThemeColor || t.accent;
@@ -311,7 +340,7 @@ const MobileCompaniesScreen: React.FC<MobileCompaniesScreenProps> = ({
                 </MobileCard>
               );
             })}
-          </VStack>
+          </SimpleGrid>
         )}
       </VStack>
 

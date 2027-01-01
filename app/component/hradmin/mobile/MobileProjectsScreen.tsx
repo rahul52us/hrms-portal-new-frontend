@@ -13,6 +13,7 @@ import {
   FormLabel,
   Icon,
   IconButton,
+  SimpleGrid,
   Spinner,
   Text,
   VStack,
@@ -182,19 +183,24 @@ const MobileProjectsScreen: React.FC<MobileProjectsScreenProps> = ({
           <MobileEmptyState
             icon={FiBriefcase}
             title="No projects found"
-            description="Adjust your search/status filter or create a new project."
-            actionLabel={search || status !== "active" ? "Reset Filters" : canCreate ? "New Project" : undefined}
-            onAction={() => {
-              if (search || status !== "active") {
-                onSearchChange("");
-                onStatusChange("active");
-              } else if (canCreate) {
-                onCreate();
-              }
-            }}
+            description={
+              search || status !== "active"
+                ? "Adjust your search or status filter."
+                : "Tap + New Project below to create a project."
+            }
+            actionLabel={search || status !== "active" ? "Reset Filters" : undefined}
+            onAction={
+              search || status !== "active"
+                ? () => {
+                    onSearchChange("");
+                    onStatusChange("active");
+                  }
+                : undefined
+            }
           />
         ) : (
-          <VStack align="stretch" spacing={2.5}>
+          <Box w="full">
+            <SimpleGrid columns={{ base: 1, md: 2 }} spacing={2.5} w="full">
             {rows.map((project) => {
               const active = project.status === "active";
               const managers = (project.managers || []).map((p: any) => p.name || p.code).join(", ") || "Unassigned";
@@ -246,9 +252,10 @@ const MobileProjectsScreen: React.FC<MobileProjectsScreenProps> = ({
                 </MobileCard>
               );
             })}
+            </SimpleGrid>
 
             {pagination.totalPages > 1 && (
-              <Flex justify="space-between" align="center" pt={1}>
+              <Flex justify="space-between" align="center" pt={3}>
                 <Button size="sm" h="38px" borderRadius="full" variant="outline" leftIcon={<FiChevronLeft />} isDisabled={pagination.page <= 1} onClick={() => onPageChange(Math.max(1, pagination.page - 1))}>
                   Prev
                 </Button>
@@ -260,7 +267,7 @@ const MobileProjectsScreen: React.FC<MobileProjectsScreenProps> = ({
                 </Button>
               </Flex>
             )}
-          </VStack>
+          </Box>
         )}
       </VStack>
 

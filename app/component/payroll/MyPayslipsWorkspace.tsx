@@ -1,6 +1,14 @@
 "use client";
 
 import { useWorkspaceV2Tokens, V2PageHeader } from "@/app/component/common/WorkspaceV2Primitives";
+import {
+  MobileCard,
+  MobileEmptyState,
+  useMobileAppTokens,
+} from "@/app/component/superadmin/mobile/MobilePrimitives";
+import { HrMobileKpiStrip } from "@/app/component/hradmin/mobile/HrModuleMobilePrimitives";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
+import AppSelect from "@/app/component/common/AppSelect/AppSelect";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import { isPayslipPeriod, payslipPeriodLabel as periodLabel } from "@/app/config/utils/payslipPeriod";
 import axios from "axios";
@@ -57,6 +65,15 @@ function formatMoney(amountMinor: unknown, currency = "INR", minorUnits = 2) {
   }).format(Number(amountMinor || 0) / 10 ** minorUnits);
 }
 
+function formatMoneyWhole(amountMinor: unknown, currency = "INR", minorUnits = 2) {
+  return new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.round(Number(amountMinor || 0) / 10 ** minorUnits));
+}
+
 function filenameFromDisposition(value: string, fallback: string) {
   const encoded = /filename\*=UTF-8''([^;]+)/i.exec(value)?.[1];
   const regular = /filename="?([^";]+)"?/i.exec(value)?.[1];
@@ -76,6 +93,8 @@ export default function MyPayslipsWorkspace() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const t = useWorkspaceV2Tokens();
+  const m = useMobileAppTokens();
+  const isMobileApp = useIsHrAdminMobile();
   const surface = t.surfaceBg;
   const border = t.borderColor;
   const muted = t.mutedColor;
@@ -131,6 +150,249 @@ export default function MyPayslipsWorkspace() {
       setDownloadingId("");
     }
   };
+
+  const latestItem = items.find((item) => item.isLatest) || items[0] || null;
+
+  if (isMobileApp) {
+    return (
+      <Box w="full" minW={0}>
+        <Stack spacing={3.5} pb={2}>
+          <HrMobileKpiStrip
+            items={[
+              { label: "Issued", value: total },
+              {
+                label: "Latest Net",
+                value: latestItem
+                  ? formatMoneyWhole(latestItem.amountsSnapshot.netPayMinor, latestItem.currency, latestItem.currencyMinorUnits)
+                  : "—",
+                color: "green.500",
+              },
+              { label: "Page", value: `${page}/${Math.max(1, totalPages)}`, color: "orange.500" },
+            ]}
+          />
+
+          <MobileCard p={3.5}>
+            <Flex align="center" justify="space-between" mb={2.5} gap={2}>
+              <Text fontSize="13px" fontWeight="800" color={m.heading}>
+                Filter by Month
+              </Text>
+              <Flex gap={1.5}>
+                {periodKey && (
+                  <Button
+                    size="xs"
+                    h="30px"
+                    px={3}
+                    borderRadius="full"
+                    variant="outline"
+                    borderColor={m.border}
+                    onClick={() => {
+                      setPeriodKey("");
+                      setPage(1);
+                    }}
+                  >
+                    Clear
+                  </Button>
+                )}
+                <Button
+                  size="xs"
+                  h="30px"
+                  px={3}
+                  borderRadius="full"
+                  bg={m.subtleBg}
+                  color={m.heading}
+                  leftIcon={<FiRefreshCw size={12} />}
+                  isLoading={loading}
+                  onClick={() => void load()}
+                >
+                  Refresh
+                </Button>
+              </Flex>
+            </Flex>
+            <FormControl isInvalid={invalidPeriod}>
+              <HStack spacing={2}>
+                <Box flex="1" minW={0}>
+                  <AppSelect
+                    aria-label="Payroll month"
+                    value={periodKey ? periodKey.split("-")[1] || "" : ""}
+                    onChange={(event) => {
+                      const nextMonth = event.target.value;
+                      if (!nextMonth) setPeriodKey("");
+                      else {
+                        const yearPart = periodKey ? periodKey.split("-")[0] : String(new Date().getFullYear());
+                        setPeriodKey(`${yearPart}-${nextMonth}`);
+                      }
+                      setPage(1);
+                    }}
+                  >
+                    <option value="">All months</option>
+                    {[
+                      ["01", "Jan"], ["02", "Feb"], ["03", "Mar"], ["04", "Apr"],
+                      ["05", "May"], ["06", "Jun"], ["07", "Jul"], ["08", "Aug"],
+                      ["09", "Sep"], ["10", "Oct"], ["11", "Nov"], ["12", "Dec"],
+                    ].map(([val, label]) => (
+                      <option key={val} value={val}>{label}</option>
+                    ))}
+                  </AppSelect>
+                </Box>
+                <Box w="126px" flexShrink={0}>
+                  <AppSelect
+                    aria-label="Payroll year"
+                    value={periodKey ? periodKey.split("-")[0] || "" : ""}
+                    onChange={(event) => {
+                      const nextYear = event.target.value;
+                      if (!nextYear) {
+                        setPeriodKey("");
+                      } else if (periodKey) {
+                        const monthPart = periodKey.split("-")[1] || "01";
+                        setPeriodKey(`${nextYear}-${monthPart}`);
+                      }
+                      setPage(1);
+                    }}
+                  >
+                    <option value="">All years</option>
+                    {Array.from({ length: 6 }, (_, idx) => String(new Date().getFullYear() - idx)).map((yr) => (
+                      <option key={yr} value={yr}>{yr}</option>
+                    ))}
+                  </AppSelect>
+                </Box>
+              </HStack>
+              <FormErrorMessage>Choose a valid payroll month (YYYY-MM).</FormErrorMessage>
+            </FormControl>
+          </MobileCard>
+
+          {loading ? (
+            <Stack spacing={2.5}>
+              {[1, 2, 3].map((item) => (
+                <Skeleton key={item} h="180px" borderRadius="22px" />
+              ))}
+            </Stack>
+          ) : items.length === 0 ? (
+            <MobileEmptyState
+              icon={FiFileText}
+              title={invalidPeriod ? "Choose a valid month" : periodKey ? `No payslip for ${periodLabel(periodKey)}` : "No payslips issued yet"}
+              description={
+                invalidPeriod
+                  ? "Correct the month or clear the filter."
+                  : periodKey
+                    ? "No issued payslip matches the selected payroll month."
+                    : "Your payslips will appear here once payroll is finalized and released by HR."
+              }
+              actionLabel={periodKey ? "Show All Months" : undefined}
+              onAction={periodKey ? () => { setPeriodKey(""); setPage(1); } : undefined}
+            />
+          ) : (
+            <Stack spacing={3}>
+              {items.some((item) => !item.isLatest) ? (
+                <Alert status="info" borderRadius="16px" fontSize="12px">
+                  <AlertIcon />
+                  <AlertDescription>
+                    Corrected payroll runs create newer versions. Latest versions are badged clearly.
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+              {items.map((item) => (
+                <MobileCard key={item._id} p={4}>
+                  <Flex justify="space-between" align="flex-start" gap={2} mb={3}>
+                    <Box minW={0}>
+                      <Text fontSize="16px" fontWeight="800" color={m.heading}>
+                        {periodLabel(item.periodKey)}
+                      </Text>
+                      <Text fontSize="11px" color={m.muted} mt="1px">
+                        {item.payslipNumber} · Issued {new Date(item.issuedAt).toLocaleDateString()}
+                      </Text>
+                    </Box>
+                    <Badge
+                      borderRadius="full"
+                      px={2.5}
+                      py="2px"
+                      fontSize="10px"
+                      fontWeight="800"
+                      colorScheme={item.isLatest ? "green" : "gray"}
+                      variant="subtle"
+                      flexShrink={0}
+                    >
+                      {item.isLatest ? "Latest" : `v${item.finalizationVersion}`}
+                    </Badge>
+                  </Flex>
+
+                  <Box p={3.5} borderRadius="16px" bg={m.subtleBg} mb={3}>
+                    <Text fontSize="10px" fontWeight="800" color={m.muted} letterSpacing="0.06em" textTransform="uppercase">
+                      Net Pay
+                    </Text>
+                    <Text fontSize="24px" fontWeight="800" color={m.heading} mt={0.5} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                      {formatMoney(item.amountsSnapshot.netPayMinor, item.currency, item.currencyMinorUnits)}
+                    </Text>
+                    <SimpleGrid columns={3} spacing={2} mt={3} pt={2.5} borderTopWidth="1px" borderColor={m.divider}>
+                      {[
+                        ["Gross", item.amountsSnapshot.grossEarningsMinor],
+                        ["Deductions", item.amountsSnapshot.totalDeductionsMinor],
+                        ["Reimb.", item.amountsSnapshot.totalReimbursementsMinor],
+                      ].map(([label, amount]) => (
+                        <Box key={label as string} minW={0}>
+                          <Text fontSize="9.5px" fontWeight="700" color={m.muted} textTransform="uppercase">
+                            {label}
+                          </Text>
+                          <Text fontSize="11.5px" fontWeight="800" color={m.heading} mt="2px" noOfLines={1} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                            {formatMoney(amount, item.currency, item.currencyMinorUnits)}
+                          </Text>
+                        </Box>
+                      ))}
+                    </SimpleGrid>
+                  </Box>
+
+                  <Button
+                    w="full"
+                    h="44px"
+                    borderRadius="14px"
+                    backgroundImage={m.accentGradient}
+                    color="white"
+                    fontSize="13.5px"
+                    fontWeight="800"
+                    leftIcon={<FiDownload size={16} />}
+                    isLoading={downloadingId === item._id}
+                    isDisabled={Boolean(downloadingId) && downloadingId !== item._id}
+                    loadingText="Preparing PDF"
+                    _active={{ transform: "scale(0.97)" }}
+                    onClick={() => void download(item)}
+                  >
+                    Download PDF
+                  </Button>
+                </MobileCard>
+              ))}
+
+              {totalPages > 1 && (
+                <Flex justify="space-between" align="center" pt={1}>
+                  <Button
+                    size="sm"
+                    h="38px"
+                    borderRadius="full"
+                    variant="outline"
+                    isDisabled={page <= 1 || loading}
+                    onClick={() => setPage((value) => Math.max(1, value - 1))}
+                  >
+                    Prev
+                  </Button>
+                  <Text fontSize="12px" fontWeight="700" color={m.muted}>
+                    Page {page} of {totalPages}
+                  </Text>
+                  <Button
+                    size="sm"
+                    h="38px"
+                    borderRadius="full"
+                    variant="outline"
+                    isDisabled={page >= totalPages || loading}
+                    onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
+                  >
+                    Next
+                  </Button>
+                </Flex>
+              )}
+            </Stack>
+          )}
+        </Stack>
+      </Box>
+    );
+  }
 
   return <Box w="full" minW={0}>
     <Stack maxW="1520px" mx="auto" spacing={{ base: 3, md: 3.5 }}>

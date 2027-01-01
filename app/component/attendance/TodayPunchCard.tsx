@@ -28,10 +28,17 @@ import {
   Skeleton,
   Stack,
   Text,
+  VStack,
   useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
 import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
+import {
+  MobileCard,
+  useMobileAppTokens,
+} from "@/app/component/superadmin/mobile/MobilePrimitives";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
+import { hexToRgba } from "@/app/theme/theme";
 import { useCallback, useEffect, useState } from "react";
 import { FiClock, FiLogIn, FiLogOut, FiRefreshCw } from "react-icons/fi";
 
@@ -109,6 +116,8 @@ export default function TodayPunchCard({
 }: TodayPunchCardProps) {
   const toast = useToast();
   const t = useWorkspaceV2Tokens();
+  const m = useMobileAppTokens();
+  const isMobileApp = useIsHrAdminMobile();
   const surface = t.surfaceBg;
   const pageBg = t.subtleSurfaceBg;
   const border = t.borderColor;
@@ -216,6 +225,284 @@ export default function TodayPunchCard({
   const firstSession = record?.punchSessions?.find((session) => session.punchIn);
   const hasPunchOut = Boolean(lastSession?.punchOut);
   const canManagePolicies = hasPermission(stores.auth.user, PERMISSION_KEYS.MANAGE_WORKFORCE_POLICIES);
+
+  if (isMobileApp) {
+    return (
+      <VStack align="stretch" spacing={2.5} w="full">
+        {error ? (
+          <Alert status="error" borderRadius="16px" fontSize="12.5px">
+            <AlertIcon />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        <MobileCard p={4}>
+          {/* Header Row */}
+          <Flex align="center" justify="space-between" gap={2.5} mb={3.5}>
+            <Box minW={0} flex="1">
+              <Flex align="center" gap={1.5}>
+                <Box
+                  w="7px"
+                  h="7px"
+                  borderRadius="full"
+                  bg={activeSession ? "green.400" : hasPunchOut ? "blue.400" : "gray.400"}
+                  flexShrink={0}
+                />
+                <Text fontSize="10px" fontWeight="800" color={m.muted} letterSpacing="0.07em" textTransform="uppercase">
+                  {activeSession
+                    ? "On Shift"
+                    : hasPunchOut
+                      ? "Shift Logged"
+                      : "Today's Attendance"}
+                </Text>
+              </Flex>
+              <Text mt={1} fontSize="18px" fontWeight="800" color={m.heading} letterSpacing="-0.02em" lineHeight="1.15">
+                {formatDate(today.attendanceDate)}
+              </Text>
+              <Flex mt={1} align="center" gap={1.5} color={m.muted} fontSize="11.5px" fontWeight="600">
+                <Icon as={FiClock} boxSize="12px" />
+                <Text noOfLines={1}>
+                  {today.context.schedule.startTime || "--:--"} – {today.context.schedule.endTime || "--:--"}
+                </Text>
+              </Flex>
+            </Box>
+
+            <Flex align="center" gap={1.5} flexShrink={0}>
+              <Badge
+                colorScheme={statusColor(
+                  record?.status || today.context.defaultAttendanceStatus
+                )}
+                variant="subtle"
+                borderRadius="full"
+                px={2.5}
+                py="3px"
+                fontSize="10px"
+                fontWeight="800"
+              >
+                {titleCase(record?.status || today.context.defaultAttendanceStatus)}
+              </Badge>
+              <IconButton
+                aria-label="Refresh today's attendance"
+                icon={<FiRefreshCw size={15} />}
+                onClick={load}
+                isLoading={loading}
+                w="34px"
+                h="34px"
+                minW="34px"
+                borderRadius="full"
+                bg={m.subtleBg}
+                color={m.heading}
+                _active={{ transform: "scale(0.92)" }}
+              />
+            </Flex>
+          </Flex>
+
+          {/* Compact Contextual Alerts */}
+          <VStack align="stretch" spacing={2} mb={today.context.holiday || today.remoteWorkAuthorization || (!today.remoteWorkAuthorization && today.context.schedule.defaultWorkMode === "remote") || today.context.missingPolicies.length || hasInsufficientAttendanceHours(record) || today.officeGeofence?.setupError || (today.officeGeofence?.enabled && !today.officeGeofence.remoteWorkBypass) || (today.punchAccess?.network?.applies && !today.punchAccess.network.allowed) || (today.punchAccess?.trustedDevice?.applies && today.punchAccess.trustedDevice.status !== "trusted") ? 3.5 : 0}>
+            {today.context.holiday ? (
+              <Alert status="info" borderRadius="14px" py={2.5} fontSize="12px">
+                <AlertIcon />
+                <AlertDescription>
+                  {today.context.holiday.name}
+                  {today.context.holiday.isHalfDay ? " (half day)" : ""}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            {today.remoteWorkAuthorization ? (
+              <Alert status="info" borderRadius="14px" py={2.5} fontSize="12px">
+                <AlertIcon />
+                <AlertDescription>
+                  Approved {today.remoteWorkAuthorization.portion === "full" ? "WFH" : "half-day WFH"} applies today.
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            {!today.remoteWorkAuthorization && today.context.schedule.defaultWorkMode === "remote" ? (
+              <Alert status="info" borderRadius="14px" py={2.5} fontSize="12px">
+                <AlertIcon />
+                <AlertDescription>Permanent WFH applies through your assigned work schedule.</AlertDescription>
+              </Alert>
+            ) : null}
+            {today.context.missingPolicies.length ? (
+              <Alert status="warning" borderRadius="14px" py={2.5} fontSize="12px">
+                <AlertIcon />
+                <AlertDescription>
+                  Setup incomplete: {today.context.missingPolicies.map(titleCase).join(", ")}. Contact HR.
+                  {canManagePolicies ? (
+                    <Button as={Link} href="/dashboard/workforce-policies?tab=assignments" size="xs" variant="link" ml={1.5}>
+                      Assign
+                    </Button>
+                  ) : null}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            {hasInsufficientAttendanceHours(record) ? (
+              <Alert status="warning" borderRadius="14px" py={2.5} fontSize="12px">
+                <AlertIcon />
+                <AlertDescription>
+                  Minimum hours not met; status is Absent.{" "}
+                  <Button as={Link} href={`/dashboard/requests?applyDate=${record!.attendanceDate}&requestType=attendance_correction`} size="xs" variant="link">
+                    Request correction
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            {today.officeGeofence?.setupError ? (
+              <Alert status="warning" borderRadius="14px" py={2.5} fontSize="12px">
+                <AlertIcon />
+                <AlertDescription>{today.officeGeofence.setupError}</AlertDescription>
+              </Alert>
+            ) : today.officeGeofence?.enabled && !today.officeGeofence.remoteWorkBypass ? (
+              <Alert status="info" borderRadius="14px" py={2.5} fontSize="12px">
+                <AlertIcon />
+                <AlertDescription>
+                  Geofence active ({today.officeGeofence.radiusMeters}m · {today.officeGeofence.officeLocationName || "office"}).
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            {today.punchAccess?.network?.applies && !today.punchAccess.network.allowed ? (
+              <Alert status="error" borderRadius="14px" py={2.5} fontSize="12px">
+                <AlertIcon />
+                <AlertDescription>{today.punchAccess.network.reason}</AlertDescription>
+              </Alert>
+            ) : null}
+            {today.punchAccess?.trustedDevice?.applies && today.punchAccess.trustedDevice.status !== "trusted" ? (
+              <Alert status={today.punchAccess.trustedDevice.status === "revoked" ? "error" : "warning"} borderRadius="14px" py={2.5} fontSize="12px">
+                <AlertIcon />
+                <Box flex="1">
+                  <AlertDescription>{today.punchAccess.trustedDevice.reason}</AlertDescription>
+                  {["missing", "invalid", "unregistered"].includes(today.punchAccess.trustedDevice.status) ? (
+                    <Button mt={2} size="xs" borderRadius="full" colorScheme="blue" onClick={registerBrowser} isLoading={registeringDevice}>
+                      Register device
+                    </Button>
+                  ) : null}
+                </Box>
+              </Alert>
+            ) : null}
+          </VStack>
+
+          {/* Single Hairline-Divided 4-Stat Strip */}
+          <SimpleGrid
+            columns={4}
+            spacing={1}
+            p={2.5}
+            borderRadius="16px"
+            bg={m.subtleBg}
+            mb={3.5}
+          >
+            {[
+              {
+                label: "Mode",
+                value: titleCase(
+                  record?.workMode ||
+                    today.remoteWorkAuthorization?.workMode ||
+                    today.context.schedule.defaultWorkMode ||
+                    "office"
+                ),
+              },
+              { label: "Worked", value: formatMinutes(record?.workedMinutes || 0), color: m.accentSoftText },
+              { label: "Expected", value: formatMinutes(today.context.expectedWorkMinutes || 0) },
+              {
+                label: "First In",
+                value: firstSession?.punchIn
+                  ? new Intl.DateTimeFormat("en-IN", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: true,
+                      timeZone: record?.timezone || today.timezone,
+                    }).format(new Date(firstSession.punchIn))
+                  : "—",
+              },
+            ].map((item, idx) => (
+              <Box
+                key={item.label}
+                textAlign="center"
+                px={1}
+                minW={0}
+                borderRightWidth={idx < 3 ? "1px" : "0"}
+                borderColor={m.divider}
+              >
+                <Text fontSize="12.5px" fontWeight="800" color={item.color || m.heading} lineHeight="1.15" noOfLines={1} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                  {item.value}
+                </Text>
+                <Text fontSize="9.5px" fontWeight="700" color={m.muted} mt={1} noOfLines={1}>
+                  {item.label}
+                </Text>
+              </Box>
+            ))}
+          </SimpleGrid>
+
+          {/* Live Stamp + Full-Width Tactile Punch Button */}
+          <Flex align="center" justify="space-between" gap={3} mb={3} px={1}>
+            <Box minW={0}>
+              <Text fontSize="11px" fontWeight="700" color={m.muted}>
+                {activeSession
+                  ? "Punched in at"
+                  : record?.punchSessions?.length
+                    ? "Last punch-out"
+                    : "Ready to check in"}
+              </Text>
+              <Text fontSize="18px" fontWeight="800" color={m.heading} sx={{ fontVariantNumeric: "tabular-nums" }}>
+                {activeSession
+                  ? formatTime(activeSession.punchIn, record?.timezone || today.timezone)
+                  : formatTime(lastSession?.punchOut, record?.timezone || today.timezone)}
+              </Text>
+            </Box>
+            {record && record.attendanceDate !== today.attendanceDate ? (
+              <Badge colorScheme="orange" variant="subtle" borderRadius="full" px={2.5} py="2px" fontSize="10px" fontWeight="800">
+                From {formatDate(record.attendanceDate)}
+              </Badge>
+            ) : null}
+          </Flex>
+
+          {today.actions.canPunchOut ? (
+            <Button
+              w="full"
+              h="48px"
+              borderRadius="16px"
+              bg="red.500"
+              color="white"
+              fontSize="14.5px"
+              fontWeight="800"
+              leftIcon={<FiLogOut size={18} />}
+              boxShadow="0 10px 22px -8px rgba(239, 68, 68, 0.55)"
+              _hover={{ bg: "red.600" }}
+              _active={{ transform: "scale(0.97)" }}
+              transition="transform 0.14s ease"
+              onClick={() => act("out")}
+              isLoading={punching}
+            >
+              {hasPunchOut ? "Update Punch-Out" : "Punch Out"}
+            </Button>
+          ) : (
+            <Button
+              w="full"
+              h="48px"
+              borderRadius="16px"
+              backgroundImage={m.accentGradient}
+              color="white"
+              fontSize="14.5px"
+              fontWeight="800"
+              leftIcon={<FiLogIn size={18} />}
+              boxShadow={`0 10px 22px -8px ${hexToRgba(m.accent, 0.55)}`}
+              _hover={{ opacity: 0.96 }}
+              _active={{ transform: "scale(0.97)" }}
+              transition="transform 0.14s ease"
+              onClick={() => act("in")}
+              isLoading={punching}
+              isDisabled={!today.actions.canPunchIn}
+            >
+              Punch In
+            </Button>
+          )}
+          {!today.actions.canPunchIn && !today.actions.canPunchOut ? (
+            <Text mt={2} color={m.muted} fontSize="11.5px" textAlign="center" fontWeight="600">
+              Punching is unavailable for this attendance day.
+            </Text>
+          ) : null}
+        </MobileCard>
+      </VStack>
+    );
+  }
 
   return (
     <Stack spacing={3} h="full">

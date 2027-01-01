@@ -39,12 +39,14 @@ import {
 const MobileThemeScreen = observer(() => {
   const {
     themeStore: { themeConfig, setThemeConfig, resetTheme, setOpenThemeDrawer },
+    companyStore,
   } = stores;
   const { colorMode, toggleColorMode } = useColorMode();
   const isDark = colorMode === "dark";
   const t = useMobileAppTokens();
 
   const activeHex = String(themeConfig?.colors?.custom?.light?.primary || t.accent).toUpperCase();
+  const companyCount = companyStore.companies?.data?.length || 0;
 
   return (
     <MobileScreen>
@@ -103,7 +105,7 @@ const MobileThemeScreen = observer(() => {
                   Active Tenants
                 </Text>
                 <Text fontSize="18px" fontWeight="800" lineHeight="1.15" mt={0.5}>
-                  11 Companies
+                  {companyCount > 0 ? `${companyCount} ${companyCount === 1 ? "Company" : "Companies"}` : "Your Tenants"}
                 </Text>
               </Box>
 
@@ -185,7 +187,7 @@ const MobileThemeScreen = observer(() => {
             onAction={() => setOpenThemeDrawer()}
           />
           <MobileCard p={4}>
-            <SimpleGrid columns={2} spacing={2.5}>
+            <SimpleGrid columns={2} spacing={2.5} role="radiogroup" aria-label="Accent color swatches">
               {THEME_COLOR_SWATCHES.map((swatch) => {
                 const selected = activeHex === swatch.code;
                 return (
@@ -193,9 +195,12 @@ const MobileThemeScreen = observer(() => {
                     key={swatch.code}
                     as="button"
                     type="button"
+                    role="radio"
+                    aria-checked={selected}
                     align="center"
                     gap={3}
                     p={3}
+                    minH="58px"
                     borderRadius="16px"
                     bg={selected ? hexToRgba(swatch.code, 0.1) : t.subtleBg}
                     borderWidth="1.5px"

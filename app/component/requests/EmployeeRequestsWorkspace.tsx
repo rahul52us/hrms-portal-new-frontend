@@ -5,6 +5,17 @@ import DocumentDownloadButton from "@/app/component/common/DocumentDownloadButto
 import ShiftRequestsDrawer, { ShiftView } from "@/app/dashboard/shifts/ShiftRequestsDrawer";
 import { useWorkspaceV2Tokens, V2PageHeader } from "@/app/component/common/WorkspaceV2Primitives";
 import { MobileSheetHandle, useMobileBottomSheet } from "@/app/component/common/MobileBottomSheet";
+import {
+  MobileCard,
+  MobileChip,
+  MobileEmptyState,
+  MobileFab,
+  MobileSectionHeader,
+  MobileSegmentedControl,
+  useMobileAppTokens,
+} from "@/app/component/superadmin/mobile/MobilePrimitives";
+import { HrMobileKpiStrip } from "@/app/component/hradmin/mobile/HrModuleMobilePrimitives";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 import { useLeaveRequestSetup } from "@/app/component/leave/useLeaveRequestSetup";
 import {
   EligibleLeaveItem,
@@ -227,6 +238,10 @@ export default function EmployeeRequestsWorkspace() {
   const cancellationDialog = useDisclosure();
   const cancellationCancelRef = useRef<HTMLButtonElement>(null);
   const t = useWorkspaceV2Tokens();
+  const m = useMobileAppTokens();
+  const isMobileApp = useIsHrAdminMobile();
+  const [mobileTab, setMobileTab] = useState<"requests" | "history">("requests");
+  const [mobileStatusFilter, setMobileStatusFilter] = useState<string>("all");
   const pageBg = t.subtleSurfaceBg;
   const surface = t.surfaceBg;
   const border = t.borderColor;
@@ -799,6 +814,22 @@ export default function EmployeeRequestsWorkspace() {
     encashmentReason.trim().length >= 3
   );
 
+  const pendingCount = useMemo(
+    () => requests.filter((item) => ["submitted", "manager_approved", "pending"].includes(item.request.status)).length,
+    [requests]
+  );
+  const approvedCount = useMemo(
+    () => requests.filter((item) => item.request.status === "approved").length,
+    [requests]
+  );
+  const filteredMobileRequests = useMemo(() => {
+    if (mobileStatusFilter === "all") return requests;
+    if (mobileStatusFilter === "pending") {
+      return requests.filter((item) => ["submitted", "manager_approved", "pending"].includes(item.request.status));
+    }
+    return requests.filter((item) => item.request.status === mobileStatusFilter);
+  }, [mobileStatusFilter, requests]);
+
   const tabStyle = {
     borderRadius: "12px",
     fontSize: "xs",
@@ -817,6 +848,351 @@ export default function EmployeeRequestsWorkspace() {
 
   return (
     <Box w="full" minW={0}>
+      {isMobileApp ? (
+        <Stack w="full" minW={0} spacing={3.5} pb="82px">
+          <HrMobileKpiStrip
+            items={[
+              { label: "Total", value: requests.length },
+              { label: "Pending", value: pendingCount, color: "orange.500" },
+              { label: "Approved", value: approvedCount, color: "green.500" },
+            ]}
+          />
+
+          <Flex gap={2} align="center">
+            <Button
+              flex="1"
+              h="42px"
+              borderRadius="14px"
+              bg={m.cardBg}
+              borderWidth="1px"
+              borderColor={m.border}
+              boxShadow={m.cardShadow}
+              fontSize="13px"
+              fontWeight="700"
+              color={m.heading}
+              leftIcon={<FiClock size={15} />}
+              onClick={() => setShiftView({ view: "mine" })}
+            >
+              Shift Requests
+            </Button>
+            <Button
+              h="42px"
+              px={4}
+              borderRadius="14px"
+              bg={m.cardBg}
+              borderWidth="1px"
+              borderColor={m.border}
+              boxShadow={m.cardShadow}
+              fontSize="13px"
+              fontWeight="700"
+              color={m.heading}
+              leftIcon={<FiRefreshCw size={14} />}
+              isLoading={loading}
+              onClick={() => { void load(); }}
+            >
+              Refresh
+            </Button>
+          </Flex>
+
+          {Object.keys(readErrors).length ? (
+            <Alert status="warning" borderRadius="16px" fontSize="12px">
+              <AlertIcon />
+              <AlertDescription>
+                Unavailable: {Object.keys(readErrors).join(", ")}. Tap Refresh to retry.
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {/* Swipeable Leave Balances Carousel */}
+          <Box>
+            <MobileSectionHeader title="Leave Balances" count={eligible.length || undefined} />
+            {balancesLoading && !eligible.length ? (
+              <Flex gap={2.5} overflowX="hidden">
+                <Skeleton h="110px" flex="0 0 156px" borderRadius="20px" />
+                <Skeleton h="110px" flex="0 0 156px" borderRadius="20px" />
+              </Flex>
+            ) : eligible.length === 0 ? (
+              <MobileCard p={4}>
+                <Text fontSize="12.5px" color={m.muted} fontWeight="600" textAlign="center">
+                  {eligibleError || "Leave policy not assigned yet. Contact HR."}
+                </Text>
+              </MobileCard>
+            ) : (
+              <Flex
+                w="full"
+                gap={2.5}
+                overflowX="auto"
+                pb={1}
+                pr={1}
+                sx={{
+                  scrollSnapType: "x proximity",
+                  WebkitOverflowScrolling: "touch",
+                  scrollbarWidth: "none",
+                  "&::-webkit-scrollbar": { display: "none" },
+                }}
+              >
+                {eligible.map((item) => {
+                  const encashment = encashmentEligibility.find(
+                    (candidate) => candidate.leaveType._id === item.leaveType._id
+                  );
+                  return (
+                    <Box
+                      key={item.leaveType._id}
+                      flex="0 0 162px"
+                      scrollSnapAlign="start"
+                      bg={m.cardBg}
+                      borderWidth="1px"
+                      borderColor={m.border}
+                      borderRadius="20px"
+                      p={3.5}
+                      boxShadow={m.cardShadow}
+                    >
+                      <Flex justify="space-between" align="center" gap={1.5}>
+                        <Flex align="center" gap={1.5} minW={0}>
+                          <Box boxSize="8px" borderRadius="full" bg={item.leaveType.color || m.accent} flexShrink={0} />
+                          <Text fontSize="12px" fontWeight="800" color={m.heading} noOfLines={1}>
+                            {item.leaveType.name}
+                          </Text>
+                        </Flex>
+                        <Badge borderRadius="full" px={1.5} py="1px" fontSize="9px" fontWeight="800" flexShrink={0}>
+                          {item.leaveType.code}
+                        </Badge>
+                      </Flex>
+                      <Text mt={2.5} fontSize="24px" fontWeight="800" color={m.heading} lineHeight="1" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        {Number(item.balance.availableUnits || 0).toFixed(2).replace(/\.00$/, "")}
+                      </Text>
+                      <Text fontSize="10.5px" color={m.muted} fontWeight="600" mt={1}>
+                        Available {item.leaveType.unit} · {item.balance.pendingUnits || 0} pending
+                      </Text>
+                      {encashment ? (
+                        <Button
+                          mt={2.5}
+                          w="full"
+                          size="xs"
+                          h="28px"
+                          borderRadius="full"
+                          variant="outline"
+                          borderColor={m.border}
+                          leftIcon={<FiDollarSign size={11} />}
+                          onClick={() => openEncashment(encashment)}
+                          isDisabled={!encashment.canRequest}
+                        >
+                          {encashment.pendingRequest ? "Pending" : "Encash"}
+                        </Button>
+                      ) : null}
+                    </Box>
+                  );
+                })}
+              </Flex>
+            )}
+          </Box>
+
+          <MobileSegmentedControl<"requests" | "history">
+            layoutId="emp-req-seg"
+            value={mobileTab}
+            onChange={setMobileTab}
+            options={[
+              { value: "requests", label: "Requests", count: requests.length },
+              { value: "history", label: "History", count: transactions.length },
+            ]}
+          />
+
+          {mobileTab === "requests" ? (
+            <Stack spacing={3}>
+              <Flex
+                w="full"
+                gap={2}
+                overflowX="auto"
+                pb={0.5}
+                sx={{
+                  WebkitOverflowScrolling: "touch",
+                  scrollbarWidth: "none",
+                  "&::-webkit-scrollbar": { display: "none" },
+                }}
+              >
+                {[
+                  { key: "all", label: "All", count: requests.length },
+                  { key: "pending", label: "Pending", count: pendingCount },
+                  { key: "approved", label: "Approved", count: approvedCount },
+                  { key: "rejected", label: "Rejected" },
+                ].map((chip) => (
+                  <MobileChip
+                    key={chip.key}
+                    label={chip.label}
+                    count={chip.count}
+                    active={mobileStatusFilter === chip.key}
+                    onClick={() => setMobileStatusFilter(chip.key)}
+                  />
+                ))}
+              </Flex>
+
+              {requestsLoading && !requests.length ? (
+                <Stack spacing={2.5}>
+                  <Skeleton h="108px" borderRadius="20px" />
+                  <Skeleton h="108px" borderRadius="20px" />
+                </Stack>
+              ) : filteredMobileRequests.length === 0 ? (
+                <MobileEmptyState
+                  icon={FiFileText}
+                  title="No requests found"
+                  description={
+                    mobileStatusFilter !== "all"
+                      ? "No requests match the selected status filter."
+                      : "Tap + New Request below to apply for leave, WFH, comp-off or corrections."
+                  }
+                  actionLabel={mobileStatusFilter !== "all" ? "Show All" : undefined}
+                  onAction={mobileStatusFilter !== "all" ? () => setMobileStatusFilter("all") : undefined}
+                />
+              ) : (
+                <Stack spacing={2.5}>
+                  {filteredMobileRequests.map((item) => {
+                    const canWithdraw = item.kind === "wfh"
+                      ? ["submitted", "manager_approved"].includes(item.request.status)
+                      : item.request.status === "submitted";
+                    const hasActions =
+                      canWithdraw ||
+                      (item.kind === "leave" &&
+                        item.request.documentRequirementSnapshot?.required &&
+                        ["pending", "submitted"].includes(item.request.documentStatus || "pending") &&
+                        !["rejected", "withdrawn", "cancelled"].includes(item.request.status) &&
+                        (item.request.attachments?.length || 0) < 5) ||
+                      (item.kind === "leave" && item.request.status === "approved");
+                    return (
+                      <MobileCard key={`${item.kind}-${item.request._id}`} p={3.5}>
+                        <Flex align="flex-start" justify="space-between" gap={2}>
+                          <Box minW={0} flex="1">
+                            <Text fontSize="14.5px" fontWeight="800" color={m.heading} noOfLines={1}>
+                              {requestTitle(item)}
+                            </Text>
+                            <Flex align="center" gap={1.5} mt={1} flexWrap="wrap">
+                              <Badge borderRadius="full" px={2} py="1px" fontSize="9.5px" fontWeight="800" bg={m.accentSoftBg} color={m.accentSoftText}>
+                                {item.kind === "wfh" ? "WFH" : item.kind === "comp_off" ? "COMP-OFF" : item.kind === "encashment" ? "ENCASH" : item.kind === "attendance_regularization" ? "ATTENDANCE" : item.request.leaveTypeCodeSnapshot}
+                              </Badge>
+                              <Badge borderRadius="full" px={2} py="1px" fontSize="9.5px" fontWeight="800" colorScheme={statusColor(item.request.status)} variant="subtle">
+                                {formatStatus(item.request.status)}
+                              </Badge>
+                            </Flex>
+                          </Box>
+                          <Text fontSize="11px" fontWeight="700" color={m.muted} flexShrink={0}>
+                            {requestDateText(item)}
+                          </Text>
+                        </Flex>
+
+                        <Text mt={2.5} pt={2.5} borderTopWidth="1px" borderColor={m.divider} fontSize="11.5px" color={m.muted}>
+                          {requestDetail(item)}
+                        </Text>
+
+                        {(item.kind === "leave" || item.kind === "attendance_regularization") && item.request.attachments?.length ? (
+                          <Flex mt={2} gap={2} wrap="wrap">
+                            {item.request.attachments.map((file: any) => (
+                              <DocumentDownloadButton key={file.attachment || file.url} url={file.url} name={file.name} size="xs" variant="outline" />
+                            ))}
+                          </Flex>
+                        ) : null}
+
+                        {hasActions && (
+                          <Flex mt={2.5} gap={2} flexWrap="wrap">
+                            {item.kind === "leave" &&
+                            item.request.documentRequirementSnapshot?.required &&
+                            ["pending", "submitted"].includes(item.request.documentStatus || "pending") &&
+                            !["rejected", "withdrawn", "cancelled"].includes(item.request.status) &&
+                            (item.request.attachments?.length || 0) < 5 ? (
+                              <Button
+                                as="label"
+                                size="xs"
+                                h="32px"
+                                borderRadius="full"
+                                variant="outline"
+                                borderColor={m.border}
+                                leftIcon={<FiFile size={12} />}
+                                cursor="pointer"
+                                isLoading={postUploadingRequestId === item.request._id}
+                              >
+                                {item.request.documentStatus === "pending" ? "Upload doc" : "Add doc"}
+                                <Input
+                                  type="file"
+                                  accept="application/pdf,image/jpeg,image/png"
+                                  display="none"
+                                  onChange={(event) => {
+                                    void uploadForRequest(item.request, event.target.files?.[0]);
+                                    event.target.value = "";
+                                  }}
+                                />
+                              </Button>
+                            ) : null}
+                            {canWithdraw ? (
+                              <Button size="xs" h="32px" borderRadius="full" variant="outline" colorScheme="red" onClick={() => withdraw(item)}>
+                                Withdraw
+                              </Button>
+                            ) : null}
+                            {item.kind === "leave" && item.request.status === "approved" && item.request.cancellationStatus === "submitted" ? (
+                              <Button size="xs" h="32px" borderRadius="full" variant="outline" colorScheme="red" isLoading={cancellationSubmitting} onClick={() => withdrawCancellationRequest(item.request)}>
+                                Withdraw cancel
+                              </Button>
+                            ) : null}
+                            {item.kind === "leave" && item.request.status === "approved" && item.request.cancellationStatus !== "submitted" ? (
+                              <Button size="xs" h="32px" borderRadius="full" variant="outline" colorScheme="red" onClick={() => openCancellationRequest(item.request)}>
+                                Request cancel
+                              </Button>
+                            ) : null}
+                          </Flex>
+                        )}
+                      </MobileCard>
+                    );
+                  })}
+                </Stack>
+              )}
+            </Stack>
+          ) : (
+            <Stack spacing={2.5}>
+              {transactions.length === 0 ? (
+                transactionsLoading ? (
+                  <Skeleton h="96px" borderRadius="20px" />
+                ) : (
+                  <MobileEmptyState
+                    icon={FiCalendar}
+                    title="No balance history"
+                    description={
+                      readErrors["balance history"]
+                        ? "Balance history is unavailable. Refresh to retry."
+                        : "Posted leave balance transactions will appear here."
+                    }
+                  />
+                )
+              ) : (
+                transactions.map((transaction) => (
+                  <MobileCard key={transaction._id} p={3.5}>
+                    <Flex justify="space-between" align="center" gap={3}>
+                      <Box minW={0}>
+                        <Text fontWeight="800" fontSize="14px" color={m.heading} noOfLines={1}>
+                          {transaction.leaveType?.name || "Leave"}
+                        </Text>
+                        <Text fontSize="11.5px" color={m.muted} mt={0.5} noOfLines={2}>
+                          {transaction.reason} · {formatDate(transaction.effectiveDate)}
+                        </Text>
+                      </Box>
+                      <Badge
+                        borderRadius="full"
+                        px={2.5}
+                        py="3px"
+                        fontSize="11px"
+                        colorScheme={transaction.units > 0 ? "green" : "red"}
+                        fontWeight="800"
+                        flexShrink={0}
+                      >
+                        {transaction.units > 0 ? "+" : ""}
+                        {transaction.units}
+                      </Badge>
+                    </Flex>
+                  </MobileCard>
+                ))
+              )}
+            </Stack>
+          )}
+
+          <MobileFab icon={FiPlus} label="New Request" onClick={() => openRequest()} />
+        </Stack>
+      ) : (
       <Stack w="full" minW={0} maxW="1520px" mx="auto" spacing={{ base: 3, md: 3.5 }}>
         <V2PageHeader
           icon={FiFileText}
@@ -995,6 +1371,7 @@ export default function EmployeeRequestsWorkspace() {
           </TabPanels>
         </Tabs>
       </Stack>
+      )}
 
       {shiftView && <ShiftRequestsDrawer initialView={shiftView.view} date={shiftView.date} onClose={() => setShiftView(undefined)} />}
       <Drawer isOpen={isRequestDrawerOpen} placement={drawerPlacement} size="lg" autoFocus={false} onClose={closeRequestDrawer}>

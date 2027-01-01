@@ -266,21 +266,26 @@ const MobileEmployeesScreen: React.FC<MobileEmployeesScreenProps> = ({
             <MobileEmptyState
               icon={FiUsers}
               title="No employees found"
-              description="Try clearing your search or changing the active role/location filter."
-              actionLabel={search || locationFilter ? "Clear Filters" : canOpenCreate ? "Add Employee" : undefined}
-              onAction={() => {
-                if (search || locationFilter) {
-                  setSearch("");
-                  setLocationFilter("");
-                  onResetFilters();
-                  setPage(1);
-                } else if (canOpenCreate) {
-                  onOpenCreate();
-                }
-              }}
+              description={
+                search || locationFilter
+                  ? "Try clearing your search or changing the active role/location filter."
+                  : "Tap + Add Employee below to add your first team member."
+              }
+              actionLabel={search || locationFilter ? "Clear Filters" : undefined}
+              onAction={
+                search || locationFilter
+                  ? () => {
+                      setSearch("");
+                      setLocationFilter("");
+                      onResetFilters();
+                      setPage(1);
+                    }
+                  : undefined
+              }
             />
           ) : (
-            <VStack align="stretch" spacing={2.5}>
+            <Box w="full">
+              <SimpleGrid columns={{ base: 1, md: 2 }} spacing={2.5} w="full">
               {users.map((emp: any) => {
                 const st = statusMeta(emp);
                 const dept = typeof emp?.department === "string" ? emp.department : emp?.department?.departmentName;
@@ -324,9 +329,9 @@ const MobileEmployeesScreen: React.FC<MobileEmployeesScreenProps> = ({
                         aria-label="Employee options"
                         icon={<FiMoreVertical size={18} />}
                         size="sm"
-                        w="34px"
-                        h="34px"
-                        minW="34px"
+                        w="40px"
+                        h="40px"
+                        minW="40px"
                         borderRadius="full"
                         variant="ghost"
                         color={t.muted}
@@ -361,10 +366,11 @@ const MobileEmployeesScreen: React.FC<MobileEmployeesScreenProps> = ({
                   </MobileCard>
                 );
               })}
+              </SimpleGrid>
 
               {/* Clean Mobile Pagination Bar */}
               {totalPages > 1 && (
-                <Flex justify="space-between" align="center" pt={1}>
+                <Flex justify="space-between" align="center" pt={3}>
                   <Button
                     size="sm"
                     h="38px"
@@ -392,7 +398,7 @@ const MobileEmployeesScreen: React.FC<MobileEmployeesScreenProps> = ({
                   </Button>
                 </Flex>
               )}
-            </VStack>
+            </Box>
           )}
         </VStack>
       </MobileScreen>

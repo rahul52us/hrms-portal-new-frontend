@@ -6,7 +6,7 @@ import stores from "@/app/store/stores";
 
 /**
  * Shared mobile-app viewport breakpoint matching DashboardLayout's sidebar boundary (xl = 1280px).
- * Below 1280px Super Admin and HR Admin receive the dedicated native APK mobile UI.
+ * Below 1280px all authenticated roles receive the dedicated native APK mobile UI.
  * At 1280px+ the original desktop UI renders completely untouched.
  */
 export const MOBILE_APP_MAX_WIDTH = "(max-width: 1279px)";
@@ -48,7 +48,7 @@ export function useIsHrAdminMobile() {
   const role = String(stores.auth.role || stores.auth.user?.role || "")
     .trim()
     .toLowerCase();
-  return isMobileViewport && role === "hradmin";
+  return isMobileViewport && Boolean(role) && role !== "superadmin";
 }
 
 export function useIsNativeMobileApp() {
@@ -56,7 +56,7 @@ export function useIsNativeMobileApp() {
   const role = String(stores.auth.role || stores.auth.user?.role || "")
     .trim()
     .toLowerCase();
-  return isMobileViewport && (role === "superadmin" || role === "hradmin");
+  return isMobileViewport && Boolean(role);
 }
 
 /**

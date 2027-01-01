@@ -23,6 +23,7 @@ import {
   V2PageHeader,
   useWorkspaceV2Tokens,
 } from "@/app/component/common/WorkspaceV2Primitives";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 import { getApiErrorMessage } from "@/app/config/utils/apiError";
 import { normalizeRole } from "@/app/config/utils/roleAccess";
 import { onboardingGet } from "./onboardingApi";
@@ -41,6 +42,7 @@ export default observer(function OnboardingWorkspace() {
   const showMyOnboarding = role !== "hradmin";
   const accountKey = `${user?._id || ""}:${user?.company?._id || user?.company || ""}`;
   const t = useWorkspaceV2Tokens();
+  const isMobileApp = useIsHrAdminMobile();
 
   const [options, setOptions] = useState<{
     canView: boolean;
@@ -169,19 +171,19 @@ export default observer(function OnboardingWorkspace() {
           ) : (
             <Tabs index={tab} onChange={setTab} isLazy variant="unstyled">
               <Box
-                bg={t.surfaceBg}
-                borderWidth="1px"
+                bg={isMobileApp ? "transparent" : t.surfaceBg}
+                borderWidth={isMobileApp ? "0" : "1px"}
                 borderColor={t.borderColor}
                 borderRadius="16px"
-                p={1.5}
+                p={isMobileApp ? 0 : 1.5}
                 mb={3}
-                boxShadow={t.cardShadow}
+                boxShadow={isMobileApp ? "none" : t.cardShadow}
                 w={{ base: "full", xl: "fit-content" }}
                 maxW="full"
                 overflowX="auto"
                 css={{ "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}
               >
-                <TabList display="flex" gap={1} w="max-content">
+                <TabList display="flex" gap={1} w={isMobileApp ? "full" : "max-content"}>
                   {panels.map((item) => (
                     <Tab
                       key={item.scope}

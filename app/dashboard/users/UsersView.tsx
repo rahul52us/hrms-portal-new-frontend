@@ -476,6 +476,11 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
     if (/^[a-f\d]{24}$/i.test(requestedLocation)) { setLocationFilter(requestedLocation); setPage(1); }
   }, [requestedLocation, scopedCompanyId]);
 
+  const requestedSearch = embedded ? "" : String(searchParams.get("search") || "").trim();
+  useEffect(() => {
+    if (requestedSearch) { setSearch(requestedSearch); setPage(1); }
+  }, [requestedSearch]);
+
   useEffect(() => {
     if (!userDepartmentCompanyId) {
       return;
@@ -1497,7 +1502,7 @@ const UsersView = observer(({ scopedCompanyId: scopedCompanyIdProp, embedded = f
     <Box w="full" minW={0}>
       {isHrMobileApp && !embedded ? (
         <MobileEmployeesScreen
-          stats={userStore.employeeStats}
+          stats={effectiveStats}
           users={userStore.users}
           loading={Boolean(userStore.loading)}
           pagination={userStore.pagination}

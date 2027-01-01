@@ -195,6 +195,10 @@ const ProfilePage: React.FC = observer(() => {
         onSaveFamily={handleSaveFamilyContacts}
         onSaveSkills={handleSaveSkills}
         onSaveStatutory={handleSaveStatutory}
+        showCompensation={showCompensation}
+        compensationData={compensationData}
+        compensationLoading={compensationLoading}
+        compensationError={compensationError}
       />
     );
   }

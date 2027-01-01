@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  Badge,
   Box,
   Button,
   Drawer,
@@ -22,6 +23,7 @@ import { motion } from "framer-motion";
 import { observer } from "mobx-react-lite";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  FiArrowUpRight,
   FiBell,
   FiBriefcase,
   FiCheck,
@@ -32,6 +34,7 @@ import {
   FiLogOut,
   FiMenu,
   FiMoon,
+  FiSearch,
   FiShield,
   FiSliders,
   FiSun,
@@ -41,6 +44,11 @@ import {
 import { FaCheck } from "react-icons/fa";
 import stores from "@/app/store/stores";
 import { authentication } from "@/app/config/utils/routes";
+import { hasPermission } from "@/app/config/utils/permissions";
+import {
+  getSidebarDataByRole,
+  getSidebarFooterDataByRole,
+} from "@/app/layouts/dashboardLayout/SidebarLayout/utils/SidebarItems";
 import { THEME_COLOR_SWATCHES, hexToRgba } from "@/app/theme/theme";
 import HeaderNotification from "@/app/layouts/dashboardLayout/HeaderLayout/component/HeaderNavbar/HeaderNotification/HeaderNotification";
 import ThemeChangeContainer from "@/app/component/common/ThemeChangeContainer/ThemeChangeContainer";
@@ -49,6 +57,7 @@ import {
   MobileListGroup,
   MobileListRow,
   MobileSearchBar,
+  MobileSectionHeader,
   useMobileAppTokens,
 } from "./MobilePrimitives";
 
@@ -80,6 +89,19 @@ const HEADER_TITLES: Record<string, { title: string; subtitle: string }> = {
   "/dashboard/user-profile": { title: "My Account", subtitle: "Super Admin profile" },
 };
 
+const flattenSidebarItems = (items: any[]): any[] =>
+  items.flatMap((item) => [
+    item,
+    ...(Array.isArray(item.children) ? flattenSidebarItems(item.children) : []),
+  ]);
+
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
 const SuperadminMobileShell: React.FC<{ children: React.ReactNode }> = observer(({ children }) => {
   const rawPathname = usePathname() || "/dashboard";
   const pathname = rawPathname.replace(/\/+$/, "") || "/dashboard";
@@ -97,7 +119,9 @@ const SuperadminMobileShell: React.FC<{ children: React.ReactNode }> = observer(
 
   const moreSheet = useDisclosure();
   const companySheet = useDisclosure();
+  const searchSheet = useDisclosure();
   const [companyQuery, setCompanyQuery] = useState("");
+  const [globalQuery, setGlobalQuery] = useState("");
 
   const companies = companyStore.companies?.data || [];
   const selectedCompanyId = companyStore.getActiveCompanyId();
@@ -112,6 +136,17 @@ const SuperadminMobileShell: React.FC<{ children: React.ReactNode }> = observer(
     }
   }, [companies.length, companyStore]);
 
+  // Listen for dashboard inline trigger to open the unified search sheet
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onOpenSearch = () => {
+      setGlobalQuery("");
+      searchSheet.onOpen();
+    };
+    window.addEventListener("sa-mobile-open-search", onOpenSearch);
+    return () => window.removeEventListener("sa-mobile-open-search", onOpenSearch);
+  }, [searchSheet]);
+
   const filteredCompanies = useMemo(() => {
     const q = companyQuery.trim().toLowerCase();
     if (!q) return companies;
@@ -122,6 +157,46 @@ const SuperadminMobileShell: React.FC<{ children: React.ReactNode }> = observer(
         String(c.companyCode || "").toLowerCase().includes(q)
     );
   }, [companies, companyQuery]);
+
+  // Reuse existing solution SearchBar data source (SidebarItems + permissions)
+  const accessiblePages = useMemo(() => {
+    const roles = user?.role
+      ? Array.from(new Set([user.role, String(user.role).toLowerCase()]))
+      : ["superadmin"];
+    const rawItems = [
+      ...getSidebarDataByRole(roles, user),
+      ...getSidebarFooterDataByRole(roles, user),
+    ];
+    const seen = new Set<string>();
+    return flattenSidebarItems(rawItems).filter((item: any) => {
+      if (!item?.url || seen.has(item.url)) return false;
+      if (item.permissionKey && !hasPermission(user, item.permissionKey)) return false;
+      seen.add(item.url);
+      return true;
+    });
+  }, [user]);
+
+  const searchResults = useMemo(() => {
+    const needle = globalQuery.trim().toLowerCase();
+    if (!needle) {
+      return {
+        pages: accessiblePages,
+        tenants: companies.slice(0, 5),
+      };
+    }
+    return {
+      pages: accessiblePages.filter(
+        (item: any) =>
+          String(item?.name || "").toLowerCase().includes(needle) ||
+          String(item?.url || "").toLowerCase().includes(needle)
+      ),
+      tenants: companies.filter((c: any) =>
+        [c.company_name, c.companyCode, c.companyEmail, c.tenantSlug, c.companyType]
+          .filter(Boolean)
+          .some((v) => String(v).toLowerCase().includes(needle))
+      ),
+    };
+  }, [accessiblePages, companies, globalQuery]);
 
   const isHomeRoute = pathname === "/dashboard";
   const isCompanyDetailRoute =
@@ -134,6 +209,8 @@ const SuperadminMobileShell: React.FC<{ children: React.ReactNode }> = observer(
 
   const navigate = (href: string) => {
     moreSheet.onClose();
+    searchSheet.onClose();
+    setGlobalQuery("");
     router.push(href);
   };
 
@@ -146,18 +223,22 @@ const SuperadminMobileShell: React.FC<{ children: React.ReactNode }> = observer(
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [moreSheet.isOpen, moreSheet.onClose]);
 
+  const headerElevatedBg = isDark
+    ? `linear-gradient(180deg, ${hexToRgba(t.accent, 0.12)} 0%, rgba(7, 11, 20, 0.90) 100%)`
+    : `linear-gradient(180deg, ${hexToRgba(t.accent, 0.08)} 0%, rgba(255, 255, 255, 0.90) 100%)`;
+
   return (
     <Box bg={t.canvasBg} minH="100dvh" w="full" overflowX="clip" position="relative">
-      {/* Subtle Ambient Top Tint */}
+      {/* Subtle Ambient Top Glow */}
       <Box
         position="fixed"
         top={0}
         left={0}
         right={0}
-        h="180px"
+        h="220px"
         pointerEvents="none"
         zIndex={0}
-        backgroundImage={`radial-gradient(ellipse 90% 80% at 50% -20%, ${hexToRgba(t.accent, isDark ? 0.22 : 0.11)} 0%, transparent 72%)`}
+        backgroundImage={`radial-gradient(ellipse 95% 85% at 50% -25%, ${hexToRgba(t.accent, isDark ? 0.28 : 0.14)} 0%, transparent 72%)`}
       />
 
       {/* Native Sticky App Bar (Hidden on Company Detail so workspace renders its own Back + Overflow bar) */}
@@ -168,56 +249,92 @@ const SuperadminMobileShell: React.FC<{ children: React.ReactNode }> = observer(
           top={0}
           zIndex={820}
           pt="var(--safe-area-top, env(safe-area-inset-top, 0px))"
-          bg={t.glassHeader}
-          backdropFilter="blur(20px)"
-          sx={{ WebkitBackdropFilter: "blur(20px)" }}
-          borderBottomWidth={isHomeRoute ? "0px" : "1px"}
-          borderColor={t.divider}
+          backgroundImage={isHomeRoute ? headerElevatedBg : undefined}
+          bg={isHomeRoute ? undefined : t.glassHeader}
+          backdropFilter="blur(24px)"
+          sx={{ WebkitBackdropFilter: "blur(24px)" }}
+          borderBottomWidth="1px"
+          borderColor={isHomeRoute ? hexToRgba(t.accent, isDark ? 0.16 : 0.08) : t.divider}
+          boxShadow={
+            isHomeRoute
+              ? isDark
+                ? "0 8px 24px -18px rgba(0, 0, 0, 0.7)"
+                : "0 8px 24px -18px rgba(15, 23, 42, 0.14)"
+              : "none"
+          }
         >
           <Flex
             align="center"
             justify="space-between"
-            gap={2.5}
-            h={isHomeRoute ? "62px" : "58px"}
-            px={4}
-            maxW="640px"
+            gap={2}
+            h={isHomeRoute ? "68px" : "60px"}
+            px={{ base: 3.5, md: 6 }}
+            maxW={{ base: "640px", md: "820px", lg: "960px" }}
             mx="auto"
           >
-            {/* Hamburger Sidebar Trigger + Title/Greeting */}
+            {/* Left: Menu Button + Identity/Scope or Screen Title */}
             <Flex align="center" gap={2.5} minW={0} flex="1">
               <IconButton
                 aria-label="Open menu sidebar"
                 icon={<FiMenu size={20} />}
                 onClick={moreSheet.onOpen}
-                w="40px"
-                h="40px"
-                minW="40px"
-                borderRadius="13px"
+                w="42px"
+                h="42px"
+                minW="42px"
+                borderRadius="14px"
                 bg={t.cardBg}
                 borderWidth="1px"
                 borderColor={t.border}
                 boxShadow={t.cardShadow}
                 color={t.heading}
                 flexShrink={0}
-                _active={{ transform: "scale(0.93)" }}
+                _active={{ transform: "scale(0.92)" }}
                 transition="transform 0.14s ease"
               />
 
               {isHomeRoute ? (
                 <Box minW={0} flex="1">
-                  <Text fontSize="11px" fontWeight="600" color={t.muted} lineHeight="1.15" noOfLines={1}>
-                    Welcome back
-                  </Text>
-                  <Text
-                    fontSize="16px"
-                    fontWeight="800"
-                    color={t.heading}
-                    letterSpacing="-0.025em"
-                    lineHeight="1.2"
-                    noOfLines={1}
+                  <Flex align="center" gap={1.5}>
+                    <Text
+                      fontSize="16.5px"
+                      fontWeight="800"
+                      color={t.heading}
+                      letterSpacing="-0.025em"
+                      lineHeight="1.15"
+                      noOfLines={1}
+                    >
+                      {getGreeting()}, {firstName}
+                    </Text>
+                  </Flex>
+                  <Flex
+                    as="button"
+                    type="button"
+                    aria-label="Switch company scope"
+                    onClick={companySheet.onOpen}
+                    align="center"
+                    gap={1.5}
+                    mt="3px"
+                    px={2}
+                    py="2px"
+                    ml="-2px"
+                    borderRadius="full"
+                    bg={hexToRgba(t.accent, isDark ? 0.16 : 0.08)}
+                    maxW="fit-content"
+                    _active={{ transform: "scale(0.96)" }}
+                    transition="transform 0.12s ease"
                   >
-                    {firstName}
-                  </Text>
+                    <Box w="6px" h="6px" borderRadius="full" bg="green.400" flexShrink={0} />
+                    <Text
+                      fontSize="11px"
+                      fontWeight="700"
+                      color={t.accentSoftText}
+                      noOfLines={1}
+                      maxW={{ base: "148px", sm: "220px" }}
+                    >
+                      {selectedCompany?.company_name || "Select company"}
+                    </Text>
+                    <Icon as={FiChevronDown} boxSize="12px" color={t.accentSoftText} flexShrink={0} />
+                  </Flex>
                 </Box>
               ) : (
                 <Box minW={0} flex="1">
@@ -238,32 +355,27 @@ const SuperadminMobileShell: React.FC<{ children: React.ReactNode }> = observer(
               )}
             </Flex>
 
+            {/* Right: Search Trigger + Notification Bell + Avatar */}
             <Flex align="center" gap={2} flexShrink={0}>
-              {isHomeRoute && (
-                <Flex
-                  as="button"
-                  type="button"
-                  onClick={companySheet.onOpen}
-                  align="center"
-                  gap={1.5}
-                  h="36px"
-                  px={2.5}
-                  borderRadius="full"
-                  bg={t.cardBg}
-                  borderWidth="1px"
-                  borderColor={t.border}
-                  boxShadow={t.cardShadow}
-                  maxW="154px"
-                  _active={{ transform: "scale(0.95)" }}
-                  transition="transform 0.14s ease"
-                >
-                  <Box w="7px" h="7px" borderRadius="full" bg="green.400" flexShrink={0} />
-                  <Text fontSize="11px" fontWeight="700" color={t.heading} noOfLines={1}>
-                    {selectedCompany?.company_name || "Scope"}
-                  </Text>
-                  <Icon as={FiChevronDown} boxSize="12px" color={t.muted} flexShrink={0} />
-                </Flex>
-              )}
+              <IconButton
+                aria-label="Quick search pages and companies"
+                icon={<FiSearch size={18} />}
+                onClick={() => {
+                  setGlobalQuery("");
+                  searchSheet.onOpen();
+                }}
+                w="42px"
+                h="42px"
+                minW="42px"
+                borderRadius="14px"
+                bg={t.cardBg}
+                borderWidth="1px"
+                borderColor={t.border}
+                boxShadow={t.cardShadow}
+                color={t.heading}
+                _active={{ transform: "scale(0.92)" }}
+                transition="transform 0.14s ease"
+              />
               <HeaderNotification />
             </Flex>
           </Flex>
@@ -308,6 +420,8 @@ const SuperadminMobileShell: React.FC<{ children: React.ReactNode }> = observer(
                 key={item.key}
                 as="button"
                 type="button"
+                aria-current={item.href && isActive ? "page" : undefined}
+                aria-label={item.label}
                 position="relative"
                 flex="1"
                 direction="column"
@@ -513,9 +627,14 @@ const SuperadminMobileShell: React.FC<{ children: React.ReactNode }> = observer(
                 >
                   <Flex align="center" gap={2.5} minW={0}>
                     <Box w="8px" h="8px" borderRadius="full" bg="green.400" flexShrink={0} />
-                    <Text fontSize="13px" fontWeight="700" color={t.heading} noOfLines={1}>
-                      {selectedCompany?.company_name || "Select Company"}
-                    </Text>
+                    <Box minW={0} textAlign="left">
+                      <Text fontSize="13px" fontWeight="700" color={t.heading} noOfLines={1}>
+                        {selectedCompany?.company_name || "Select Company"}
+                      </Text>
+                      <Text fontSize="10.5px" color={t.muted} fontWeight="600" noOfLines={1}>
+                        {companies.length} registered {companies.length === 1 ? "tenant" : "tenants"}
+                      </Text>
+                    </Box>
                   </Flex>
                   <Icon as={FiChevronDown} boxSize="15px" color={t.muted} flexShrink={0} />
                 </Flex>
@@ -534,6 +653,7 @@ const SuperadminMobileShell: React.FC<{ children: React.ReactNode }> = observer(
                         key={item.key}
                         as="button"
                         type="button"
+                        aria-current={active ? "page" : undefined}
                         w="full"
                         textAlign="left"
                         align="center"
@@ -613,7 +733,9 @@ const SuperadminMobileShell: React.FC<{ children: React.ReactNode }> = observer(
                         key={swatch.code}
                         as="button"
                         type="button"
-                        h="28px"
+                        aria-label={`Set theme color to ${swatch.name}`}
+                        aria-pressed={selected}
+                        h="34px"
                         borderRadius="10px"
                         bg={swatch.code}
                         display="flex"
@@ -662,6 +784,141 @@ const SuperadminMobileShell: React.FC<{ children: React.ReactNode }> = observer(
           </Box>
         </DrawerContent>
       </Drawer>
+
+      {/* Unified Quick Search Bottom Sheet (Pages + Companies) */}
+      <MobileBottomSheetModal
+        isOpen={searchSheet.isOpen}
+        onClose={() => {
+          setGlobalQuery("");
+          searchSheet.onClose();
+        }}
+        title="Quick Search"
+        subtitle="Jump to any page or tenant workspace"
+        maxH="88dvh"
+      >
+        <VStack align="stretch" spacing={4}>
+          <MobileSearchBar
+            value={globalQuery}
+            onChange={setGlobalQuery}
+            placeholder="Search pages, companies, codes..."
+          />
+
+          {/* Matching Pages (powered by existing SidebarItems catalog) */}
+          {searchResults.pages.length > 0 && (
+            <Box>
+              <MobileSectionHeader
+                title={globalQuery.trim() ? "Matching Pages" : "Quick Jump"}
+                count={searchResults.pages.length}
+                mb={2}
+              />
+              <MobileListGroup>
+                {searchResults.pages.map((item: any) => (
+                  <MobileListRow
+                    key={`${item.id}-${item.url}`}
+                    leading={
+                      <Flex
+                        w="38px"
+                        h="38px"
+                        borderRadius="12px"
+                        bg={t.accentSoftBg}
+                        color={t.accentSoftText}
+                        align="center"
+                        justify="center"
+                        fontSize="17px"
+                      >
+                        {item.icon}
+                      </Flex>
+                    }
+                    title={item.name}
+                    subtitle={item.url}
+                    trailing={<Icon as={FiArrowUpRight} boxSize="16px" color={t.muted} />}
+                    onClick={() => navigate(item.url)}
+                  />
+                ))}
+              </MobileListGroup>
+            </Box>
+          )}
+
+          {/* Matching Companies */}
+          {searchResults.tenants.length > 0 && (
+            <Box>
+              <MobileSectionHeader
+                title={globalQuery.trim() ? "Matching Companies" : "Recent Companies"}
+                count={searchResults.tenants.length}
+                actionLabel="See all"
+                onAction={() => navigate("/dashboard/companies")}
+                mb={2}
+              />
+              <MobileListGroup>
+                {searchResults.tenants.map((company: any) => {
+                  const isActive = company.is_active !== false;
+                  const stripe = company?.primaryThemeColor || t.accent;
+                  return (
+                    <MobileListRow
+                      key={company._id}
+                      leading={
+                        <PrivateAvatar
+                          src={company?.logo?.url || undefined}
+                          name={company.company_name}
+                          size="sm"
+                          w="38px"
+                          h="38px"
+                          borderRadius="12px"
+                          bg={stripe}
+                          color="white"
+                          fontWeight="800"
+                        />
+                      }
+                      title={company.company_name}
+                      subtitle={`#${company.companyCode || "—"} · ${company.companyEmail || "Tenant"}`}
+                      trailing={
+                        <Badge
+                          colorScheme={isActive ? "green" : "gray"}
+                          variant="subtle"
+                          borderRadius="full"
+                          px={2}
+                          py="2px"
+                          fontSize="9.5px"
+                          fontWeight="800"
+                        >
+                          {isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      }
+                      onClick={() => navigate(`/dashboard/companies?company=${company._id}`)}
+                    />
+                  );
+                })}
+              </MobileListGroup>
+            </Box>
+          )}
+
+          {globalQuery.trim() &&
+            searchResults.pages.length === 0 &&
+            searchResults.tenants.length === 0 && (
+              <Box py={10} textAlign="center">
+                <Flex
+                  w="52px"
+                  h="52px"
+                  borderRadius="18px"
+                  bg={t.subtleBg}
+                  color={t.muted}
+                  align="center"
+                  justify="center"
+                  mx="auto"
+                  mb={3}
+                >
+                  <Icon as={FiSearch} boxSize="22px" />
+                </Flex>
+                <Text fontSize="14px" fontWeight="800" color={t.heading}>
+                  No matches found
+                </Text>
+                <Text fontSize="12.5px" color={t.muted} mt={1}>
+                  No pages or companies match &ldquo;{globalQuery.trim()}&rdquo;
+                </Text>
+              </Box>
+            )}
+        </VStack>
+      </MobileBottomSheetModal>
 
       {/* Company Scope Switcher Bottom Sheet */}
       <MobileBottomSheetModal

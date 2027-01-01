@@ -18,7 +18,7 @@ export function AuthLayout({
   showShowcase?: boolean;
 }) {
   return (
-    <main className="min-h-[100dvh] w-full overflow-x-hidden bg-slate-50 text-slate-900 lg:h-[100dvh] lg:overflow-hidden">
+    <main className="h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-white text-slate-900">
       <div className="grid min-h-[100dvh] w-full grid-cols-1 lg:h-full lg:grid-cols-12">
         {/* Left Architectural Command Stage (Desktop & Laptop) */}
         <section className="auth-stage-panel relative hidden overflow-hidden bg-[#060A1B] px-10 py-5 text-white lg:col-span-6 lg:flex lg:h-full lg:flex-col lg:justify-between lg:gap-4 xl:col-span-7 xl:px-16 xl:py-8 xl:gap-6">
@@ -170,95 +170,92 @@ export function AuthLayout({
           </div>
         </section>
 
-        {/* Right Form Canvas */}
-        <section className="relative flex min-h-[100dvh] flex-col bg-white lg:col-span-6 lg:h-full lg:min-h-0 lg:overflow-y-auto xl:col-span-5">
-          {/* Subtle light ambient mesh */}
+        {/* Right Form Canvas — Pure White, Zero-Scroll Professional Mobile UI */}
+        <section
+          className="relative flex h-[100dvh] max-h-[100dvh] flex-col justify-between overflow-hidden bg-white px-5 sm:px-8 lg:col-span-6 lg:h-full lg:max-h-none lg:justify-center lg:overflow-y-auto lg:px-0 xl:col-span-5"
+          style={{
+            paddingTop: "max(env(safe-area-inset-top, 0px), 16px)",
+            paddingBottom: "max(env(safe-area-inset-bottom, 0px), 14px)",
+          }}
+        >
+          {/* Crisp top brand accent hairline on mobile/tablet */}
+          <div className="pointer-events-none fixed inset-x-0 top-0 z-20 h-[3px] bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 lg:hidden" />
+
+          {/* Subtle light ambient mesh (Desktop only) */}
           <div className="pointer-events-none absolute right-0 top-0 hidden h-80 w-80 rounded-full bg-indigo-100/55 blur-[100px] lg:block" />
           <div className="pointer-events-none absolute bottom-0 left-6 hidden h-64 w-64 rounded-full bg-sky-100/50 blur-[90px] lg:block" />
 
-          {/* Mobile & Tablet Seamless Wave Header Banner */}
-          <div
-            className="relative overflow-hidden px-5 pb-10 text-white lg:hidden"
-            style={{
-              paddingTop: "max(env(safe-area-inset-top, 0px), 20px)",
-              background:
-                "linear-gradient(135deg, #060918 0%, #11183C 58%, #2A216D 100%)",
-            }}
-          >
-            <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-cyan-400/20 blur-2xl" />
-            <div className="pointer-events-none absolute -bottom-10 left-4 h-36 w-36 rounded-full bg-violet-500/25 blur-2xl" />
-            <div className="relative z-10 flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl shadow-[0_8px_24px_rgba(79,70,229,0.5)] ring-1 ring-white/20">
-                  <img
-                    src="/images/hrms-icon.png"
-                    alt="HRMS logo"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-base font-extrabold tracking-tight text-white">
-                    {eyebrow}
-                  </p>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-200/85">
-                    Enterprise Suite
-                  </p>
-                </div>
+          {/* Mobile & Tablet Minimal Brand Header */}
+          <div className="relative z-10 mx-auto flex w-full max-w-[400px] shrink-0 items-center justify-between gap-3 pt-1 lg:hidden">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_4px_14px_rgba(15,23,42,0.08)]">
+                <img
+                  src="/images/hrms-icon.png"
+                  alt="HRMS logo"
+                  className="h-full w-full object-cover"
+                />
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-blue-100">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                Portal
-              </span>
+              <div className="min-w-0 leading-tight">
+                <p className="truncate text-[15px] font-extrabold tracking-tight text-slate-900">
+                  {eyebrow}
+                </p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                  Enterprise Suite
+                </p>
+              </div>
             </div>
-
-            <div className="relative z-10 mt-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200/90">
-                Human Resource Management
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-slate-200/85">
-                Attendance, leave, payroll, and team workflows in one secure workspace.
-              </p>
-            </div>
-
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-6 w-full text-white"
-              viewBox="0 0 1440 100"
-              preserveAspectRatio="none"
-              fill="currentColor"
-            >
-              <path d="M0,45 C320,105 1100,-15 1440,55 L1440,100 L0,100 Z" />
-            </svg>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              Secure
+            </span>
           </div>
 
-          {/* Centered Form Container */}
-          <div
-            className="relative z-10 flex flex-1 flex-col justify-center px-5 py-6 sm:px-10 sm:py-8 lg:px-12 xl:px-14"
-            style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 24px)" }}
-          >
-            <div className="mx-auto w-full max-w-[420px]">
-              <div className="mb-5 xl:mb-6">
-                <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-indigo-50/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-700">
-                  <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
-                  <span>Workspace Access</span>
-                </div>
+          {/* Mobile & Tablet Seamless Hero Illustration */}
+          <div className="relative z-10 mx-auto mt-1 flex w-full max-w-[360px] shrink-0 items-center justify-center sm:max-w-[400px] lg:hidden">
+            <img
+              src="/images/mobile-login-hero.jpg"
+              alt="HRMS connected workforce illustration"
+              className="h-[138px] w-auto max-w-full object-contain mix-blend-multiply sm:h-[172px]"
+            />
+          </div>
 
-                <h2 className="text-2xl font-black tracking-tight text-slate-900 sm:text-[2rem] sm:leading-tight">
-                  {title}
-                </h2>
-
-                {subtitle && (
-                  <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                    {subtitle}
-                  </p>
-                )}
+          {/* Center Form Block */}
+          <div className="relative z-10 mx-auto my-auto w-full max-w-[400px] shrink-0 lg:max-w-[420px] lg:py-8">
+            <div className="mb-3.5 lg:mb-6">
+              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-indigo-700 lg:mb-3 lg:px-3 lg:py-1 lg:text-[11px]">
+                <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
+                <span>Workspace Access</span>
               </div>
 
-              {children}
+              <h2 className="text-[22px] font-black leading-[1.15] tracking-tight text-slate-900 sm:text-[26px] lg:text-[2rem]">
+                {title}
+              </h2>
 
-              <p className="mt-8 text-center text-[11px] font-medium text-slate-400 lg:hidden">
-                HRMS Portal &middot; Secure Enterprise Workspace
-              </p>
+              {subtitle && (
+                <p className="mt-1 text-[12.5px] leading-snug text-slate-500 lg:mt-2 lg:text-sm lg:leading-relaxed">
+                  {subtitle}
+                </p>
+              )}
+            </div>
+
+            {children}
+          </div>
+
+          {/* Mobile & Tablet Clean Minimal Footer */}
+          <div className="relative z-10 mx-auto w-full max-w-[400px] shrink-0 border-t border-slate-100 pt-3 lg:hidden">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="flex items-center justify-center gap-1.5">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                <span className="text-[11px] font-semibold text-slate-500">Encrypted</span>
+              </div>
+              <div className="flex items-center justify-center gap-1.5 border-x border-slate-100">
+                <Building2 className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
+                <span className="text-[11px] font-semibold text-slate-500">Role-Based</span>
+              </div>
+              <div className="flex items-center justify-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-violet-600" />
+                <span className="text-[11px] font-semibold text-slate-500">All Roles</span>
+              </div>
             </div>
           </div>
         </section>

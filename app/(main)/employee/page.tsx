@@ -6,6 +6,8 @@ import ManagerApprovalInbox from "@/app/component/approvals/ManagerApprovalInbox
 import TodayPunchCard from "@/app/component/attendance/TodayPunchCard";
 import { PrivateAvatar } from "@/app/component/common/PrivateImage";
 import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
+import MobileEmployeeDashboard from "@/app/component/employee/mobile/MobileEmployeeDashboard";
+import { useIsHrAdminMobile } from "@/app/component/superadmin/mobile/useSuperadminMobile";
 import {
   Badge,
   Box,
@@ -329,6 +331,7 @@ function QuickLinkTile({
 const EmployeePage = observer(() => {
   const router = useRouter();
   const t = useWorkspaceV2Tokens();
+  const isMobileApp = useIsHrAdminMobile();
   const { user, sessionReady } = stores.auth;
   const role = String(stores.auth.role || user?.role || "");
   const normalizedRole = role.trim().toLowerCase();
@@ -389,6 +392,10 @@ const EmployeePage = observer(() => {
         <Spinner size="lg" color={t.accentHex} />
       </Center>
     );
+  }
+
+  if (isMobileApp) {
+    return <MobileEmployeeDashboard />;
   }
 
   return (

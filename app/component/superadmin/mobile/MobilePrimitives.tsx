@@ -105,8 +105,14 @@ export const MobileScreen: React.FC<{
   pb?: string | number;
   px?: any;
   pt?: any;
-  maxW?: string;
-}> = ({ children, pb = MOBILE_DOCK_CLEARANCE, px = 4, pt = 2, maxW = "640px" }) => (
+  maxW?: any;
+}> = ({
+  children,
+  pb = MOBILE_DOCK_CLEARANCE,
+  px = { base: 4, md: 6 },
+  pt = 2,
+  maxW = { base: "640px", md: "820px", lg: "960px" },
+}) => (
   <MotionBox
     initial={{ opacity: 0, y: 10 }}
     animate={{ opacity: 1, y: 0 }}
@@ -435,7 +441,8 @@ export const MobileSearchBar: React.FC<{
   onChange: (value: string) => void;
   placeholder?: string;
   trailing?: React.ReactNode;
-}> = ({ value, onChange, placeholder = "Search...", trailing }) => {
+  onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
+}> = ({ value, onChange, placeholder = "Search...", trailing, onKeyDown }) => {
   const t = useMobileAppTokens();
   return (
     <Flex align="center" gap={2} w="full">
@@ -461,6 +468,9 @@ export const MobileSearchBar: React.FC<{
         <Input
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onKeyDown={onKeyDown}
+          enterKeyHint="search"
+          aria-label={placeholder}
           placeholder={placeholder}
           variant="unstyled"
           h="full"
@@ -678,11 +688,13 @@ export const MobileChip: React.FC<{
     <Flex
       as="button"
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       align="center"
       gap={1.5}
       px={3.5}
-      h="36px"
+      h="38px"
+      minH="38px"
       borderRadius="full"
       flexShrink={0}
       whiteSpace="nowrap"

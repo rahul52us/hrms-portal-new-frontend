@@ -244,7 +244,7 @@ const LoginFormContent = observer(() => {
           </button>
         </form>
 
-        <div className="mt-5 space-y-2.5 border-t border-slate-100 pt-4">
+        <div className="mt-4 space-y-2 border-t border-slate-100 pt-3.5 lg:mt-5 lg:space-y-2.5 lg:pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <span>New to your organization&apos;s HRMS?</span>
             <Link
