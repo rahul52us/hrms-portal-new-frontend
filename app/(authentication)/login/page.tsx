@@ -63,6 +63,10 @@ const LoginFormContent = observer(() => {
   };
 
   useEffect(() => {
+    stores.auth.warmupAuthConnection();
+  }, []);
+
+  useEffect(() => {
     if (sessionReady && user) {
       router.replace(redirectTarget || getDefaultAuthenticatedRoute(user));
     }

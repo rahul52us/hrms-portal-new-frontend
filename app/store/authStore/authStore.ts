@@ -7,6 +7,40 @@ import stores from "../stores";
 import CryptoJS from "crypto-js";
 import { hasPermission as checkUserPermission } from "../../config/utils/permissions";
 
+const AUTH_REQUEST_TIMEOUT_MS = 45_000;
+
+function isTransientNetworkOrTimeout(err: any): boolean {
+  const status = err?.response?.status;
+  const code = String(err?.code || "").toUpperCase();
+  const message = String(err?.message || "").toLowerCase();
+  if (typeof status === "number") {
+    return status >= 502;
+  }
+  return (
+    !err?.response ||
+    code === "ECONNABORTED" ||
+    code === "ERR_NETWORK" ||
+    message.includes("timeout") ||
+    message.includes("network error")
+  );
+}
+
+function formatAuthRequestError(err: any, fallback: string): string {
+  const serverMessage = err?.response?.data?.message || err?.response?.data?.error;
+  if (serverMessage) {
+    return String(serverMessage);
+  }
+  const code = String(err?.code || "").toUpperCase();
+  const rawMessage = String(err?.message || "").toLowerCase();
+  if (code === "ECONNABORTED" || rawMessage.includes("timeout")) {
+    return "The server took too long to respond. Please check your connection and try again.";
+  }
+  if (!err?.response || code === "ERR_NETWORK" || rawMessage.includes("network error")) {
+    return "Unable to reach the server right now. Please check your internet connection and try again.";
+  }
+  return String(err?.message || fallback);
+}
+
 interface Notification {
   title?: any;
   message: string;
@@ -188,14 +222,38 @@ class AuthStore {
     );
     sessionStorage.removeItem(USER_SESSION_DATA!);
   };
+  private warmupStarted = false;
+
+  warmupAuthConnection = () => {
+    if (typeof window === "undefined" || this.warmupStarted) {
+      return;
+    }
+    this.warmupStarted = true;
+    // Wake the serverless backend on login mount so cold-start latency finishes while the user types.
+    void axios.get("/", { timeout: 15_000 }).catch(() => undefined);
+  };
+
+  private postAuthWithRetry = async (url: string, data: any, config: Record<string, any> = {}) => {
+    const requestConfig = { ...config, timeout: AUTH_REQUEST_TIMEOUT_MS };
+    try {
+      return await axios.post(url, data, requestConfig);
+    } catch (err: any) {
+      if (!isTransientNetworkOrTimeout(err)) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      return await axios.post(url, data, requestConfig);
+    }
+  };
+
   loginWithPassword = async (payload: PasswordLoginPayload) => {
     this.isLoading = true;
     this.error = null;
     try {
-      const response = await axios.post("/auth/login/password", {
+      const response = await this.postAuthWithRetry("/auth/login/password", {
         username: payload.username,
         password: payload.password,
-      }, { timeout: 30_000 });
+      });
       const token =
         response?.data?.data?.authorization_token ||
         response?.data?.data?.accessToken ||
@@ -225,7 +283,7 @@ class AuthStore {
       runInAction(() => { this.sessionReady = true; });
       return response?.data;
     } catch (err: any) {
-      const message = err?.response?.data?.message || err?.message || "Login failed.";
+      const message = formatAuthRequestError(err, "Login failed.");
       runInAction(() => { this.error = message; });
       return Promise.reject(err?.response?.data || { message });
     } finally {
@@ -258,14 +316,13 @@ class AuthStore {
     if (!this.token) return;
 
     try {
-      const response = await axios.post(
+      const response = await this.postAuthWithRetry(
         "/auth/me",
         {},
         {
           headers: {
             Authorization: `Bearer ${this.token}`,
           },
-          timeout: 30_000,
         }
       );
 
@@ -304,7 +361,7 @@ class AuthStore {
       // If there's a company field
       // this.company = this.user?.company;
     } catch (err: any) {
-      const message = err?.response?.data?.message || "Failed to fetch user info.";
+      const message = formatAuthRequestError(err, "Failed to fetch user info.");
       runInAction(() => { this.error = message; });
       if (options.throwOnError) {
         this.logout();
