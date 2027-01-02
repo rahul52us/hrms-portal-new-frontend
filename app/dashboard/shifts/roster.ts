@@ -53,6 +53,11 @@ export function cellKey(cell: Cell) {
   return `${cell.employee.id}:${cell.day.date}`;
 }
 
+/** Only in-scope, unlocked dates can be targets for assignment. */
+export function canAssign(day: Day) {
+  return day.revision !== undefined && !day.blocked;
+}
+
 /** The manager sees drafts over live overrides; clearing an override previews the default. */
 export function preview(day: Day) {
   if (day.draft?.kind === "default") return day.fallback;
@@ -76,7 +81,7 @@ export function copyWeek(source: Employee, destination: Employee) {
   source.days.forEach((day, index) => {
     const shift = preview(day);
     const to = destination.days[index];
-    if (!shift || !to || to.blocked) return;
+    if (!shift || !to || !canAssign(to)) return;
 
     entries.push({
       ...target({ employee: destination, day: to }),

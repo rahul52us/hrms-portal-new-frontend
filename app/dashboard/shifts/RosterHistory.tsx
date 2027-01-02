@@ -26,10 +26,11 @@ function describe(shift: Shift) {
 }
 
 /** Load audit events only when a single employee date is inspected. */
-export default function RosterHistory({ companyId, cell, onClose }: {
+export default function RosterHistory({ companyId, cell, onClose, onDiscard }: {
   companyId: string;
   cell: Cell;
   onClose: () => void;
+  onDiscard?: () => void;
 }) {
   const [page, setPage] = useState(1);
   const [data, setData] = useState<{ items: Change[]; more: boolean } | null>(null);
@@ -63,6 +64,8 @@ export default function RosterHistory({ companyId, cell, onClose }: {
           <Text fontWeight="normal" fontSize="sm">{employee.name} | {day.date}</Text>
         </DrawerHeader>
         <DrawerBody>
+          {day.blocked && <Text mb={3}>Locked: {day.blocked}</Text>}
+          {onDiscard && <Button size="sm" mb={3} colorScheme="red" variant="outline" onClick={onDiscard}>Discard draft</Button>}
           {error && <Alert status="error">{error}</Alert>}
           {!data && !error && <Skeleton height="120px" />}
           {data && (

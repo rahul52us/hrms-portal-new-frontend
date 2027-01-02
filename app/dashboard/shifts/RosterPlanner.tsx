@@ -10,7 +10,7 @@ import {
 } from "@chakra-ui/react";
 import { FiChevronLeft, FiChevronRight, FiRefreshCw } from "react-icons/fi";
 import { useWorkspaceV2Tokens } from "@/app/component/common/WorkspaceV2Primitives";
-import { Cell, Employee, Entry, Period, Roster, cellKey, copyWeek, hours, periodDays, preview, target } from "./roster";
+import { Cell, Employee, Entry, Period, Roster, canAssign, cellKey, copyWeek, hours, periodDays, preview, target } from "./roster";
 import RosterGrid from "./RosterGrid";
 import RosterHistory from "./RosterHistory";
 import RosterRotations from "./RosterRotations";
@@ -50,9 +50,10 @@ export default function RosterPlanner({ companyId }: { companyId: string }) {
   const cells = useMemo(() => data?.employees.flatMap(employee =>
     employee.days.map(day => ({ employee, day }))
   ) || [], [data]);
-  const drafts = cells.filter(cell => cell.day.draft);
-  const selected = cells.filter(cell => selection.has(cellKey(cell)));
-  const editable = selected.length > 0 && selected.every(cell => !cell.day.blocked);
+  const available = cells.filter(cell => canAssign(cell.day));
+  const drafts = available.filter(cell => cell.day.draft);
+  const selected = available.filter(cell => selection.has(cellKey(cell)));
+  const editable = selected.length > 0;
   const draftsOnly = selected.length > 0 && selected.every(cell => cell.day.draft);
   const single = selected.length === 1 ? selected[0] : null;
 
@@ -260,7 +261,7 @@ export default function RosterPlanner({ companyId }: { companyId: string }) {
           {data.employees.length ? (
             <RosterGrid
               dates={dates} people={data.employees} editable={data.canManage} selection={selection}
-              copied={copied} onCopy={setCopied} onPaste={pasteWeek} onToggle={toggle}
+              copied={copied} onCopy={setCopied} onPaste={pasteWeek} onToggle={toggle} onHistory={setHistory}
             />
           ) : <Text p={8} textAlign="center">No matching employees.</Text>}
           <Flex p={3} justify="space-between" align="center" gap={2} wrap="wrap" fontSize="sm">
@@ -274,7 +275,17 @@ export default function RosterPlanner({ companyId }: { companyId: string }) {
         </Box>
       )}
 
-      {history && <RosterHistory companyId={companyId} cell={history} onClose={() => setHistory(null)} />}
+      {history && (
+        <RosterHistory
+          companyId={companyId}
+          cell={history}
+          onClose={() => setHistory(null)}
+          onDiscard={data?.canManage && history.day.blocked && history.day.draft && !saving ? () => {
+            setHistory(null);
+            setReview({ action: "discard", entries: [target(history)], title: "Discard this locked draft?" });
+          } : undefined}
+        />
+      )}
       {rotationsOpen && data?.canManage && (
         <RosterRotations
           companyId={companyId} selected={selected} options={data.options} start={fromDate} end={toDate}
